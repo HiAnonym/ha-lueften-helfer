@@ -2,142 +2,201 @@
   "config": {
     "step": {
       "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
+        "title": "House",
+        "description": "Settings that apply to the whole house. Outdoor sensors and the weather are optional.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_absolute_humidity": "Outdoor absolute humidity (g/m³)",
+          "outdoor_relative_humidity": "Outdoor relative humidity",
+          "weather": "Weather",
+          "zone": "Zone",
+          "mobile_devices": "Phones",
+          "heating_limit": "Heating limit (°C)"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account. It is stored encrypted and never written to the log."
-        }
-      },
-      "reconfigure": {
-        "description": "Update the credentials for this integration.",
-        "data": {
-          "username": "Username",
-          "password": "Password"
-        },
-        "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account."
-        }
-      },
-      "reauth_confirm": {
-        "title": "Reauthenticate integration",
-        "description": "The credentials for {username} are no longer valid. Provide updated credentials to restore access.",
-        "data": {
-          "username": "Username",
-          "password": "Password"
-        },
-        "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The current password for that account."
+          "outdoor_temperature": "Sensor for the temperature outside.",
+          "outdoor_absolute_humidity": "Sensor for the absolute humidity outside.",
+          "outdoor_relative_humidity": "Used to calculate the absolute humidity when no absolute sensor is set.",
+          "weather": "Provides wind, gusts, wind direction, cloud cover and condition.",
+          "zone": "The zone that counts as home.",
+          "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
+          "heating_limit": "Below this outdoor temperature an open window is a problem."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the server.",
-      "invalid_auth": "The username or password is wrong.",
-      "unknown": "An unknown error occurred."
-    },
-    "abort": {
-      "already_configured": "This entry is already configured."
+      "no_mobile_devices": "Select at least one phone."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Integration options",
-        "description": "Adjust how this integration interprets the device.",
+        "title": "House",
+        "description": "Settings that apply to the whole house. Outdoor sensors and the weather are optional.",
         "data": {
-          "filter_replacement_threshold": "Filter replacement threshold"
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_absolute_humidity": "Outdoor absolute humidity (g/m³)",
+          "outdoor_relative_humidity": "Outdoor relative humidity",
+          "weather": "Weather",
+          "zone": "Zone",
+          "mobile_devices": "Phones",
+          "heating_limit": "Heating limit (°C)"
         },
         "data_description": {
-          "filter_replacement_threshold": "Report that the filter needs replacing once its remaining life drops below this percentage."
+          "outdoor_temperature": "Sensor for the temperature outside.",
+          "outdoor_absolute_humidity": "Sensor for the absolute humidity outside.",
+          "outdoor_relative_humidity": "Used to calculate the absolute humidity when no absolute sensor is set.",
+          "weather": "Provides wind, gusts, wind direction, cloud cover and condition.",
+          "zone": "The zone that counts as home.",
+          "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
+          "heating_limit": "Below this outdoor temperature an open window is a problem."
         }
+      }
+    },
+    "error": {
+      "no_mobile_devices": "Select at least one phone."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Add room",
+        "reconfigure": "Edit room"
+      },
+      "entry_type": "Room",
+      "step": {
+        "user": {
+          "title": "Add room",
+          "description": "Name, type and the sensors of the room. Only temperature and humidity are required.",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "room_type": "Room type",
+            "window_contacts": "Window contacts",
+            "temperature": "Temperature",
+            "humidity": "Humidity",
+            "voc": "VOC",
+            "pm25": "PM2.5",
+            "pm10": "PM10",
+            "co2": "CO₂",
+            "thermostat": "Thermostat",
+            "volume": "Room volume (m³)"
+          },
+          "data_description": {
+            "name": "The name of the room.",
+            "area": "Assigns the room to a floor.",
+            "room_type": "Pre-fills the target values on the next page.",
+            "window_contacts": "Without any contact, the ventilation switch also acts as the window state.",
+            "temperature": "Room temperature sensor.",
+            "humidity": "Room humidity sensor.",
+            "voc": "Optional air quality sensor.",
+            "pm25": "Optional particulate sensor.",
+            "pm10": "Optional particulate sensor.",
+            "co2": "Optional carbon dioxide sensor.",
+            "thermostat": "Optional climate entity of the room.",
+            "volume": "0 or empty disables the heat loss calculation."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit room",
+          "description": "Name, type and the sensors of the room. Only temperature and humidity are required.",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "room_type": "Room type",
+            "window_contacts": "Window contacts",
+            "temperature": "Temperature",
+            "humidity": "Humidity",
+            "voc": "VOC",
+            "pm25": "PM2.5",
+            "pm10": "PM10",
+            "co2": "CO₂",
+            "thermostat": "Thermostat",
+            "volume": "Room volume (m³)"
+          },
+          "data_description": {
+            "name": "The name of the room.",
+            "area": "Assigns the room to a floor.",
+            "room_type": "Pre-fills the target values on the next page.",
+            "window_contacts": "Without any contact, the ventilation switch also acts as the window state.",
+            "temperature": "Room temperature sensor.",
+            "humidity": "Room humidity sensor.",
+            "voc": "Optional air quality sensor.",
+            "pm25": "Optional particulate sensor.",
+            "pm10": "Optional particulate sensor.",
+            "co2": "Optional carbon dioxide sensor.",
+            "thermostat": "Optional climate entity of the room.",
+            "volume": "0 or empty disables the heat loss calculation."
+          }
+        },
+        "targets": {
+          "title": "Target values",
+          "description": "Pre-filled from the room type; change them as you like.",
+          "data": {
+            "temperature_min": "Lower temperature limit (°C)",
+            "temperature_max": "Upper temperature limit (°C)",
+            "humidity_max": "Maximum humidity (%)",
+            "co2_max": "Maximum CO₂ (ppm)",
+            "voc_max": "Maximum VOC",
+            "pm25_max": "Maximum PM2.5 (µg/m³)",
+            "pm10_max": "Maximum PM10 (µg/m³)",
+            "min_duration": "Minimum duration (min)",
+            "max_duration": "Maximum duration (min)",
+            "max_open_duration": "Maximum open time (min)",
+            "alarm_min_temperature": "Alarm temperature (°C)",
+            "observation": "Observation after closing (min)",
+            "adapt_to_outdoor": "Adapt duration to outdoor temperature",
+            "countdown_notification": "Countdown notification"
+          },
+          "data_description": {
+            "temperature_min": "Ventilation ends when the room gets colder than this.",
+            "temperature_max": "Counts only while it is cooler outside than inside.",
+            "humidity_max": "Counts only while ventilating can still lower it.",
+            "co2_max": "Ignored without a CO₂ sensor.",
+            "voc_max": "Unit as reported by the sensor.",
+            "pm25_max": "Ignored without a PM2.5 sensor.",
+            "pm10_max": "Ignored without a PM10 sensor.",
+            "min_duration": "Ventilating never ends earlier.",
+            "max_duration": "Upper bound of the recommended duration.",
+            "max_open_duration": "Longer open windows trigger an alarm when it is cold outside.",
+            "alarm_min_temperature": "An open window below this room temperature triggers an alarm.",
+            "observation": "How long the room is watched after the window closed.",
+            "adapt_to_outdoor": "Colder outside means shorter ventilation.",
+            "countdown_notification": "Show the remaining time on the phone."
+          }
+        }
+      },
+      "error": {
+        "temperature_range": "The lower limit must be below the upper limit.",
+        "duration_range": "The minimum duration must not exceed the maximum duration."
+      },
+      "abort": {
+        "reconfigure_successful": "The room was updated."
       }
     }
   },
-  "exceptions": {
-    "authentication_failed": {
-      "message": "Authentication failed during the data update."
-    },
-    "update_failed": {
-      "message": "Failed to fetch data from the device."
-    },
-    "switch_set_failed": {
-      "message": "Failed to change the {name} setting on the device."
-    },
-    "number_set_failed": {
-      "message": "Failed to set the target humidity on the device."
-    },
-    "reset_filter_failed": {
-      "message": "Failed to reset the filter timer on the device."
-    },
-    "fan_speed_set_failed": {
-      "message": "Failed to change the fan speed on the device."
-    },
-    "fan_state_set_failed": {
-      "message": "Failed to turn the fan on or off."
-    },
-    "invalid_fan_speed": {
-      "message": "{speed} is not a fan speed this device supports."
+  "selector": {
+    "room_type": {
+      "options": {
+        "living_room": "Living room",
+        "bedroom": "Bedroom",
+        "children_room": "Children's room",
+        "office": "Office",
+        "kitchen": "Kitchen",
+        "bathroom": "Bathroom",
+        "other": "Other"
+      }
     }
   },
   "entity": {
-    "sensor": {
-      "filter_life": {
-        "name": "Filter life remaining"
-      },
-      "runtime": {
-        "name": "Total runtime"
+    "switch": {
+      "ventilation": {
+        "name": "Ventilation"
       }
     },
     "binary_sensor": {
-      "filter_replacement": {
-        "name": "Filter replacement needed"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "led_display": {
-        "name": "LED display"
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "name": "Fan speed",
-        "state": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "auto": "Auto"
-        }
-      }
-    },
-    "number": {
-      "target_humidity": {
-        "name": "Target humidity"
-      }
-    },
-    "button": {
-      "reset_filter": {
-        "name": "Reset filter timer"
-      }
-    }
-  },
-  "services": {
-    "refresh_data": {
-      "name": "Refresh data",
-      "description": "Fetches the current device state immediately instead of waiting for the next poll.",
-      "fields": {
-        "config_entry_id": {
-          "name": "Integration entry",
-          "description": "The configuration entry to refresh."
-        }
+      "window_open": {
+        "name": "Window open"
       }
     }
   }

@@ -1,5 +1,5 @@
-"""Data update coordinator package for lueftassistent."""
+"""Coordinators for lueftassistent."""
 
-from .base import LueftassistentDataUpdateCoordinator
+from .room import RoomCoordinator, RoomData
 
-__all__ = ["LueftassistentDataUpdateCoordinator"]
+__all__ = ["RoomCoordinator", "RoomData"]

@@ -1,87 +1,64 @@
-"""Tests for how the integration handles a poll that fails."""
+"""The room coordinator derives the window state from the contacts, or from the switch without contacts."""
 
-from datetime import timedelta
-import logging
+from pytest_homeassistant.common import MockConfigEntry
 
-from freezegun.api import FrozenDateTimeFactory
-import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
-
-from custom_components.lueftassistent.api.client import API_URL, DEFAULT_RETRY_AFTER
-from custom_components.lueftassistent.const import LOGGER
-from custom_components.lueftassistent.coordinator.base import MIN_RETRY_AFTER, UPDATE_INTERVAL
-from homeassistant.const import STATE_UNAVAILABLE
+from custom_components.lueftassistent.coordinator import RoomCoordinator
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
-ENTITY_ID = "sensor.demo_filter_life_remaining"
-DEMO_RESPONSE = {"userId": 1, "id": 1}
+
+def _coordinator(entry: MockConfigEntry, subentry_id: str) -> RoomCoordinator:
+    return entry.runtime_data.rooms[subentry_id]
 
 
-async def _tick(hass: HomeAssistant, freezer: FrozenDateTimeFactory, delta: timedelta) -> None:
-    freezer.tick(delta)
-    async_fire_time_changed(hass)
+async def test_any_open_contact_opens_the_window(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The contacts are combined with OR."""
+    room = _coordinator(init_integration, "room_bad")
+    assert room.data.window_open is False
+
+    hass.states.async_set("binary_sensor.bad_dach", STATE_ON)
+    await hass.async_block_till_done()
+    assert room.data.window_open is True
+
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_ON)
+    hass.states.async_set("binary_sensor.bad_dach", STATE_OFF)
+    await hass.async_block_till_done()
+    assert room.data.window_open is True
+
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_OFF)
+    await hass.async_block_till_done()
+    assert room.data.window_open is False
+
+
+async def test_unavailable_contact_is_no_error(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """A contact that is unavailable counts as closed and raises nothing."""
+    room = _coordinator(init_integration, "room_bad")
+
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_UNAVAILABLE)
     await hass.async_block_till_done()
 
-
-@pytest.mark.parametrize(
-    ("headers", "wait"),
-    [
-        ({"Retry-After": "120"}, 120),
-        ({}, DEFAULT_RETRY_AFTER),
-        ({"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}, DEFAULT_RETRY_AFTER),
-        ({"Retry-After": "0"}, MIN_RETRY_AFTER),
-        ({"Retry-After": "99999999"}, UPDATE_INTERVAL.total_seconds()),
-    ],
-)
-async def test_rate_limit_delays_the_next_refresh(
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-    aioclient_mock: AiohttpClientMocker,
-    freezer: FrozenDateTimeFactory,
-    headers: dict[str, str],
-    wait: float,
-) -> None:
-    """After a 429 the next poll waits as long as the API asked, within ten seconds and the usual hour."""
-    aioclient_mock.get(API_URL, json=DEMO_RESPONSE)
-    config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(API_URL, status=429, headers=headers)
-    await _tick(hass, freezer, UPDATE_INTERVAL)
-    assert hass.states.get(ENTITY_ID).state == STATE_UNAVAILABLE
-
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(API_URL, json=DEMO_RESPONSE)
-    await _tick(hass, freezer, timedelta(seconds=wait - 10))
-    assert aioclient_mock.call_count == 0
-
-    await _tick(hass, freezer, timedelta(seconds=11))
-    assert aioclient_mock.call_count == 1
-    assert hass.states.get(ENTITY_ID).state != STATE_UNAVAILABLE
+    assert room.last_update_success
+    assert room.data.window_open is False
 
 
-async def test_unreachable_api_is_logged_as_information(
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-    aioclient_mock: AiohttpClientMocker,
-    freezer: FrozenDateTimeFactory,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """A device that does not answer makes entities unavailable without an error in the log."""
-    aioclient_mock.get(API_URL, json=DEMO_RESPONSE)
-    config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+async def test_without_contacts_the_switch_is_the_window(init_integration: MockConfigEntry) -> None:
+    """A room without contacts counts as open exactly while it ventilates."""
+    room = _coordinator(init_integration, "room_buero")
+    assert room.data.window_open is False
 
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(API_URL, exc=TimeoutError)
-    with caplog.at_level(logging.INFO, logger=LOGGER.name):
-        await _tick(hass, freezer, UPDATE_INTERVAL)
+    await room.async_set_ventilating(ventilating=True)
+    assert room.data.ventilating is True
+    assert room.data.window_open is True
 
-    assert hass.states.get(ENTITY_ID).state == STATE_UNAVAILABLE
-    records = [record for record in caplog.records if record.name == LOGGER.name]
-    assert [record.getMessage() for record in records if record.levelno >= logging.WARNING] == []
-    assert any(record.levelno == logging.INFO and "is unavailable" in record.getMessage() for record in records)
+    await room.async_set_ventilating(ventilating=False)
+    assert room.data.window_open is False
+
+
+async def test_switch_does_not_open_a_window_with_contacts(init_integration: MockConfigEntry) -> None:
+    """With contacts, ventilating alone does not make the window open."""
+    room = _coordinator(init_integration, "room_bad")
+
+    await room.async_set_ventilating(ventilating=True)
+
+    assert room.data.ventilating is True
+    assert room.data.window_open is False

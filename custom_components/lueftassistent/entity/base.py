@@ -1,81 +1,30 @@
 """Base entity class for lueftassistent."""
 
-from typing import TYPE_CHECKING
-
-from custom_components.lueftassistent.api import LueftassistentApiClientError
-from custom_components.lueftassistent.const import ATTRIBUTION, DOMAIN
-from custom_components.lueftassistent.coordinator import LueftassistentDataUpdateCoordinator
-from homeassistant.exceptions import HomeAssistantError
+from custom_components.lueftassistent.const import CONF_AREA, DOMAIN
+from custom_components.lueftassistent.coordinator import RoomCoordinator
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
 
-    from custom_components.lueftassistent.api import LueftassistentApiClient
-    from homeassistant.helpers.entity import EntityDescription
+class LueftassistentEntity(CoordinatorEntity[RoomCoordinator]):
+    """Base entity of a room: one device per room, entity IDs unique per room subentry."""
 
-
-class LueftassistentEntity(CoordinatorEntity[LueftassistentDataUpdateCoordinator]):
-    """
-    Base entity providing device info, unique ID and attribution.
-
-    The unique ID is `{entry_id}_{key}`, the documented identifier of last resort.
-    A real integration switches to the device's serial, MAC or account ID before its
-    first release, because changing it afterwards needs a registry migration.
-    """
-
-    _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
 
-    def __init__(
-        self,
-        coordinator: LueftassistentDataUpdateCoordinator,
-        entity_description: EntityDescription,
-    ) -> None:
+    def __init__(self, coordinator: RoomCoordinator, entity_description: EntityDescription) -> None:
         """Initialize the entity."""
         super().__init__(coordinator)
         self.entity_description = entity_description
-        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{entity_description.key}"
+        subentry = coordinator.subentry
+        self._attr_unique_id = f"{subentry.subentry_id}_{entity_description.key}"
+
+        area = ar.async_get(coordinator.hass).async_get_area(subentry.data.get(CONF_AREA, ""))
         self._attr_device_info = DeviceInfo(
-            identifiers={
-                (
-                    coordinator.config_entry.domain,
-                    coordinator.config_entry.entry_id,
-                ),
-            },
-            name=coordinator.config_entry.title,
+            identifiers={(DOMAIN, subentry.subentry_id)},
+            name=subentry.title,
             manufacturer="Lüftassistent",
-            model=coordinator.data["model"],
-            serial_number=coordinator.data["serial_number"],
-            sw_version=coordinator.data["sw_version"],
+            model="Room",
+            suggested_area=area.name if area else None,
         )
-
-    async def _async_write(
-        self,
-        call: Callable[[LueftassistentApiClient], Awaitable[None]],
-        translation_key: str,
-        **placeholders: str,
-    ) -> None:
-        """
-        Run a write against the device, then refresh the coordinator.
-
-        Args:
-            call: Receives the API client and performs the write.
-            translation_key: Key of the exception message used when the write fails.
-            **placeholders: Values for that message's placeholders.
-
-        Raises:
-            HomeAssistantError: If the device cannot be reached or rejects the write.
-
-        """
-        try:
-            await call(self.coordinator.config_entry.runtime_data.client)
-        except LueftassistentApiClientError as exception:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key=translation_key,
-                translation_placeholders=placeholders or None,
-            ) from exception
-
-        await self.coordinator.async_request_refresh()
