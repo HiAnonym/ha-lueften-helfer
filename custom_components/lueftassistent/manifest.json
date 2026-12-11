@@ -1,0 +1,14 @@
+{
+  "domain": "lueftassistent",
+  "name": "Lüftassistent",
+  "codeowners": [
+    "@HiAnonym"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/HiAnonym/ha-lueften-helfer",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/HiAnonym/ha-lueften-helfer/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
