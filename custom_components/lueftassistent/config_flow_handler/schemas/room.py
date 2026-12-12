@@ -3,7 +3,6 @@
 import probatio
 
 from custom_components.lueftassistent.const import (
-    CONF_ADAPT_TO_OUTDOOR,
     CONF_ALARM_MIN_TEMPERATURE,
     CONF_AREA,
     CONF_CO2,
@@ -13,7 +12,6 @@ from custom_components.lueftassistent.const import (
     CONF_HUMIDITY_MAX,
     CONF_MAX_DURATION,
     CONF_MAX_OPEN_DURATION,
-    CONF_MIN_DURATION,
     CONF_OBSERVATION,
     CONF_PM10,
     CONF_PM10_MAX,
@@ -106,12 +104,10 @@ def get_room_targets_schema() -> probatio.Schema:
             probatio.Required(CONF_VOC_MAX): _number(1, 500, 1),
             probatio.Required(CONF_PM25_MAX): _number(1, 200, 1, "µg/m³"),
             probatio.Required(CONF_PM10_MAX): _number(1, 400, 1, "µg/m³"),
-            probatio.Required(CONF_MIN_DURATION): _number(1, 60, 1, "min"),
             probatio.Required(CONF_MAX_DURATION): _number(5, 120, 1, "min"),
             probatio.Required(CONF_MAX_OPEN_DURATION): _number(5, 120, 1, "min"),
             probatio.Required(CONF_ALARM_MIN_TEMPERATURE): _number(5, 25, 0.5, "°C"),
             probatio.Required(CONF_OBSERVATION): _number(5, 120, 5, "min"),
-            probatio.Required(CONF_ADAPT_TO_OUTDOOR, default=True): selector.BooleanSelector(),
             probatio.Required(CONF_COUNTDOWN_NOTIFICATION, default=True): selector.BooleanSelector(),
         },
     )

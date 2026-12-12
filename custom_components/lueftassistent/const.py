@@ -51,12 +51,10 @@ CONF_CO2_MAX = "co2_max"
 CONF_VOC_MAX = "voc_max"
 CONF_PM25_MAX = "pm25_max"
 CONF_PM10_MAX = "pm10_max"
-CONF_MIN_DURATION = "min_duration"
 CONF_MAX_DURATION = "max_duration"
 CONF_MAX_OPEN_DURATION = "max_open_duration"
 CONF_ALARM_MIN_TEMPERATURE = "alarm_min_temperature"
 CONF_OBSERVATION = "observation"
-CONF_ADAPT_TO_OUTDOOR = "adapt_to_outdoor"
 CONF_COUNTDOWN_NOTIFICATION = "countdown_notification"
 
 # Suggestions for the house form; applied only when the entity exists.

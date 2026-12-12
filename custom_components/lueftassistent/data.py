@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .coordinator import RoomCoordinator
+    from .coordinator import RoomCoordinator, StateStore
 
 
 type LueftassistentConfigEntry = ConfigEntry[LueftassistentData]
@@ -19,9 +19,11 @@ type LueftassistentConfigEntry = ConfigEntry[LueftassistentData]
 
 @dataclass
 class LueftassistentData:
-    """Runtime data stored on the house entry: one coordinator per room subentry."""
+    """Runtime data stored on the house entry: one coordinator per room subentry and the shared state store."""
 
     rooms: dict[str, RoomCoordinator]
+    state: StateStore
+    house: dict[str, Any]
 
 
 def house_settings(entry: ConfigEntry) -> Mapping[str, Any]:

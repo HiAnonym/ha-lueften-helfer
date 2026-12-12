@@ -1,36 +1,81 @@
-"""Coordinator of one room: the state the room's entities share, pushed on change rather than polled."""
+"""Coordinator of one room: the ventilation state machine and the state its entities share (specification 5)."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from custom_components.lueftassistent.const import (
-    CONF_ADAPT_TO_OUTDOOR,
+    CONF_AREA,
+    CONF_CO2,
+    CONF_CO2_MAX,
+    CONF_HUMIDITY,
+    CONF_HUMIDITY_MAX,
     CONF_MAX_DURATION,
-    CONF_MIN_DURATION,
+    CONF_OBSERVATION,
+    CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
+    CONF_OUTDOOR_RELATIVE_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
+    CONF_PM10,
+    CONF_PM10_MAX,
+    CONF_PM25,
+    CONF_PM25_MAX,
+    CONF_ROOM_TYPE,
+    CONF_TEMPERATURE,
+    CONF_TEMPERATURE_MAX,
+    CONF_TEMPERATURE_MIN,
+    CONF_THERMOSTAT,
+    CONF_VOC,
+    CONF_VOC_MAX,
+    CONF_VOLUME,
+    CONF_WEATHER,
     CONF_WINDOW_CONTACTS,
     DOMAIN,
     LOGGER,
     Status,
 )
+from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot
+from custom_components.lueftassistent.coordinator.run import (
+    HINT_HUMIDITY_OUTDOOR,
+    HINT_TEMPERATURE_OUTDOOR,
+    MODE_CONTACT,
+    MODE_HELPER,
+    Run,
+)
+from custom_components.lueftassistent.coordinator.store import MAX_PROTOCOL_ENTRIES
 from custom_components.lueftassistent.data import house_settings
+from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_ON, UnitOfTemperature
+from custom_components.lueftassistent.utils.physics import absolute_humidity
+from custom_components.lueftassistent.utils.room_types import return_moisture_start
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 if TYPE_CHECKING:
+    from custom_components.lueftassistent.coordinator.store import StateStore
     from custom_components.lueftassistent.data import LueftassistentConfigEntry
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.core import HomeAssistant
 
 TICK_INTERVAL = timedelta(seconds=30)
+WAIT_FOR_OPEN = timedelta(minutes=2)
+WAIT_FOR_CLOSE_CONTACT = timedelta(hours=4)
+WAIT_FOR_CLOSE_HELPER = timedelta(hours=6)
+MAX_STEPS = 4
+
+ENVIRONMENT_WEATHER_ATTRIBUTES = {
+    "wind": "wind_speed",
+    "boeen": "wind_gust_speed",
+    "windrichtung": "wind_bearing",
+    "wind_einheit": "wind_speed_unit",
+    "bewoelkung": "cloud_coverage",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,10 +88,14 @@ class RoomData:
     recommended_minutes: int
     ends_at: datetime | None = None
     remaining: timedelta | None = None
+    open_values: tuple[str, ...] = ()
+    fresh_air: bool = False
+    reason: str | None = None
+    hints: tuple[str, ...] = ()
 
 
 class RoomCoordinator(DataUpdateCoordinator[RoomData]):
-    """Hold the ventilation state of one room and recompute it when a watched entity changes."""
+    """Run the ventilation of one room and recompute its state when a watched entity changes."""
 
     config_entry: LueftassistentConfigEntry
 
@@ -55,6 +104,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         hass: HomeAssistant,
         config_entry: LueftassistentConfigEntry,
         subentry: ConfigSubentry,
+        state: StateStore,
     ) -> None:
         """Set up the coordinator for one room."""
         super().__init__(
@@ -66,47 +116,74 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             always_update=False,
         )
         self.subentry = subentry
-        self.contacts: list[str] = list(subentry.data.get(CONF_WINDOW_CONTACTS, []))
-        self._outdoor_entity: str | None = house_settings(config_entry).get(CONF_OUTDOOR_TEMPERATURE)
-        self._ventilating = False
-        self._airing_since: datetime | None = None
+        self.layout = self._layout_of(subentry)
+        self._state = state
+        self._stored = state.room(subentry.subentry_id)
+        self._run: Run | None = None
+        self._helper_open = bool(self._stored.get("helper_open", False))
+        self._stop_listening: CALLBACK_TYPE | None = None
         self._stop_tick: CALLBACK_TYPE | None = None
+        self._restore()
+
+    @staticmethod
+    def _layout_of(subentry: ConfigSubentry) -> tuple[str, bool]:
+        return subentry.title, bool(subentry.data.get(CONF_WINDOW_CONTACTS))
+
+    @property
+    def contacts(self) -> list[str]:
+        """The window contacts of the room; empty for a room that works without contacts."""
+        return list(self.subentry.data.get(CONF_WINDOW_CONTACTS, []))
+
+    @property
+    def protocol(self) -> list[dict[str, Any]]:
+        """The stored protocol entries of the room, oldest first."""
+        return self._stored["protocol"]
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
         """
-        Recompute the room whenever a window contact or the outdoor temperature changes.
+        Evaluate the room whenever a watched entity changes, and resume a run that was stored.
 
         Returns:
             The callback that stops listening and the timer.
 
         """
-        watched = [*self.contacts]
-        if self._outdoor_entity is not None:
-            watched.append(self._outdoor_entity)
-        stop_listening = async_track_state_change_event(self.hass, watched, self._handle_trigger) if watched else None
+        self._listen()
+        self._refresh()
 
         @callback
         def _stop() -> None:
-            if stop_listening is not None:
-                stop_listening()
+            self._unlisten()
             self._sync_tick(running=False)
 
         return _stop
 
-    async def async_set_ventilating(self, *, ventilating: bool) -> None:
-        """Start or stop the ventilation of the room."""
-        self._ventilating = ventilating
+    @callback
+    def async_update_subentry(self, subentry: ConfigSubentry) -> None:
+        """Apply changed settings of the room without touching a run in progress."""
+        self.subentry = subentry
+        self._unlisten()
+        self._listen()
+        self._refresh()
+
+    async def async_set_ventilating(self, *, ventilating: bool, user_id: str | None = None) -> None:
+        """
+        Start or stop the ventilation of the room.
+
+        Args:
+            ventilating: True to start a run, False to stop it or, without contacts, to confirm the closed window.
+            user_id: The user who switched, kept to find the person to notify.
+
+        """
+        now = dt_util.utcnow()
+        if ventilating:
+            person = await self._person(user_id)
+            self._start(now, user_id, person)
+        else:
+            self._stop(now)
         self._refresh()
 
     async def _async_update_data(self) -> RoomData:
-        """
-        Compute the room state once at setup.
-
-        Returns:
-            The current state of the room.
-
-        """
         return self._compute()
 
     @callback
@@ -115,83 +192,485 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
     @callback
     def _refresh(self) -> None:
-        """Recompute, and notify the entities only when something they show has changed."""
+        """Advance the state machine, then notify the entities only when something they show has changed."""
+        self._advance(dt_util.utcnow())
         data = self._compute()
-        self._sync_tick(running=data.status is Status.AIRING)
+        self._sync_tick(running=self._run is not None)
         if data != self.data:
             self.async_set_updated_data(data)
 
+    def _listen(self) -> None:
+        settings = house_settings(self.config_entry)
+        watched = {
+            *self.contacts,
+            *(
+                entity_id
+                for entity_id in (
+                    settings.get(CONF_OUTDOOR_TEMPERATURE),
+                    settings.get(CONF_OUTDOOR_ABSOLUTE_HUMIDITY),
+                    settings.get(CONF_OUTDOOR_RELATIVE_HUMIDITY),
+                    *(
+                        self.subentry.data.get(key)
+                        for key in (CONF_TEMPERATURE, CONF_HUMIDITY, CONF_VOC, CONF_PM25, CONF_PM10, CONF_CO2)
+                    ),
+                )
+                if entity_id
+            ),
+        }
+        if watched:
+            self._stop_listening = async_track_state_change_event(self.hass, sorted(watched), self._handle_trigger)
+
+    def _unlisten(self) -> None:
+        if self._stop_listening is not None:
+            self._stop_listening()
+            self._stop_listening = None
+
     def _sync_tick(self, *, running: bool) -> None:
-        """Recompute every 30 seconds while airing, so the remaining time counts down."""
+        """Recompute every 30 seconds while a run is in progress, so deadlines and the countdown are met."""
         if running and self._stop_tick is None:
             self._stop_tick = async_track_time_interval(self.hass, self._handle_trigger, TICK_INTERVAL)
         elif not running and self._stop_tick is not None:
             self._stop_tick()
             self._stop_tick = None
 
+    def _restore(self) -> None:
+        """Take over a run that was stored before a restart or a reload (specification 5.6)."""
+        stored = self._stored.get("run")
+        if stored is None:
+            return
+        run = Run.from_dict(stored)
+        if run is None:
+            LOGGER.warning("Dropping an unreadable stored run of %s", self.subentry.title)
+            self._set_run(None)
+            return
+        run.continued = True
+        self._run = run
+
+    def _set_run(self, run: Run | None) -> None:
+        """Keep the run and the unconfirmed-window flag, and queue them for saving."""
+        self._run = run
+        self._stored["run"] = None if run is None else run.to_dict()
+        self._stored["helper_open"] = self._helper_open
+        self._state.save()
+
+    def _persist(self) -> None:
+        self._set_run(self._run)
+
+    async def _person(self, user_id: str | None) -> str | None:
+        if user_id is None:
+            return None
+        user = await self.hass.auth.async_get_user(user_id)
+        return None if user is None else user.name
+
+    def _start(self, now: datetime, user_id: str | None, person: str | None) -> None:
+        """Handle the switch being turned on."""
+        run = self._run
+        if self.contacts:
+            if run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING}:
+                return
+        elif self._helper_open and (run is None or run.status in {Status.AIRING, Status.WAITING_FOR_CLOSE}):
+            return
+
+        if run is not None:
+            if run.status is Status.OBSERVING:
+                self._finish(now, interrupted=True)
+            else:
+                self._set_run(None)
+
+        new = Run(
+            status=Status.WAITING_FOR_OPEN,
+            requested_at=now,
+            mode=MODE_CONTACT if self.contacts else MODE_HELPER,
+            user_id=user_id,
+            person=person,
+        )
+        if not self.contacts:
+            self._helper_open = True
+        self._set_run(new)
+        if not self.contacts or self._window_open():
+            self._begin_airing(new, now)
+
+    def _stop(self, now: datetime) -> None:
+        """Handle the switch being turned off, or the window being confirmed closed."""
+        run = self._run
+        if not self.contacts:
+            if run is not None and run.status in {Status.AIRING, Status.WAITING_FOR_CLOSE}:
+                self._close(run, now, EndReason.CLOSED if run.reason is None else None)
+            else:
+                self._helper_open = False
+                self._persist()
+            return
+        if run is None:
+            return
+        if run.status is Status.WAITING_FOR_OPEN:
+            self._set_run(None)
+        elif run.status is Status.AIRING:
+            if self._window_open():
+                self._set_run(None)
+            else:
+                self._close(run, now, EndReason.CLOSED)
+
+    def _advance(self, now: datetime) -> None:
+        """Apply every transition that is due, until the run is at rest."""
+        for _ in range(MAX_STEPS):
+            if self._run is None or not self._step(self._run, now):
+                return
+
+    def _step(self, run: Run, now: datetime) -> bool:
+        """
+        Apply one transition of the run if one is due.
+
+        Returns:
+            Whether the run changed and has to be looked at again.
+
+        """
+        match run.status:
+            case Status.WAITING_FOR_OPEN:
+                return self._step_waiting_for_open(run, now)
+            case Status.AIRING:
+                return self._step_airing(run, now)
+            case Status.WAITING_FOR_CLOSE:
+                return self._step_waiting_for_close(run, now)
+            case Status.OBSERVING:
+                return self._step_observing(run, now)
+        return False
+
+    def _step_waiting_for_open(self, run: Run, now: datetime) -> bool:
+        if self._window_open():
+            self._begin_airing(run, now)
+            return True
+        if now - run.requested_at >= WAIT_FOR_OPEN:
+            self._set_run(None)
+            return True
+        return False
+
+    def _step_airing(self, run: Run, now: datetime) -> bool:
+        if self._windows_closed():
+            self._close(run, now, EndReason.CLOSED)
+            return True
+        started_at = run.started_at or now
+        reading, outdoor = self._reading(), self._outdoor()
+        limits = self._limits()
+        assessment = assess(
+            reading,
+            limits,
+            outdoor,
+            start_ah=run.start_ah,
+            return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+        )
+        reason = end_reason(
+            elapsed_s=(now - started_at).total_seconds(),
+            reading=reading,
+            limits=limits,
+            assessment=assessment,
+            started_exceeded=run.exceeded_at_start,
+            recommended_s=run.recommended_s,
+            max_s=self.subentry.data[CONF_MAX_DURATION] * 60,
+        )
+        if reason is None:
+            return False
+        run.reason = reason.value
+        run.notified_at = now
+        if assessment.humidity_blocked_by_outdoor:
+            run.hints.append(HINT_HUMIDITY_OUTDOOR)
+        if assessment.temperature_blocked_by_outdoor:
+            run.hints.append(HINT_TEMPERATURE_OUTDOOR)
+        run.open_at_end = list(assessment.open_values)
+        run.status = Status.WAITING_FOR_CLOSE
+        self._persist()
+        return True
+
+    def _step_waiting_for_close(self, run: Run, now: datetime) -> bool:
+        waited = now - (run.notified_at or now)
+        if self.contacts:
+            if self._windows_closed():
+                self._close(run, now, None)
+                return True
+            if waited >= WAIT_FOR_CLOSE_CONTACT:
+                self._set_run(None)
+                return True
+        elif waited >= WAIT_FOR_CLOSE_HELPER:
+            self._set_run(None)
+            return True
+        return False
+
+    def _step_observing(self, run: Run, now: datetime) -> bool:
+        closed_at = run.closed_at or now
+        if self.contacts and self._window_open():
+            self._finish(now, interrupted=True)
+            return True
+        reading = self._reading()
+        if (
+            run.over_limit_after_s is None
+            and reading.humidity is not None
+            and reading.humidity > self.subentry.data[CONF_HUMIDITY_MAX]
+        ):
+            run.over_limit_after_s = round((now - closed_at).total_seconds())
+            self._persist()
+        if now - closed_at >= timedelta(minutes=self.subentry.data[CONF_OBSERVATION]):
+            self._finish(now, interrupted=False)
+            return True
+        return False
+
+    def _begin_airing(self, run: Run, now: datetime) -> None:
+        """Record the starting point of a run once the window is open (specification 5.1)."""
+        reading, outdoor = self._reading(), self._outdoor()
+        assessment = assess(
+            reading,
+            self._limits(),
+            outdoor,
+            start_ah=reading.absolute_humidity,
+            return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+        )
+        run.status = Status.AIRING
+        run.started_at = now
+        run.start_ah = reading.absolute_humidity
+        run.values_start = snapshot(reading)
+        run.exceeded_at_start = bool(assessment.exceeded)
+        run.recommended_s = (
+            recommended_minutes(
+                outdoor_temperature=outdoor.temperature,
+                max_minutes=self.subentry.data[CONF_MAX_DURATION],
+            )
+            * 60
+        )
+        run.environment = self._environment(now, outdoor)
+        self._persist()
+
+    def _close(self, run: Run, now: datetime, reason: EndReason | None) -> None:
+        """Note that the window is closed: the observation starts."""
+        if reason is not None:
+            run.reason = reason.value
+        run.closed_at = now
+        run.values_end = snapshot(self._reading())
+        run.heating_end = self._heating()
+        run.status = Status.OBSERVING
+        self._helper_open = False
+        self._persist()
+
+    def _finish(self, now: datetime, *, interrupted: bool) -> None:
+        """End the observation: store the protocol entry and return to rest."""
+        run = self._run
+        if run is None:
+            return
+        entry = build_entry(
+            run,
+            room=self.subentry.title,
+            room_id=self.subentry.subentry_id,
+            volume=float(self.subentry.data.get(CONF_VOLUME) or 0),
+            limits=self._limits(),
+            values_after=snapshot(self._reading()),
+            finished_at=now,
+            interrupted=interrupted,
+        )
+        protocol = self._stored["protocol"]
+        protocol.append(entry)
+        del protocol[:-MAX_PROTOCOL_ENTRIES]
+        self._set_run(None)
+
     def _compute(self) -> RoomData:
         """
-        Combine the switch, the contacts and the outdoor temperature into the room state.
-
-        Without contacts the switch is the window state; a contact that is unavailable counts as closed. The end time
-        is the rule-of-thumb duration after the window opened; measuring the air values refines it in a later stage.
+        Combine the run, the contacts and the outdoor temperature into what the entities show.
 
         Returns:
             The current state of the room.
 
         """
-        window_open = self._window_open()
+        run = self._run
         recommended = recommended_minutes(
-            outdoor_temperature=self._outdoor_temperature(),
-            adapt_to_outdoor=self.subentry.data.get(CONF_ADAPT_TO_OUTDOOR, True),
-            min_minutes=self.subentry.data[CONF_MIN_DURATION],
+            outdoor_temperature=self._outdoor().temperature,
             max_minutes=self.subentry.data[CONF_MAX_DURATION],
         )
+        window_open = self._window_open()
+        if run is None:
+            return RoomData(Status.IDLE, self._helper_open and not self.contacts, window_open, recommended)
 
-        if not (self._ventilating and window_open):
-            self._airing_since = None
-            status = Status.WAITING_FOR_OPEN if self._ventilating else Status.IDLE
-            return RoomData(status, self._ventilating, window_open, recommended)
-
-        now = dt_util.utcnow()
-        if self._airing_since is None:
-            self._airing_since = now
-        ends_at = self._airing_since + timedelta(minutes=recommended)
+        ventilating = run.status in {Status.WAITING_FOR_OPEN, Status.AIRING} if self.contacts else self._helper_open
+        ends_at: datetime | None = None
+        remaining: timedelta | None = None
+        open_values = tuple(run.open_at_end)
+        if run.status is Status.AIRING and run.started_at is not None:
+            now = dt_util.utcnow()
+            end = run.started_at + timedelta(seconds=run.recommended_s)
+            if now < end:
+                ends_at, remaining = end, end - now
+            open_values = assess(
+                self._reading(),
+                self._limits(),
+                self._outdoor(),
+                start_ah=run.start_ah,
+                return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+            ).open_values
         return RoomData(
-            Status.AIRING,
-            True,
-            True,
+            run.status,
+            ventilating,
+            window_open,
             recommended,
             ends_at,
-            max(ends_at - now, timedelta(0)),
+            remaining,
+            open_values,
+            fresh_air=run.status is Status.AIRING and not run.exceeded_at_start,
+            reason=run.reason,
+            hints=tuple(run.hints),
         )
 
     def _window_open(self) -> bool:
         if not self.contacts:
-            return self._ventilating
+            return self._helper_open
         return any(
             (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_ON
             for entity_id in self.contacts
         )
 
-    def _outdoor_temperature(self) -> float | None:
+    def _windows_closed(self) -> bool:
         """
-        Read the outdoor temperature in °C; an unset, unavailable or non-numeric sensor is simply unknown.
+        Tell whether every contact reports closed; a contact without a state yet or unavailable is not known closed.
 
         Returns:
-            The temperature in °C, or None.
+            True only for a room with contacts that all report off.
 
         """
-        if self._outdoor_entity is None or (state := self.hass.states.get(self._outdoor_entity)) is None:
+        return bool(self.contacts) and all(
+            (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_OFF
+            for entity_id in self.contacts
+        )
+
+    def _limits(self) -> Limits:
+        data = self.subentry.data
+        return Limits(
+            temperature_min=data[CONF_TEMPERATURE_MIN],
+            temperature_max=data[CONF_TEMPERATURE_MAX],
+            humidity_max=data[CONF_HUMIDITY_MAX],
+            voc_max=data[CONF_VOC_MAX],
+            pm25_max=data[CONF_PM25_MAX],
+            pm10_max=data[CONF_PM10_MAX],
+            co2_max=data[CONF_CO2_MAX],
+        )
+
+    def _reading(self) -> Reading:
+        data = self.subentry.data
+        return Reading(
+            temperature=self._temperature(data.get(CONF_TEMPERATURE)),
+            humidity=self._number(data.get(CONF_HUMIDITY)),
+            voc=self._number(data.get(CONF_VOC)),
+            pm25=self._number(data.get(CONF_PM25)),
+            pm10=self._number(data.get(CONF_PM10)),
+            co2=self._number(data.get(CONF_CO2)),
+        )
+
+    def _outdoor(self) -> Outdoor:
+        """
+        Read the outdoor values; absolute humidity is computed from the relative one when only that is configured.
+
+        Returns:
+            The known outdoor values.
+
+        """
+        settings = house_settings(self.config_entry)
+        temperature = self._temperature(settings.get(CONF_OUTDOOR_TEMPERATURE))
+        humidity = self._number(settings.get(CONF_OUTDOOR_ABSOLUTE_HUMIDITY))
+        if humidity is None and temperature is not None:
+            relative = self._number(settings.get(CONF_OUTDOOR_RELATIVE_HUMIDITY))
+            if relative is not None:
+                humidity = absolute_humidity(temperature, relative)
+        return Outdoor(temperature, humidity)
+
+    def _number(self, entity_id: str | None) -> float | None:
+        """
+        Read a numeric state; a missing, unavailable or non-numeric sensor is simply unknown.
+
+        Returns:
+            The value, or None.
+
+        """
+        if not entity_id or (state := self.hass.states.get(entity_id)) is None:
             return None
         try:
             value = float(state.state)
         except ValueError:
             return None
-        if not math.isfinite(value):
+        return value if math.isfinite(value) else None
+
+    def _temperature(self, entity_id: str | None) -> float | None:
+        """
+        Read a temperature sensor in °C, converting from the unit it reports.
+
+        Returns:
+            The temperature in °C, or None.
+
+        """
+        value = self._number(entity_id)
+        if value is None or entity_id is None:
             return None
-        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature.CELSIUS)
+        state = self.hass.states.get(entity_id)
+        unit = UnitOfTemperature.CELSIUS if state is None else state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        if unit is None:
+            return value
         try:
             return TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)
         except HomeAssistantError:
             return None
+
+    def _heating(self) -> dict[str, Any]:
+        thermostat = self.subentry.data.get(CONF_THERMOSTAT)
+        state = self.hass.states.get(thermostat) if thermostat else None
+        if state is None:
+            return {}
+        return {
+            "soll": state.attributes.get("temperature"),
+            "aktion": state.attributes.get("hvac_action"),  # codespell:ignore aktion
+        }
+
+    def _environment(self, now: datetime, outdoor: Outdoor) -> dict[str, Any]:
+        """
+        Collect the surroundings of a run for the protocol (specification 9.1).
+
+        Returns:
+            The values by their protocol keys; unknown ones are None.
+
+        """
+        local = dt_util.as_local(now)
+        environment: dict[str, Any] = {
+            "t_aussen": outdoor.temperature,
+            "ah_aussen": None if outdoor.absolute_humidity is None else round(outdoor.absolute_humidity, 2),
+            "fenster_offen_raum": self._window_open(),
+            "monat": local.month,
+            "stunde": local.hour,
+        }
+        weather_id = house_settings(self.config_entry).get(CONF_WEATHER)
+        weather = self.hass.states.get(weather_id) if weather_id else None
+        environment["wetter"] = None if weather is None else weather.state
+        for key, attribute in ENVIRONMENT_WEATHER_ATTRIBUTES.items():
+            environment[key] = None if weather is None else weather.attributes.get(attribute)
+        heating = self._heating()
+        environment["heizung_soll"] = heating.get("soll")
+        environment["heizung_aktion"] = heating.get("aktion")  # codespell:ignore aktion
+        thermostat = self.subentry.data.get(CONF_THERMOSTAT)
+        thermostat_state = self.hass.states.get(thermostat) if thermostat else None
+        environment["heizung_modus"] = None if thermostat_state is None else thermostat_state.state
+        environment["andere_fenster_offen"], environment["andere_fenster_offen_etage"] = self._other_windows()
+        return environment
+
+    def _other_windows(self) -> tuple[int, int]:
+        """
+        Count the open windows of the other rooms, and of those on the same floor.
+
+        Returns:
+            The count of all other rooms and the count on the same floor.
+
+        """
+        rooms = getattr(self.config_entry, "runtime_data", None)
+        if rooms is None:
+            return 0, 0
+        areas = ar.async_get(self.hass)
+        own_area = areas.async_get_area(self.subentry.data.get(CONF_AREA, ""))
+        own_floor = own_area.floor_id if own_area else None
+        total = on_floor = 0
+        for room_id, other in rooms.rooms.items():
+            if room_id == self.subentry.subentry_id or other.data is None or not other.data.window_open:
+                continue
+            total += 1
+            area = areas.async_get_area(other.subentry.data.get(CONF_AREA, ""))
+            if own_floor is not None and area is not None and area.floor_id == own_floor:
+                on_floor += 1
+        return total, on_floor

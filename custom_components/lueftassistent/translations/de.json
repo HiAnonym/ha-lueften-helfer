@@ -140,12 +140,10 @@
             "voc_max": "Maximales VOC",
             "pm25_max": "Maximales PM2.5 (µg/m³)",
             "pm10_max": "Maximales PM10 (µg/m³)",
-            "min_duration": "Mindestdauer (min)",
             "max_duration": "Maximaldauer (min)",
             "max_open_duration": "Maximale Öffnungsdauer (min)",
             "alarm_min_temperature": "Alarm-Mindesttemperatur (°C)",
             "observation": "Nachbeobachtung (min)",
-            "adapt_to_outdoor": "Dauer an Außentemperatur anpassen",
             "countdown_notification": "Countdown-Benachrichtigung"
           },
           "data_description": {
@@ -156,19 +154,16 @@
             "voc_max": "Einheit wie vom Sensor gemeldet.",
             "pm25_max": "Ohne PM2.5-Sensor ohne Wirkung.",
             "pm10_max": "Ohne PM10-Sensor ohne Wirkung.",
-            "min_duration": "Das Lüften endet nie früher.",
             "max_duration": "Obergrenze der empfohlenen Dauer.",
             "max_open_duration": "Länger offene Fenster lösen bei Kälte draußen einen Alarm aus.",
             "alarm_min_temperature": "Ein offenes Fenster unterhalb dieser Raumtemperatur löst Alarm aus.",
             "observation": "Wie lange der Raum nach dem Schließen beobachtet wird.",
-            "adapt_to_outdoor": "Kälter draußen heißt kürzer lüften.",
             "countdown_notification": "Restzeit auf dem Handy anzeigen."
           }
         }
       },
       "error": {
-        "temperature_range": "Die untere Grenze muss unter der oberen liegen.",
-        "duration_range": "Die Mindestdauer darf die Maximaldauer nicht überschreiten."
+        "temperature_range": "Die untere Grenze muss unter der oberen liegen."
       },
       "abort": {
         "reconfigure_successful": "Der Raum wurde aktualisiert."
@@ -208,6 +203,20 @@
           "airing": "Lüftet",
           "waiting_for_close": "Wartet aufs Schließen",
           "observing": "Nachbeobachtung"
+        },
+        "state_attributes": {
+          "end_reason": {
+            "name": "Endgrund"
+          },
+          "open_values": {
+            "name": "Wartet noch auf"
+          },
+          "hints": {
+            "name": "Hinweise"
+          },
+          "fresh_air": {
+            "name": "Frischluft-Lüften"
+          }
         }
       },
       "ends_at": {

@@ -14,7 +14,6 @@ from custom_components.lueftassistent.const import (
     CONF_HEATING_LIMIT,
     CONF_HUMIDITY,
     CONF_MAX_DURATION,
-    CONF_MIN_DURATION,
     CONF_MOBILE_DEVICES,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_ROOM_NAME,
@@ -180,11 +179,11 @@ async def test_room_targets_are_validated(hass: HomeAssistant, house_entry: Mock
 
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {**template_values("bedroom"), CONF_TEMPERATURE_MIN: 21, CONF_MIN_DURATION: 40, CONF_MAX_DURATION: 30},
+        {**template_values("bedroom"), CONF_TEMPERATURE_MIN: 21},
     )
 
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_TEMPERATURE_MAX: "temperature_range", CONF_MAX_DURATION: "duration_range"}
+    assert result["errors"] == {CONF_TEMPERATURE_MAX: "temperature_range"}
 
 
 async def test_reconfigure_keeps_stored_targets_for_the_same_type(
@@ -207,13 +206,13 @@ async def test_reconfigure_keeps_stored_targets_for_the_same_type(
 
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {key: stored[key] for key in template_values("bathroom")} | {CONF_MIN_DURATION: 8},
+        {key: stored[key] for key in template_values("bathroom")} | {CONF_MAX_DURATION: 8},
     )
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
-    assert init_integration.subentries["room_bad"].data[CONF_MIN_DURATION] == 8
+    assert init_integration.subentries["room_bad"].data[CONF_MAX_DURATION] == 8
     assert init_integration.subentries["room_bad"].data[CONF_TEMPERATURE_MIN] == 21.5
 
 

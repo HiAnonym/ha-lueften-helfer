@@ -13,6 +13,12 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=[status.value for status in Status],
         value_fn=lambda data: data.status,
+        attributes_fn=lambda data: {
+            "end_reason": data.reason,
+            "open_values": list(data.open_values),
+            "hints": list(data.hints),
+            "fresh_air": data.fresh_air,
+        },
     ),
     LueftassistentSensorEntityDescription(
         key="ends_at",
