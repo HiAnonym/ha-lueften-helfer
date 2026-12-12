@@ -14,6 +14,7 @@ Pro Raum:
 
 ## 2. Grundsätze
 
+- **Lernen statt starrer Regeln, aber einfach anfangen.** Jeder Raum lernt seine eigenen Werte. Raumtyp und Faustregel liefern nur Startwerte, bis genug eigene Daten da sind. Die Grundversion bleibt bewusst einfach; Verfeinerungen stehen in der Merkliste (Kapitel 16). Das Protokoll sammelt trotzdem von Anfang an alle Daten, damit spätere Ausbaustufen rückwirkend daraus lernen können.
 - **Optional heißt optional.** Außer Raumtemperatur und Raumfeuchte darf jeder Sensor fehlen oder `unavailable`/`unknown` sein. Fehlende Werte landen als `None` im Protokoll, die Logik fällt auf die nächstbeste Regel zurück. Niemals Exceptions, Fehlerzustand oder abgebrochene Abläufe deswegen.
 - Nur lokale Berechnung: Die Integration liest vorhandene Entitäten und stellt eigene bereit. Keine Cloud, kein eigener Gerätezugriff.
 - Einrichtung und Änderungen komplett über die Oberfläche (Config Flow und Options Flow), kein YAML.
@@ -47,28 +48,31 @@ Architektur: bevorzugt ein Haupteintrag (Haus) mit einem Unter-Eintrag je Raum (
 | Fensterkontakte                             | nein    | 0 … n `binary_sensor`; „offen“ = mindestens einer offen. 0 = Betrieb ohne Kontakt (5.4) |
 | Temperatur, Feuchte                         | ja      |                                                                                         |
 | VOC, PM2.5, PM10, CO₂                       | nein    |                                                                                         |
-| Thermostat (`climate`)                      | nein    | Protokoll, ab Etappe 6 Heizungspause                                                    |
+| Thermostat (`climate`)                      | nein    | nur Protokoll; Heizungspause siehe Merkliste                                            |
 | Raumvolumen m³                              | nein    | 0 = keine Wärmeverlust-Berechnung                                                       |
 | Zielwerte                                   | ja      | aus Vorlage, änderbar                                                                   |
-| Mindestdauer, Maximaldauer                  | ja      | aus Vorlage                                                                             |
+| Maximaldauer                                | ja      | aus Vorlage                                                                             |
 | Max. Öffnungsdauer, Alarm-Mindesttemperatur | ja      | aus Vorlage                                                                             |
 | Nachbeobachtung                             | ja      | 30 min                                                                                  |
-| Lüftdauer an Außentemperatur anpassen       | ja      | an                                                                                      |
 | Countdown-Benachrichtigung                  | ja      | an                                                                                      |
+
+Eine Mindestdauer und einen Schalter „Lüftdauer an Außentemperatur anpassen“ gibt es nicht. Die Dauer ergibt sich aus Faustregel bzw. Gelerntem (5.7, 10). Bereits gespeicherte Werte dieser beiden Felder werden ignoriert, keine Migration.
 
 ### 3.3 Raumtyp-Vorlagen
 
-| Raumtyp       | T-Untergrenze | T-Obergrenze | Feuchte max | CO₂ max  | Alarm-Mindesttemp. | Mindestdauer | Max. Öffnung |
-| ------------- | ------------- | ------------ | ----------- | -------- | ------------------ | ------------ | ------------ |
-| Wohnzimmer    | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 5 min        | 15 min       |
-| Schlafzimmer  | 16 °C         | 20 °C        | 55 %        | 700 ppm  | 15 °C              | 5 min        | 15 min       |
-| Kinderzimmer  | 19 °C         | 23 °C        | 55 %        | 700 ppm  | 17 °C              | 5 min        | 10 min       |
-| Arbeitszimmer | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 5 min        | 15 min       |
-| Küche         | 17 °C         | 25 °C        | 60 %        | 1000 ppm | 16 °C              | 5 min        | 20 min       |
-| Bad           | 20 °C         | 26 °C        | 65 %        | 1000 ppm | 18 °C              | 10 min       | 15 min       |
-| Sonstiges     | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 16 °C              | 5 min        | 15 min       |
+| Raumtyp       | T-Untergrenze | T-Obergrenze | Feuchte max | CO₂ max  | Alarm-Mindesttemp. | Max. Öffnung | Rückfeuchte-Startwert |
+| ------------- | ------------- | ------------ | ----------- | -------- | ------------------ | ------------ | --------------------- |
+| Wohnzimmer    | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 15 min       | 0                     |
+| Schlafzimmer  | 16 °C         | 20 °C        | 55 %        | 700 ppm  | 15 °C              | 15 min       | 0                     |
+| Kinderzimmer  | 19 °C         | 23 °C        | 55 %        | 700 ppm  | 17 °C              | 10 min       | 0                     |
+| Arbeitszimmer | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 15 min       | 0                     |
+| Küche         | 17 °C         | 25 °C        | 60 %        | 1000 ppm | 16 °C              | 20 min       | 0,1                   |
+| Bad           | 20 °C         | 26 °C        | 65 %        | 1000 ppm | 18 °C              | 15 min       | 0,3                   |
+| Sonstiges     | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 16 °C              | 15 min       | 0                     |
 
 Für alle: VOC max 150 (Sensirion-Index; Einheit wie der Sensor), PM2.5 max 15 µg/m³, PM10 max 45 µg/m³, Maximaldauer 30 min.
+
+Der Rückfeuchte-Startwert ist keine Einstellung, sondern der Ausgangspunkt fürs Lernen (10.2): der Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt (Bad: nasse Fliesen und Handtücher).
 
 ## 4. Entitäten je Raum (ein Gerät je Raum)
 
@@ -82,7 +86,7 @@ Für alle: VOC max 150 (Sensirion-Index; Einheit wie der Sensor), PM2.5 max 15 �
 | Fenster offen                | `binary_sensor` (window)           | Kontakte ODER-verknüpft bzw. Zustand ohne Kontakt                                                                                           |
 | Wärmeverlust letzter Vorgang | `sensor` (kWh)                     |                                                                                                                                             |
 | Wärmeverlust gesamt          | `sensor` (kWh, `total_increasing`) |                                                                                                                                             |
-| Luftwechselrate (gelernt)    | `sensor` (1/h, diagnostic)         |                                                                                                                                             |
+| Luftwechselrate (gelernt)    | `sensor` (1/h, diagnostic)         | erwartete Rate bei den aktuellen Temperaturen; der gelernte Faktor k als Attribut                                                           |
 | Rückfeuchte-Anteil (gelernt) | `sensor` (%, diagnostic)           |                                                                                                                                             |
 | Lüftvorgänge                 | `sensor` (diagnostic)              | Anzahl protokollierter Vorgänge                                                                                                             |
 | Fenster ist zu               | `button`                           | nur ohne Kontakt angelegt; bestätigt das Schließen                                                                                          |
@@ -103,15 +107,17 @@ Bewertung bei jeder Zustandsänderung relevanter Sensoren, spätestens alle 30 s
 
 1. Schalter aus: Mit Kontakt und Fenster noch offen = Abbruch ohne Protokoll, Wächter übernimmt. Sonst wie 2.
 2. Mit Kontakt: alle Fenster zu → Grund `closed` (früh geschlossen). Keine Meldung, direkt Nachbeobachtung.
-3. Vor Ablauf der Mindestdauer: weiter.
+3. In der ersten Minute: weiter (Sensoren melden verzögert).
 4. Raumtemperatur < T-Untergrenze → `cold`.
-5. Alle Werte im Zielbereich → `done`.
-6. Empfohlene Dauer erreicht → `timeout`.
+5. War zu Beginn mindestens ein Wert außerhalb des Zielbereichs: alle Werte im Zielbereich → `done`.
+6. War zu Beginn kein Wert außerhalb des Zielbereichs (Frischluft-Lüften): empfohlene Dauer erreicht → `done`.
+7. Maximaldauer erreicht → `timeout`.
 
 „Im Zielbereich“:
 
 - Jeder vorhandene Wert ≤ Grenzwert. Fehlende oder nicht verfügbare Sensoren werden übersprungen.
 - Feuchte zählt nur, solange Lüften sie noch senken kann: absolute Innenfeuchte > absolute Außenfeuchte + 0,5 g/m³. Ohne Außenwert zählt sie immer.
+- Die Feuchte-Grenze ist von Anfang an um die Rückfeuchte des Raums korrigiert (10.3): Im Bad wird so lange gelüftet, dass die Feuchte auch nach dem Wiederanstieg unter der Grenze bleibt.
 - T-Obergrenze zählt nur, solange es draußen kühler ist als drinnen. Ohne Außenwert zählt sie immer.
 
 Bei `done`, `cold` oder `timeout`: Ende-Meldung (7.3). Mit Kontakt Schalter aus (der Lüftmodus endet, der Wächter übernimmt). Ohne Kontakt bleibt der Schalter an. Weiter mit `waiting_for_close`.
@@ -138,28 +144,16 @@ Zustand mit Zeitstempeln im Store sichern. Nach dem Start fortsetzen; Fristen la
 
 ### 5.7 Empfohlene Dauer
 
-- Ohne Lernwerte, mit Anpassung an die Außentemperatur: 5 min + 1 min je °C außen, mindestens 5 min, höchstens die Maximaldauer.
-- Ohne Außentemperatur oder Anpassung aus: Maximaldauer.
-- Mit Lernwerten: siehe 10.3.
+- Solange der Raum weniger als 3 gültige Lüftvorgänge gelernt hat (10.1): Faustregel 5 min + 1 min je °C außen, mindestens 1 min, höchstens die Maximaldauer. Ohne Außentemperatur: Maximaldauer.
+- Danach: aus den gelernten Werten des Raums (10.3).
 
 ## 6. Restzeit-Schätzung
 
-Für jeden noch offenen Wert x mit Asymptote a und Ziel g:
+Einfach gehalten (eine Schätzung aus der Messkurve steht auf der Merkliste):
 
-| Wert                 | Asymptote a           | Ziel g                                                                                                                               |
-| -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Feuchte              | absolute Außenfeuchte | absolute Feuchte bei der Feuchte-Grenze und aktueller Raumtemperatur; mit Lernwerten zusätzlich um die Rückfeuchte korrigiert (10.3) |
-| Temperatur (zu warm) | Außentemperatur       | T-Obergrenze                                                                                                                         |
-| CO₂                  | 420 ppm               | Grenzwert                                                                                                                            |
-| VOC, PM              | 0                     | Grenzwert                                                                                                                            |
-
-- Feuchte immer als absolute Feuchte rechnen.
-- ln(x − a) über die Zeit linear anpassen (alle Messpunkte seit Start, ab 3 Punkten und mindestens 2 min) → Rate n.
-- Restzeit je Wert = ln((x − a)/(g − a)) / n. Über alle offenen Werte das Maximum nehmen. Ist der Wert nicht schätzbar (steigt, g ≤ a, zu wenig Punkte), gilt das Vorwissen.
-- Vorwissen = empfohlene Dauer minus bisherige Dauer. Das Gewicht der Messung steigt linear von 0 (Minute 2) auf 1 (Minute 10).
-- Grenzen: mindestens der Rest der Mindestdauer und 30 s, höchstens der Rest der empfohlenen Dauer.
-- „Fertig um“ und den Countdown nur nachstellen, wenn sich das Ende um mehr als 60 s verschiebt.
-- Viele Sensoren (z. B. Aqara) melden in Stufen. Nur Zeitpunkte mit Wertänderung als Messpunkte verwenden und robust gegen Stufen bleiben.
+- „Fertig um“ = Start + empfohlene Dauer (5.7) zu Beginn des Lüftens. Restzeit = „Fertig um“ − jetzt.
+- Endet das Lüften früher, weil die Werte gut sind, entfällt die Restzeit einfach.
+- Ist die empfohlene Dauer um, die Werte aber noch nicht im Ziel: Restzeit und „Fertig um“ = unbekannt (`None`), der Countdown zeigt „Wartet noch auf: …“ ohne Uhrzeit.
 
 ## 7. Benachrichtigungen
 
@@ -170,7 +164,7 @@ Für jeden noch offenen Wert x mit Asymptote a und Ziel g:
 
 ### 7.2 Countdown (optional)
 
-Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Text: „Mindestdauer läuft.“ bzw. „Wartet noch auf: Luftfeuchte, VOC.“ plus „Fertig ca. HH:MM Uhr.“. Am Ende mit `clear_notification` entfernen.
+Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Ist das Ende unbekannt (6), ohne `chronometer` und ohne Uhrzeit. Am Ende mit `clear_notification` entfernen.
 
 ### 7.3 Ende-Meldung
 
@@ -189,26 +183,26 @@ Tag `<domain>_<raum>_alarm`, `priority: high`, `ttl: 0`, `channel: Fensteralarm`
 
 Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma). Englische Texte sinngemäß in `translations/en.json`.
 
-| Anlass                                                         | Titel                               | Text                                                                                                                         |
-| -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Countdown beim Start, Außentemperatur bekannt und Anpassung an | 🪟 {Raum}: Lüften läuft             | Bei {T_außen} °C draußen sind etwa {Minuten} Minuten sinnvoll. Ich melde mich, sobald die Raumluft passt.                    |
-| Countdown beim Start, sonst                                    | 🪟 {Raum}: Lüften läuft             | Ich melde mich, sobald die Raumluft wieder passt – spätestens nach {Minuten} Minuten.                                        |
-| Countdown-Update in der Mindestdauer                           | 🪟 {Raum}: Lüften läuft             | Mindestdauer läuft. Fertig ca. {HH:MM} Uhr.                                                                                  |
-| Countdown-Update danach                                        | 🪟 {Raum}: Lüften läuft             | Wartet noch auf: {offene Werte}. Fertig ca. {HH:MM} Uhr.                                                                     |
-| Kein Fenster geöffnet (5.1)                                    | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
-| `done`                                                         | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
-| `done`, weil Außenluft zu feucht oder draußen wärmer           | ✅ {Raum}: Lüften fertig            | Weiteres Lüften bringt gerade nichts – das Fenster kann zu.                                                                  |
-| `cold`                                                         | 🥶 {Raum}: Fenster schließen        | Die Temperatur ist unter {T-Untergrenze} °C gefallen – bitte das Fenster schließen.                                          |
-| `timeout`                                                      | ⏱️ {Raum}: Lüftdauer erreicht       | Nach {Minuten} Minuten noch nicht im Zielbereich: {offene Werte}. Am besten Fenster schließen und später noch einmal lüften. |
-| Hinweis Feuchte (angehängt)                                    |                                     | Die Außenluft ist zu feucht, um die Luftfeuchte weiter zu senken.                                                            |
-| Hinweis Temperatur (angehängt)                                 |                                     | Draußen ist es wärmer als drinnen, Lüften kühlt gerade nicht.                                                                |
-| Ohne Kontakt (angehängt)                                       |                                     | Danach bitte „Fenster ist zu“ tippen.                                                                                        |
-| Zweite Zeile der Ende-Meldung                                  |                                     | Temperatur 21,1 °C · Luftfeuchte 64 % · außen 2 °C · Wärmeverlust ≈ 0,06 kWh                                                 |
-| Ohne Kontakt, nicht bestätigt (5.3)                            | 🪟 {Raum}: Fenster noch offen?      | Nach dem Lüften seit über {Minuten} Minuten nicht als geschlossen bestätigt. Ist es zu, bitte „Fenster ist zu“ tippen.       |
-| Zu lange offen (8)                                             | 🪟 {Raum}: Fenster noch offen       | Seit über {Minuten} Minuten offen: {Fensternamen}.                                                                           |
-| Kühlt aus (8)                                                  | 🥶 {Raum} kühlt aus                 | Nur noch {T_innen} °C (Grenze {Alarm-Mindesttemp.} °C) – noch offen: {Fensternamen}.                                         |
-| Alle weg (8)                                                   | 🏠 Fenster offen – niemand zu Hause | Alle haben {Zonenname} verlassen, aber im Raum „{Raum}“ ist noch offen: {Fensternamen}.                                      |
-| Kipp-Erkennung (10.3)                                          | 🪟 {Raum}: Fenster nur gekippt?     | Die Luft tauscht sich langsamer aus als sonst. Fenster ganz öffnen?                                                          |
+| Anlass                                               | Titel                               | Text                                                                                                                         |
+| ---------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Countdown beim Start, Werte zu hoch                  | 🪟 {Raum}: Lüften läuft             | Etwa {Minuten} Minuten. Ich melde mich, sobald die Raumluft passt.                                                           |
+| Countdown beim Start, Frischluft-Lüften              | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften, etwa {Minuten} Minuten.                                                                                   |
+| Countdown-Update, Werte zu hoch                      | 🪟 {Raum}: Lüften läuft             | Wartet noch auf: {offene Werte}. Fertig ca. {HH:MM} Uhr. (Uhrzeit entfällt, wenn das Ende unbekannt ist)                     |
+| Countdown-Update, Frischluft-Lüften                  | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften. Fertig ca. {HH:MM} Uhr.                                                                                   |
+| Kein Fenster geöffnet (5.1)                          | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
+| `done`                                               | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
+| `done` nach Frischluft-Lüften                        | ✅ {Raum}: Lüften fertig            | Frischluft getankt – das Fenster kann zu.                                                                                    |
+| `done`, weil Außenluft zu feucht oder draußen wärmer | ✅ {Raum}: Lüften fertig            | Weiteres Lüften bringt gerade nichts – das Fenster kann zu.                                                                  |
+| `cold`                                               | 🥶 {Raum}: Fenster schließen        | Die Temperatur ist unter {T-Untergrenze} °C gefallen – bitte das Fenster schließen.                                          |
+| `timeout`                                            | ⏱️ {Raum}: Lüftdauer erreicht       | Nach {Minuten} Minuten noch nicht im Zielbereich: {offene Werte}. Am besten Fenster schließen und später noch einmal lüften. |
+| Hinweis Feuchte (angehängt)                          |                                     | Die Außenluft ist zu feucht, um die Luftfeuchte weiter zu senken.                                                            |
+| Hinweis Temperatur (angehängt)                       |                                     | Draußen ist es wärmer als drinnen, Lüften kühlt gerade nicht.                                                                |
+| Ohne Kontakt (angehängt)                             |                                     | Danach bitte „Fenster ist zu“ tippen.                                                                                        |
+| Zweite Zeile der Ende-Meldung                        |                                     | Temperatur 21,1 °C · Luftfeuchte 64 % · außen 2 °C · Wärmeverlust ≈ 0,06 kWh                                                 |
+| Ohne Kontakt, nicht bestätigt (5.3)                  | 🪟 {Raum}: Fenster noch offen?      | Nach dem Lüften seit über {Minuten} Minuten nicht als geschlossen bestätigt. Ist es zu, bitte „Fenster ist zu“ tippen.       |
+| Zu lange offen (8)                                   | 🪟 {Raum}: Fenster noch offen       | Seit über {Minuten} Minuten offen: {Fensternamen}.                                                                           |
+| Kühlt aus (8)                                        | 🥶 {Raum} kühlt aus                 | Nur noch {T_innen} °C (Grenze {Alarm-Mindesttemp.} °C) – noch offen: {Fensternamen}.                                         |
+| Alle weg (8)                                         | 🏠 Fenster offen – niemand zu Hause | Alle haben {Zonenname} verlassen, aber im Raum „{Raum}“ ist noch offen: {Fensternamen}.                                      |
 
 {offene Werte} = Bezeichnungen durch Komma getrennt (Luftfeuchte, VOC, PM2.5, PM10, CO₂, Temperatur). {Fensternamen} = Namen der offenen Kontakte; ohne Kontakt „Fenster (nicht als geschlossen bestätigt)“. Aktion und Button heißen „Fenster ist zu“.
 
@@ -250,31 +244,46 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 - Rückfeuchte = AH2 − AH1; Anteil = (AH2 − AH1)/(AH0 − AH1), wenn AH0 − AH1 > 0,3
 - Temperaturabfall = T1 − T0; Temperaturdelle = T2 − T0
 
+### 9.4 Export und Ansicht
+
+- **Sicherung:** Der Store liegt unter `/config/.storage` und ist damit Teil jeder HA-Sicherung. Zusätzlich (Option, Standard an) wird jeder Eintrag als JSON-Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt: eine lesbare Kopie, unabhängig vom Store-Format.
+- **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma und UTF-8 mit BOM, damit Excel sie direkt richtig öffnet.
+- **Download ohne Dateizugriff:** Ein Button „Protokoll exportieren“ am Haus-Gerät erstellt die CSV und zeigt eine dauerhafte Benachrichtigung mit zeitlich begrenztem Download-Link, der eine Anmeldung voraussetzt (z. B. signierter Pfad). Nichts unter `/config/www` ablegen, weil das ohne Anmeldung abrufbar ist.
+- **Ansicht in HA:**
+  - Logbuch-Eintrag je Lüftvorgang, z. B. „Bad: 9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“.
+  - Kalender-Entität je Raum „Lüftvorgänge“: jeder Vorgang als Termin von Start bis Ende, die Kerndaten in der Beschreibung.
+  - Sensor „Letzter Lüftvorgang“ mit den wichtigsten Werten als Attribute. Gelernte Werte und kWh als Sensoren mit `state_class`, damit HA Verläufe und Statistiken zeigt.
+- **Wiederherstellung:** Import (9.2) und Export verwenden dasselbe Schema. Ein JSONL-Export lässt sich wieder importieren.
+
 ## 10. Lernmodell (je Raum)
+
+Bewusst einfach: Jeder Raum lernt genau zwei Zahlen. Feinere Modelle stehen auf der Merkliste (Kapitel 16) und können später aus demselben Protokoll rückwirkend lernen.
 
 ### 10.1 Gültige Einträge
 
-`grund` nicht leer, nicht `fortgesetzt`, `luftwechsel_pro_h` vorhanden und zwischen 0,5 und 60. Einträge mit `modus: helfer` zählen halb (die Schließzeit ist ungenau). Für die Rückfeuchte zusätzlich `unterbrochen = false` und Nachbeobachtung ≥ 20 min.
+- **Für den Luftaustausch:** `grund` vorhanden, nicht `fortgesetzt`, `luftwechsel_pro_h` vorhanden und zwischen 0,5 und 60, Temperaturunterschied innen/außen mindestens 2 K.
+- **Für die Rückfeuchte:** zusätzlich `unterbrochen = false`, Nachbeobachtung mindestens 20 min und `rueckfeuchte_anteil` vorhanden.
+- Einträge mit `modus: helfer` zählen halb, weil die Schließzeit ungenau ist.
 
-### 10.2 Parameter
+### 10.2 Was jeder Raum lernt
 
-- **Luftwechselrate:** n_h = k · √ΔT (+ c ab 15 gültigen Einträgen), ΔT = mittlere Innentemperatur − Außentemperatur, mindestens 0,5 K. Gewichtete kleinste Quadrate mit Vergessensfaktor (Halbwertszeit 30 Vorgänge), damit sich das Modell an die Jahreszeit anpasst.
-- **Ausreißer:** Residuum > 3 × MAD → verwerfen und mitzählen (diagnostic).
-- **Rückfeuchte-Anteil r:** gewichteter Mittelwert, auf 0 … 0,8 begrenzt.
-- **Temperaturdelle je K ΔT:** gewichteter Mittelwert (Anzeige, später Heizung).
-- Wind (Wetter-Entität), Querlüften (`fenster_offen_raum` > 1) und andere offene Fenster auf derselben Etage erst ab etwa 30 gültigen Einträgen als zusätzliche Terme, in Etappe 6.
+- **Luftaustausch k:** wie schnell sich die Raumluft in diesem Raum austauscht, bezogen auf den Temperaturunterschied: k = n_h / √ΔT, mit ΔT = (T0 + T1)/2 − T_außen.
+- **Rückfeuchte r:** Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt. Startwert aus dem Raumtyp (3.3), begrenzt auf 0 … 0,8.
+- **Aktualisierung** nach jedem gültigen Eintrag als gleitender Mittelwert: neu = alt + w · (Messwert − alt), mit w = Gewicht des Eintrags · max(1/m; 0,2). m ist die Zahl der gültigen Einträge einschließlich des neuen. Die ersten Einträge werden also gleichmäßig gemittelt, danach zählt jeder neue mit 20 %. So passt sich der Raum an Jahreszeit und Gewohnheiten an. Der Rückfeuchte-Startwert zählt dabei wie 2 Einträge.
+- Die Lernwerte lassen sich jederzeit aus dem Protokoll neu berechnen. Der Reset-Button setzt sie auf die Startwerte zurück.
 
 ### 10.3 Anwendung
 
-- Ab 5 gültigen Einträgen. Erwartete Rate n̂ = Modell, gemischt mit dem Wert aus der Faustregel. Gewicht des Modells m/(m + 5) bei m gültigen Einträgen.
-- Feuchte-Ziel mit Rückfeuchte: AH_ziel = (AH_grenze − r · AH0) / (1 − r), höchstens AH_grenze, mindestens AH_außen + 0,5. Damit bleibt die Feuchte auch nach dem Wiederanstieg unter der Grenze (Bad: kein zweites Lüften).
-- Empfohlene Dauer = Maximum über die offenen Werte von ln((x0 − a)/(g − a)) / n̂, begrenzt auf Mindestdauer … Maximaldauer. Ist ein Ziel unerreichbar (g ≤ a): Maximaldauer, der Wert zählt nicht.
-- Das Vorwissen der Restzeit (Kapitel 6) ist diese Dauer.
-- Kipp-Erkennung (Etappe 6): Liegt die gemessene Rate nach 3 min unter 0,4 · n̂, Hinweis „Fenster ganz öffnen?“ an die lüftende Person, einmal je Vorgang.
+- **Feuchte-Ziel mit Rückfeuchte** (ab dem ersten Lüftvorgang, notfalls mit dem Startwert): AH_ziel = (AH_grenze − r · AH0) / (1 − r), höchstens AH_grenze, mindestens AH_außen + 0,5 g/m³. AH0 ist die absolute Feuchte beim Start, AH_grenze die absolute Feuchte bei der Feuchte-Grenze und aktueller Raumtemperatur.
+- **Empfohlene Dauer** ab 3 gültigen Einträgen (vorher Faustregel, 5.7):
+  - Erwartete Rate n̂ = k · √ΔT mit dem aktuellen ΔT, mindestens 2 K.
+  - Nötige Luftwechsel N: Ist die Feuchte zu hoch, N = ln((AH0 − AH_außen)/(AH_ziel − AH_außen)), mindestens 1. Sonst N = 1, also die Raumluft einmal austauschen.
+  - Dauer = N / n̂, begrenzt auf 1 min … Maximaldauer. Ohne Außentemperatur: Maximaldauer.
+- Die Dauer wird beim Start des Lüftens berechnet und bestimmt „Fertig um“ (6). Im Ruhezustand zeigt der Sensor „Empfohlene Dauer“ den Wert für die aktuellen Bedingungen.
 
-## 11. Heizung (Etappe 6)
+## 11. Heizung
 
-Optional je Raum, Standard aus: Thermostat während des Lüftens pausieren. Beim Start den `hvac_mode` merken und `off` setzen; nach dem Schließen wiederherstellen, auch nach einem Neustart. Nie einen Modus wiederherstellen, den der Benutzer zwischenzeitlich selbst geändert hat.
+In der Grundversion nur im Protokoll: Sollwert, Heizstatus und Modus. Das Pausieren der Heizung während des Lüftens steht auf der Merkliste.
 
 ## 12. Nicht-Ziele (vorerst)
 
@@ -284,28 +293,32 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 
 1. **Grundgerüst:** Config und Options Flow (Haus, Räume, Raumtyp-Vorlagen), ein Gerät je Raum, Schalter „Lüften“, Binärsensor „Fenster offen“. Abnahme: Raum per Oberfläche anlegen, ändern, löschen; Flow-Tests grün.
 2. **Entitäten:** Status, Fertig um, Restzeit, Empfohlene Dauer (Faustregel), Button „Fenster ist zu“.
-3. **Lüftlogik:** Zustandsautomat, Restzeit-Schätzung, Benachrichtigungen, Fensterwächter, Wiederaufnahme nach Neustart. Abnahme: Testszenarien T1–T11 grün; Verhalten wie in Kapitel 5–8.
-4. **Protokoll:** Store, Ereignis, JSONL-Import, Diagnose, Wärmeverlust-Sensoren. Abnahme: T12.
-5. **Lernmodell:** Kapitel 10 außer Kipp-Erkennung, gelernte Sensoren, Reset-Button. Abnahme: Tests mit erfundenen Lüftkurven, deren Parameter bekannt sind.
-6. **Feinschliff:** Heizungspause, Kipp-Erkennung, Wind und Querlüften im Modell.
-7. **Veröffentlichung:** README, `brand/icon.png`, GitHub Actions für hassfest und HACS-Validierung, Release.
+3. **Lüftlogik:** Zustandsautomat, einfache Restzeit (6), Benachrichtigungen, Fensterwächter, Wiederaufnahme nach Neustart, Feuchte-Ziel mit Rückfeuchte-Startwert. Mindestdauer und Anpassungs-Schalter entfernen. Abnahme: T1–T11, T14, T16; Verhalten wie in Kapitel 5–8.
+4. **Protokoll:** Store, Ereignis, JSONL-Import, Diagnose, Wärmeverlust-Sensoren, Export und Ansicht (9.4). Abnahme: T12, T13.
+5. **Lernmodell:** Kapitel 10, gelernte Sensoren, Reset-Button. Abnahme: T15.
+6. **Ausbau nach Merkliste** (Kapitel 16): einzeln und nur nach Bedarf, jeweils mit eigenem Plan.
+7. **Abschluss:** Kurzanleitung zur manuellen Installation per Release-ZIP, Release. Das Repository bleibt privat, kein Marketplace-Katalog.
 
 ## 14. Testszenarien
 
-| Nr. | Szenario                                                                                   | Erwartung                                                                                                                                           |
-| --- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T1  | Bad ohne Kontakt, außen 2 °C / 4,6 g/m³, Feuchte 82 % → 64 % in 7 min, Feuchte-Grenze 65 % | `done` nach 7 min, Meldung mit Aktion; Bestätigung nach 9 min bei 21,1 °C / 64 %, danach 30 min Nachbeobachtung; Protokoll mit `luftwechsel` ≈ 0,57 |
-| T2  | Zimmer mit Kontakt, VOC 210 → 160 (Grenze 150), Fenster nach 8 min zu                      | `closed`, keine Ende-Meldung, Protokoll ohne `meldung_nach_s`                                                                                       |
-| T3  | Sommer: absolute Außenfeuchte höher als innen, Feuchte über Grenze                         | `done` mit Hinweis „Außenluft zu feucht“                                                                                                            |
-| T4  | Draußen wärmer als drinnen, Raum über T-Obergrenze                                         | `done` mit Hinweis „draußen wärmer“                                                                                                                 |
-| T5  | Alle Außensensoren `unavailable`                                                           | Empfohlene Dauer = Maximaldauer, keine Fehler, Protokoll mit `None`                                                                                 |
-| T6  | Raumtemperatur fällt unter T-Untergrenze                                                   | `cold`                                                                                                                                              |
-| T7  | Empfohlene Dauer erreicht, Feuchte und VOC noch zu hoch                                    | `timeout`, Meldung nennt „Luftfeuchte, VOC“                                                                                                         |
-| T8  | Mit Kontakt eingeschaltet, kein Fenster geöffnet                                           | nach 2 min Abbruch mit Meldung, kein Protokoll                                                                                                      |
-| T9  | Neustart während `airing` und während `observing`                                          | wird fortgesetzt, `fortgesetzt = true`                                                                                                              |
-| T10 | Letzte Person verlässt die Zone bei offenem Fenster                                        | Alarm an alle                                                                                                                                       |
-| T11 | Start durch Benutzer A mit eigenem Handy; Start durch eine Automation                      | Meldungen nur an A; bei der Automation an alle                                                                                                      |
-| T12 | Import einer JSONL mit zwei Kopfzeilen, einer Dublette und einem unbekannten Raum          | Kopfzeilen übersprungen, Dublette ignoriert, unbekannter Raum im Dialog zugeordnet oder verworfen                                                   |
+| Nr. | Szenario                                                                                                        | Erwartung                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| T1  | Raum vom Typ „Sonstiges“ ohne Kontakt, außen 2 °C / 4,6 g/m³, Feuchte 82 % → 64 % in 7 min, Feuchte-Grenze 65 % | `done` nach 7 min, Meldung mit Aktion; Bestätigung nach 9 min bei 21,1 °C / 64 %, danach 30 min Nachbeobachtung; Protokoll mit `luftwechsel` ≈ 0,57                      |
+| T2  | Zimmer mit Kontakt, VOC 210 → 160 (Grenze 150), Fenster nach 8 min zu                                           | `closed`, keine Ende-Meldung, Protokoll ohne `meldung_nach_s`                                                                                                            |
+| T3  | Sommer: absolute Außenfeuchte höher als innen, Feuchte über Grenze                                              | `done` mit Hinweis „Außenluft zu feucht“                                                                                                                                 |
+| T4  | Draußen wärmer als drinnen, Raum über T-Obergrenze                                                              | `done` mit Hinweis „draußen wärmer“                                                                                                                                      |
+| T5  | Alle Außensensoren `unavailable`                                                                                | Empfohlene Dauer = Maximaldauer, keine Fehler, Protokoll mit `None`                                                                                                      |
+| T6  | Raumtemperatur fällt unter T-Untergrenze                                                                        | `cold`                                                                                                                                                                   |
+| T7  | Maximaldauer erreicht, Feuchte und VOC noch zu hoch                                                             | `timeout`, Meldung nennt „Luftfeuchte, VOC“; nach Ablauf der empfohlenen Dauer waren Restzeit und „Fertig um“ unbekannt                                                  |
+| T8  | Mit Kontakt eingeschaltet, kein Fenster geöffnet                                                                | nach 2 min Abbruch mit Meldung, kein Protokoll                                                                                                                           |
+| T9  | Neustart während `airing` und während `observing`                                                               | wird fortgesetzt, `fortgesetzt = true`                                                                                                                                   |
+| T10 | Letzte Person verlässt die Zone bei offenem Fenster                                                             | Alarm an alle                                                                                                                                                            |
+| T11 | Start durch Benutzer A mit eigenem Handy; Start durch eine Automation                                           | Meldungen nur an A; bei der Automation an alle                                                                                                                           |
+| T12 | Import einer JSONL mit zwei Kopfzeilen, einer Dublette und einem unbekannten Raum                               | Kopfzeilen übersprungen, Dublette ignoriert, unbekannter Raum im Dialog zugeordnet oder verworfen                                                                        |
+| T13 | Export als CSV und JSONL, danach Re-Import des JSONL in eine leere Installation                                 | CSV öffnet in Excel mit korrekten Umlauten und Zahlen; Re-Import ergibt identische Einträge                                                                              |
+| T14 | Alle Werte beim Öffnen schon im Zielbereich, außen 0 °C, noch keine Lernwerte                                   | Frischluft-Lüften: endet nach 5 min mit „Frischluft getankt“; nicht schon nach der ersten Minute                                                                         |
+| T15 | Drei gültige Vorgänge mit n_h = 12/h bei ΔT = 16 K                                                              | k = 3; bei ΔT = 25 K und Frischluft-Lüften empfohlene Dauer 4 min; ein vierter Vorgang mit k = 4 hebt k auf 3,25 (Gewicht 1/4), ab dem fünften zählt jeder neue mit 20 % |
+| T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 53 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
 
 ## 15. Umgebung des Entwicklers (Hinweise)
 
@@ -313,3 +326,20 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 - Noch kein CO₂-Sensor im Haus; die meisten Räume haben Aqara-Sensoren (Stufen, verzögert).
 - Wohnzimmer und eigenes Zimmer: Fußbodenheizung über die HACS-Integration Smart Thermostat (PID).
 - Eine File-Integration schreibt das bisherige Blueprint-Protokoll nach `/config/lueften/protokoll.jsonl`.
+
+## 16. Merkliste: später genauer machen
+
+Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundversion läuft und der Bedarf da ist, jeweils mit eigenem Plan. Das Protokoll enthält schon jetzt die Daten dafür.
+
+- **Restzeit aus der Messkurve:** Abklingrate aus allen Messpunkten schätzen (ln(x − a) linear über die Zeit) und mit der empfohlenen Dauer mischen, statt nur herunterzuzählen.
+- **Temperaturschutz über den Abfall:** zusätzlich `cold`, wenn die Raumtemperatur mehr als z. B. 2 K unter den Startwert fällt.
+- **Fensterzahl und Querlüften:** Luftaustausch getrennt für ein Fenster und mehrere Fenster lernen, offene Fenster derselben Etage berücksichtigen.
+- **Wind und Wetter** als Einflussgrößen im Modell.
+- **Robusteres Lernen:** Ausreißer-Erkennung, Vergessensfaktor mit Halbwertszeit, Regression statt Mittelwert.
+- **Weitere Werte in die Dauer einbeziehen:** CO₂, VOC und Feinstaub, sobald Sensoren dafür da sind; die Frischluft-Menge (bisher fest 1 Luftwechsel) je Raum einstellbar oder lernbar machen.
+- **Temperaturdelle lernen,** also wie stark der Raum nach dem Lüften kühler bleibt.
+- **Kipp-Erkennung:** Hinweis „Fenster ganz öffnen?“, wenn sich die Luft viel langsamer austauscht als gelernt.
+- **Heizungspause:** Thermostat während des Lüftens aus- und danach wieder einschalten, auch über Neustarts hinweg, ohne eine zwischenzeitliche Änderung durch den Benutzer zu überschreiben.
+- **Kosten:** Wärmeverlust in Strom und Euro umrechnen (Wärmepumpen-COP, Tarif).
+- **Eigene Ansicht** in der Seitenleiste mit Tabelle und Diagrammen.
+- **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
