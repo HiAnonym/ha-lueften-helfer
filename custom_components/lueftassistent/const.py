@@ -8,6 +8,19 @@ DOMAIN = "lueftassistent"
 
 SUBENTRY_TYPE_ROOM = "room"
 
+STATUS_IDLE = "idle"
+STATUS_WAITING_FOR_OPEN = "waiting_for_open"
+STATUS_AIRING = "airing"
+STATUS_WAITING_FOR_CLOSE = "waiting_for_close"
+STATUS_OBSERVING = "observing"
+STATUSES = (
+    STATUS_IDLE,
+    STATUS_WAITING_FOR_OPEN,
+    STATUS_AIRING,
+    STATUS_WAITING_FOR_CLOSE,
+    STATUS_OBSERVING,
+)
+
 # House settings (config entry data and options).
 CONF_OUTDOOR_TEMPERATURE = "outdoor_temperature"
 CONF_OUTDOOR_ABSOLUTE_HUMIDITY = "outdoor_absolute_humidity"

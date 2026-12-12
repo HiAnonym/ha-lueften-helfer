@@ -3,7 +3,16 @@
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lueftassistent.const import DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TOGGLE, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
+from homeassistant.components.button import SERVICE_PRESS
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    SERVICE_TOGGLE,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -34,11 +43,9 @@ async def test_each_room_has_both_entities(
         entry.unique_id for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
     }
 
-    assert unique_ids == {
-        "room_bad_ventilation",
-        "room_bad_window_open",
-        "room_buero_ventilation",
-        "room_buero_window_open",
+    per_room = {"ventilation", "window_open", "status", "ends_at", "remaining", "recommended_duration"}
+    assert unique_ids == {f"room_bad_{key}" for key in per_room} | {f"room_buero_{key}" for key in per_room} | {
+        "room_buero_window_closed",
     }
 
 
@@ -70,3 +77,41 @@ async def test_window_sensor_follows_contacts_and_switch(
         "switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: "switch.buro_ventilation"}, blocking=True
     )
     assert hass.states.get("binary_sensor.buro_window_open").state == STATE_ON
+
+
+async def test_ventilation_sensors_of_a_room(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Status, end time, remaining time and recommended duration are provided per room."""
+    assert hass.states.get("sensor.bad_status").state == "idle"
+    assert hass.states.get("sensor.bad_done_at").state == STATE_UNKNOWN
+    assert hass.states.get("sensor.bad_remaining_time").state == STATE_UNKNOWN
+    assert hass.states.get("sensor.bad_recommended_duration").state == "30"
+
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_ON)
+    await hass.services.async_call("switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: "switch.bad_ventilation"}, blocking=True)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.bad_status").state == "airing"
+    assert hass.states.get("sensor.bad_remaining_time").state == "30.0"
+    assert hass.states.get("sensor.bad_done_at").state != STATE_UNKNOWN
+
+
+async def test_button_only_for_rooms_without_contacts(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The confirmation button exists only where no contact reports the window, and it ends the run."""
+    assert hass.states.get("button.bad_window_is_closed") is None
+
+    await hass.services.async_call(
+        "switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: "switch.buro_ventilation"}, blocking=True
+    )
+    assert hass.states.get("sensor.buro_status").state == "airing"
+    assert hass.states.get("binary_sensor.buro_window_open").state == STATE_ON
+
+    await hass.services.async_call(
+        "button",
+        SERVICE_PRESS,
+        {ATTR_ENTITY_ID: "button.buro_window_is_closed"},
+        blocking=True,
+    )
+
+    assert hass.states.get("switch.buro_ventilation").state == STATE_OFF
+    assert hass.states.get("sensor.buro_status").state == "idle"
+    assert hass.states.get("binary_sensor.buro_window_open").state == STATE_OFF

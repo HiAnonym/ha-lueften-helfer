@@ -198,6 +198,32 @@
       "window_open": {
         "name": "Window open"
       }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "waiting_for_open": "Waiting for window",
+          "airing": "Ventilating",
+          "waiting_for_close": "Waiting for window to close",
+          "observing": "Observing"
+        }
+      },
+      "ends_at": {
+        "name": "Done at"
+      },
+      "remaining": {
+        "name": "Remaining time"
+      },
+      "recommended_duration": {
+        "name": "Recommended duration"
+      }
+    },
+    "button": {
+      "window_closed": {
+        "name": "Window is closed"
+      }
     }
   }
 }

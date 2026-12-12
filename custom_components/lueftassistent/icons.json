@@ -7,6 +7,23 @@
           "off": "mdi:window-closed-variant"
         }
       }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:window-open-variant",
+        "state": {
+          "idle": "mdi:window-closed-variant",
+          "waiting_for_open": "mdi:timer-sand",
+          "airing": "mdi:window-open-variant",
+          "waiting_for_close": "mdi:timer-sand",
+          "observing": "mdi:eye-outline"
+        }
+      }
+    },
+    "button": {
+      "window_closed": {
+        "default": "mdi:window-closed"
+      }
     }
   }
 }

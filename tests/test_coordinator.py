@@ -1,10 +1,14 @@
 """The room coordinator derives the window state from the contacts, or from the switch without contacts."""
 
-from pytest_homeassistant.common import MockConfigEntry
+from datetime import timedelta
+
+from freezegun.api import FrozenDateTimeFactory
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.lueftassistent.coordinator import RoomCoordinator
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 
 def _coordinator(entry: MockConfigEntry, subentry_id: str) -> RoomCoordinator:
@@ -62,3 +66,56 @@ async def test_switch_does_not_open_a_window_with_contacts(init_integration: Moc
 
     assert room.data.ventilating is True
     assert room.data.window_open is False
+
+
+async def test_recommended_duration_follows_the_outdoor_temperature(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Without an outdoor sensor the maximum duration applies; with one, the rule of thumb."""
+    room = _coordinator(init_integration, "room_buero")
+    assert room.data.recommended_minutes == 30
+
+    hass.config_entries.async_update_entry(
+        init_integration,
+        options={**init_integration.options, "outdoor_temperature": "sensor.carport_temperature"},
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.carport_temperature", "6")
+    await hass.async_block_till_done()
+    room = _coordinator(init_integration, "room_buero")
+    assert room.data.recommended_minutes == 11
+
+    hass.states.async_set("sensor.carport_temperature", STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert room.data.recommended_minutes == 30
+
+
+async def test_status_and_remaining_time_while_ventilating(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Contacts decide between waiting and airing; the remaining time counts down from the window opening."""
+    room = _coordinator(init_integration, "room_bad")
+    assert room.data.status == "idle"
+    assert room.data.remaining_minutes is None
+
+    await room.async_set_ventilating(ventilating=True)
+    assert room.data.status == "waiting_for_open"
+    assert room.data.ends_at is None
+
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_ON)
+    await hass.async_block_till_done()
+    assert room.data.status == "airing"
+    assert room.data.remaining_minutes == 30
+    assert room.data.ends_at == dt_util.utcnow() + timedelta(minutes=30)
+
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert room.data.remaining_minutes == 20
+
+    await room.async_set_ventilating(ventilating=False)
+    assert room.data.status == "idle"
+    assert room.data.ends_at is None
