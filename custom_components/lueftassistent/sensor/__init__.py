@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from .entity import LueftassistentSensor
 from .ventilation import ENTITY_DESCRIPTIONS
 
-# Read-only platform: the room coordinator computes the values.
 PARALLEL_UPDATES = 0
 
 if TYPE_CHECKING:
