@@ -162,3 +162,23 @@ async def test_unchanged_data_does_not_notify_the_entities(
     hass.states.async_set("sensor.carport_temperature", "9")
     await hass.async_block_till_done()
     assert len(notified) == 1
+
+
+async def test_clearing_the_outdoor_sensor_in_the_options_takes_effect(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """A field left out of the saved options is cleared, even though the setup data still holds it."""
+    hass.config_entries.async_update_entry(
+        init_integration,
+        data={**init_integration.data, "outdoor_temperature": "sensor.carport_temperature"},
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.carport_temperature", "6")
+    await hass.async_block_till_done()
+    assert _coordinator(init_integration, "room_buero").data.recommended_minutes == 11
+
+    hass.config_entries.async_update_entry(init_integration, options={"zone": "zone.home", "mobile_devices": ["a"]})
+    await hass.async_block_till_done()
+
+    assert _coordinator(init_integration, "room_buero").data.recommended_minutes == 30

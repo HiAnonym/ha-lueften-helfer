@@ -25,6 +25,7 @@ Stand: nach Etappe 2 (Entitäten).
 ## Bekannte Probleme
 
 - Der Schalter „Lüften“ ist noch ohne Automatik: Er startet nur die Anzeige. Es gibt keine Meldung, keinen automatischen Abschluss und keinen Neustart-Schutz. Auch nach Ablauf der empfohlenen Dauer geht er nicht von selbst aus.
+- Wird bei einem Raum mit Fensterkontakt das Fenster mitten im Lüften geschlossen, springt der Status auf „Wartet auf Fenster“ zurück, statt das Lüften zu beenden. Das Ende beim frühen Schließen kommt mit dem Zustandsautomaten in Etappe 3.
 - Jede Änderung an einem Raum lädt die ganze Integration neu und setzt dabei einen laufenden Lüftvorgang zurück. Das wird in Etappe 3 behoben.
 - Es gibt noch keine Prüfung in einem laufenden Home Assistant mit echten Sensoren. Alles ist bisher nur mit automatischen Tests geprüft.
 - Die Faustregel erhöht die Dauer auf die Mindestdauer des Raums, wenn die Regel weniger ergäbe. Das Konzept nennt das für die Faustregel nicht ausdrücklich. Es steht aber so im Lernmodell (Kapitel 10.3).

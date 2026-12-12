@@ -115,3 +115,22 @@ async def test_button_only_for_rooms_without_contacts(hass: HomeAssistant, init_
     assert hass.states.get("switch.buro_ventilation").state == STATE_OFF
     assert hass.states.get("sensor.buro_status").state == "idle"
     assert hass.states.get("binary_sensor.buro_window_open").state == STATE_OFF
+
+
+async def test_button_is_removed_when_a_room_gains_a_contact(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """A room that now has a contact no longer keeps the confirmation button, not even as an unavailable entity."""
+    assert entity_registry.async_get("button.buro_window_is_closed") is not None
+    subentry = init_integration.subentries["room_buero"]
+
+    hass.config_entries.async_update_subentry(
+        init_integration,
+        subentry,
+        data={**subentry.data, "window_contacts": ["binary_sensor.buro_fenster"]},
+    )
+    await hass.async_block_till_done()
+
+    assert entity_registry.async_get("button.buro_window_is_closed") is None
