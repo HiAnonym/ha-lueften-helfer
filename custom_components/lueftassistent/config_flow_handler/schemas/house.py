@@ -1,0 +1,60 @@
+"""Schema of the house form, used for setup and for the options."""
+
+import probatio
+
+from custom_components.lueftassistent.const import (
+    CONF_HEATING_LIMIT,
+    CONF_MOBILE_DEVICES,
+    CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
+    CONF_OUTDOOR_RELATIVE_HUMIDITY,
+    CONF_OUTDOOR_TEMPERATURE,
+    CONF_WEATHER,
+    CONF_ZONE,
+    DEFAULT_HEATING_LIMIT,
+)
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.helpers import selector
+
+_SENSOR = selector.EntitySelectorConfig(domain="sensor")
+
+
+def get_house_schema() -> probatio.Schema:
+    """
+    Build the schema for the house settings.
+
+    Returns:
+        The probatio schema; suggested values are applied by the flow.
+
+    """
+    return probatio.Schema(
+        {
+            probatio.Optional(CONF_OUTDOOR_TEMPERATURE): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE),
+            ),
+            probatio.Optional(CONF_OUTDOOR_ABSOLUTE_HUMIDITY): selector.EntitySelector(_SENSOR),
+            probatio.Optional(CONF_OUTDOOR_RELATIVE_HUMIDITY): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.HUMIDITY),
+            ),
+            probatio.Optional(CONF_WEATHER): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="weather"),
+            ),
+            probatio.Required(CONF_ZONE): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="zone"),
+            ),
+            probatio.Required(CONF_MOBILE_DEVICES): selector.DeviceSelector(
+                selector.DeviceSelectorConfig(integration="mobile_app", multiple=True),
+            ),
+            probatio.Required(CONF_HEATING_LIMIT, default=DEFAULT_HEATING_LIMIT): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=-10,
+                    max=30,
+                    step=0.5,
+                    unit_of_measurement="°C",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+        },
+    )
+
+
+__all__ = ["get_house_schema"]

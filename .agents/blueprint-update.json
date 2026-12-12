@@ -1,0 +1,11 @@
+{
+  "identity": {
+    "domain": "lueftassistent",
+    "title": "Lüftassistent",
+    "prefix": "Lueftassistent",
+    "owner": "HiAnonym",
+    "repository": "ha-lueften-helfer",
+    "author": "HiAnonym"
+  },
+  "skipped": ["readme-seals"]
+}

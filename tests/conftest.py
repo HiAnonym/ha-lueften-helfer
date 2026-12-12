@@ -1,19 +1,53 @@
-"""Shared fixtures for the ha_integration_domain tests."""
+"""Shared fixtures for the lueftassistent tests."""
 
 from collections.abc import Generator
 import logging
 from typing import Any
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.const import DOMAIN
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.lueftassistent.const import (
+    CONF_AREA,
+    CONF_HEATING_LIMIT,
+    CONF_HUMIDITY,
+    CONF_MOBILE_DEVICES,
+    CONF_ROOM_NAME,
+    CONF_ROOM_TYPE,
+    CONF_TEMPERATURE,
+    CONF_WINDOW_CONTACTS,
+    CONF_ZONE,
+    DOMAIN,
+    SUBENTRY_TYPE_ROOM,
+)
+from custom_components.lueftassistent.utils.room_types import template_values
+from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 
-# The response the demo endpoint returns; the client turns it into the device payload.
-API_RESPONSE: dict[str, Any] = {"userId": 1, "id": 1, "title": "demo", "body": "demo"}
+HOUSE_DATA: dict[str, Any] = {
+    CONF_ZONE: "zone.home",
+    CONF_MOBILE_DEVICES: ["device_a"],
+    CONF_HEATING_LIMIT: 15.0,
+}
+
+ROOM_WITH_CONTACT: dict[str, Any] = {
+    CONF_ROOM_NAME: "Bad",
+    CONF_AREA: "bathroom",
+    CONF_ROOM_TYPE: "bathroom",
+    CONF_WINDOW_CONTACTS: ["binary_sensor.bad_fenster", "binary_sensor.bad_dach"],
+    CONF_TEMPERATURE: "sensor.bad_temperature",
+    CONF_HUMIDITY: "sensor.bad_humidity",
+    **template_values("bathroom"),
+}
+
+ROOM_WITHOUT_CONTACT: dict[str, Any] = {
+    CONF_ROOM_NAME: "Büro",
+    CONF_AREA: "office",
+    CONF_ROOM_TYPE: "office",
+    CONF_TEMPERATURE: "sensor.buero_temperature",
+    CONF_HUMIDITY: "sensor.buero_humidity",
+    **template_values("office"),
+}
 
 
 @pytest.fixture(autouse=True)
@@ -31,36 +65,41 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 
 
 @pytest.fixture
-def mock_api() -> Generator[AsyncMock]:
-    """Replace the client's HTTP layer, keeping its payload logic under test."""
-    with patch(
-        "custom_components.ha_integration_domain.api.client.IntegrationBlueprintApiClient._api_wrapper",
-        new_callable=AsyncMock,
-        return_value=API_RESPONSE,
-    ) as api_wrapper:
-        yield api_wrapper
+def house_entry() -> MockConfigEntry:
+    """Return a house entry without rooms."""
+    return MockConfigEntry(domain=DOMAIN, title="Lüftassistent", data=HOUSE_DATA)
 
 
 @pytest.fixture
-def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
-    """Return a config entry for this integration; parametrize it indirectly to set its options."""
+def config_entry() -> MockConfigEntry:
+    """Return a house entry with a room that has window contacts and one that has none."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="demo",
-        unique_id="demo",
-        data={CONF_USERNAME: "demo", CONF_PASSWORD: "secret"},
-        options=getattr(request, "param", {}),
+        title="Lüftassistent",
+        data=HOUSE_DATA,
+        subentries_data=[
+            ConfigSubentryData(
+                data=ROOM_WITH_CONTACT,
+                subentry_type=SUBENTRY_TYPE_ROOM,
+                title="Bad",
+                unique_id=None,
+                subentry_id="room_bad",
+            ),
+            ConfigSubentryData(
+                data=ROOM_WITHOUT_CONTACT,
+                subentry_type=SUBENTRY_TYPE_ROOM,
+                title="Büro",
+                unique_id=None,
+                subentry_id="room_buero",
+            ),
+        ],
     )
 
 
 @pytest.fixture
-async def init_integration(
-    hass: HomeAssistant,
-    mock_api: AsyncMock,
-    config_entry: MockConfigEntry,
-) -> MockConfigEntry:
+async def init_integration(hass: HomeAssistant, config_entry: MockConfigEntry) -> MockConfigEntry:
     """
-    Set up the integration from a config entry.
+    Set up the integration from the house entry with its two rooms.
 
     Returns:
         The config entry, now loaded.

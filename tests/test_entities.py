@@ -1,89 +1,72 @@
-"""Tests for the entities the example integration exposes."""
+"""One device per room carries the ventilation switch and the window sensor."""
 
-from unittest.mock import AsyncMock
-
-import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.api import IntegrationBlueprintApiClientError
-from custom_components.ha_integration_domain.const import CONF_FILTER_REPLACEMENT_THRESHOLD
-from homeassistant.components.fan import DOMAIN as FAN_DOMAIN, SERVICE_SET_PERCENTAGE
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
+from custom_components.lueftassistent.const import DOMAIN
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TOGGLE, SERVICE_TURN_OFF, SERVICE_TURN_ON, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 
-async def test_entities_read_the_coordinator_payload(
-    init_integration: MockConfigEntry,
+async def test_each_room_is_one_device_owned_by_its_subentry(
     hass: HomeAssistant,
-) -> None:
-    """Every entity takes its state from the payload the client built."""
-    # seed = 1 * 47 + 1 * 13 = 60
-    assert hass.states.get("sensor.demo_filter_life_remaining").state == "40"
-    assert hass.states.get("binary_sensor.demo_filter_replacement_needed").state == "off"
-    assert hass.states.get("select.demo_fan_speed").state == "auto"
-    assert hass.states.get("switch.demo_child_lock").state == "off"
-    assert hass.states.get("number.demo_target_humidity").state == "50.0"
-
-
-@pytest.mark.parametrize("config_entry", [{CONF_FILTER_REPLACEMENT_THRESHOLD: 50}], indirect=True)
-@pytest.mark.usefixtures("init_integration")
-async def test_filter_replacement_follows_the_threshold_option(hass: HomeAssistant) -> None:
-    """A threshold above the remaining filter life turns the warning on."""
-    assert hass.states.get("binary_sensor.demo_filter_replacement_needed").state == "on"
-
-
-async def test_fan_is_the_main_feature_entity(
     init_integration: MockConfigEntry,
-    hass: HomeAssistant,
 ) -> None:
-    """The fan carries the device name alone, not a repeated name."""
-    state = hass.states.get("fan.demo")
+    """A room is a single device of the house entry and of its own subentry."""
+    device_registry = dr.async_get(hass)
+    devices = dr.async_entries_for_config_entry(device_registry, init_integration.entry_id)
 
-    assert state is not None
-    assert state.attributes["friendly_name"] == "demo"
+    assert {device.name for device in devices} == {"Bad", "Büro"}
+    for subentry_id in ("room_bad", "room_buero"):
+        device = device_registry.async_get_device_by_identifier((DOMAIN, subentry_id), init_integration.entry_id)
+        assert device is not None
+        assert device.config_entry_id == init_integration.entry_id
+        assert device.config_subentry_id == subentry_id
 
 
-async def test_led_display_is_disabled_by_default(
+async def test_each_room_has_both_entities(
+    hass: HomeAssistant,
     init_integration: MockConfigEntry,
-    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
 ) -> None:
-    """The noisy diagnostic switch is not created until the user enables it."""
-    entry = er.async_get(hass).async_get("switch.demo_led_display")
+    """Every room gets a switch and a window sensor with unique IDs per room."""
+    unique_ids = {
+        entry.unique_id for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
+    }
 
-    assert entry is not None
-    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert unique_ids == {
+        "room_bad_ventilation",
+        "room_bad_window_open",
+        "room_buero_ventilation",
+        "room_buero_window_open",
+    }
 
 
-async def test_write_failure_raises_translated_error(
-    init_integration: MockConfigEntry,
-    hass: HomeAssistant,
-    mock_api: AsyncMock,
+async def test_switch_toggles_ventilation(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The switch turns on, off and toggles, as a double tap on a dashboard does."""
+    entity_id = "switch.bad_ventilation"
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await hass.services.async_call("switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert hass.states.get(entity_id).state == STATE_ON
+
+    await hass.services.async_call("switch", SERVICE_TOGGLE, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await hass.services.async_call("switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    await hass.services.async_call("switch", SERVICE_TURN_OFF, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+
+async def test_window_sensor_follows_contacts_and_switch(
+    hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """A failing device call surfaces as a translated HomeAssistantError."""
-    mock_api.side_effect = IntegrationBlueprintApiClientError("boom")
-
-    with pytest.raises(HomeAssistantError) as err:
-        await hass.services.async_call(
-            FAN_DOMAIN,
-            SERVICE_SET_PERCENTAGE,
-            {ATTR_ENTITY_ID: "fan.demo", "percentage": 100},
-            blocking=True,
-        )
-
-    assert err.value.translation_key == "fan_speed_set_failed"
-
-
-async def test_entities_go_unavailable_when_the_poll_fails(
-    init_integration: MockConfigEntry,
-    hass: HomeAssistant,
-    mock_api: AsyncMock,
-) -> None:
-    """A failed refresh makes the entities unavailable rather than stale."""
-    mock_api.side_effect = IntegrationBlueprintApiClientError("boom")
-
-    await init_integration.runtime_data.coordinator.async_refresh()
+    """With contacts the sensor follows them; without contacts it follows the switch."""
+    hass.states.async_set("binary_sensor.bad_fenster", STATE_ON)
     await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.bad_window_open").state == STATE_ON
 
-    assert hass.states.get("sensor.demo_filter_life_remaining").state == STATE_UNAVAILABLE
+    await hass.services.async_call(
+        "switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: "switch.buro_ventilation"}, blocking=True
+    )
+    assert hass.states.get("binary_sensor.buro_window_open").state == STATE_ON

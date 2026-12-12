@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "switch": {
+      "ventilation": {
+        "default": "mdi:window-open-variant",
+        "state": {
+          "off": "mdi:window-closed-variant"
+        }
+      }
+    }
+  }
+}

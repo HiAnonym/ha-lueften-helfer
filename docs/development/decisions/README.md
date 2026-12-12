@@ -7,7 +7,10 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                                                    | Decision                                           | Rule |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------- | ---- |
+| [20261211-house-entry-with-room-subentries](20261211-house-entry-with-room-subentries.md) | One house entry with a subentry per room           | —    |
+| [20261211-german-keys-in-the-log](20261211-german-keys-in-the-log.md)                     | Keep the German field names in the ventilation log | —    |
 
 ## History
 

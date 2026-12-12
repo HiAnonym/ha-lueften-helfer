@@ -1,0 +1,203 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Haus",
+        "description": "Einstellungen für das ganze Haus. Außensensoren und Wetter sind optional.",
+        "data": {
+          "outdoor_temperature": "Außentemperatur",
+          "outdoor_absolute_humidity": "Absolute Außenfeuchte (g/m³)",
+          "outdoor_relative_humidity": "Relative Außenfeuchte",
+          "weather": "Wetter",
+          "zone": "Zone",
+          "mobile_devices": "Handys",
+          "heating_limit": "Heizgrenze (°C)"
+        },
+        "data_description": {
+          "outdoor_temperature": "Sensor für die Temperatur draußen.",
+          "outdoor_absolute_humidity": "Sensor für die absolute Luftfeuchte draußen.",
+          "outdoor_relative_humidity": "Wird für die Berechnung der absoluten Feuchte genutzt, wenn kein absoluter Sensor gesetzt ist.",
+          "weather": "Liefert Wind, Böen, Windrichtung, Bewölkung und Zustand.",
+          "zone": "Die Zone, die als zu Hause gilt.",
+          "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
+          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem."
+        }
+      }
+    },
+    "error": {
+      "no_mobile_devices": "Mindestens ein Handy auswählen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Haus",
+        "description": "Einstellungen für das ganze Haus. Außensensoren und Wetter sind optional.",
+        "data": {
+          "outdoor_temperature": "Außentemperatur",
+          "outdoor_absolute_humidity": "Absolute Außenfeuchte (g/m³)",
+          "outdoor_relative_humidity": "Relative Außenfeuchte",
+          "weather": "Wetter",
+          "zone": "Zone",
+          "mobile_devices": "Handys",
+          "heating_limit": "Heizgrenze (°C)"
+        },
+        "data_description": {
+          "outdoor_temperature": "Sensor für die Temperatur draußen.",
+          "outdoor_absolute_humidity": "Sensor für die absolute Luftfeuchte draußen.",
+          "outdoor_relative_humidity": "Wird für die Berechnung der absoluten Feuchte genutzt, wenn kein absoluter Sensor gesetzt ist.",
+          "weather": "Liefert Wind, Böen, Windrichtung, Bewölkung und Zustand.",
+          "zone": "Die Zone, die als zu Hause gilt.",
+          "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
+          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem."
+        }
+      }
+    },
+    "error": {
+      "no_mobile_devices": "Mindestens ein Handy auswählen."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Raum hinzufügen",
+        "reconfigure": "Raum bearbeiten"
+      },
+      "entry_type": "Raum",
+      "step": {
+        "user": {
+          "title": "Raum hinzufügen",
+          "description": "Name, Typ und Sensoren des Raums. Nur Temperatur und Feuchte sind Pflicht.",
+          "data": {
+            "name": "Name",
+            "area": "Bereich",
+            "room_type": "Raumtyp",
+            "window_contacts": "Fensterkontakte",
+            "temperature": "Temperatur",
+            "humidity": "Feuchte",
+            "voc": "VOC",
+            "pm25": "PM2.5",
+            "pm10": "PM10",
+            "co2": "CO₂",
+            "thermostat": "Thermostat",
+            "volume": "Raumvolumen (m³)"
+          },
+          "data_description": {
+            "name": "Der Name des Raums.",
+            "area": "Ordnet den Raum einer Etage zu.",
+            "room_type": "Belegt die Zielwerte auf der nächsten Seite vor.",
+            "window_contacts": "Ohne Kontakt gilt der Lüften-Schalter zugleich als Fensterstatus.",
+            "temperature": "Sensor für die Raumtemperatur.",
+            "humidity": "Sensor für die Raumfeuchte.",
+            "voc": "Optionaler Luftqualitätssensor.",
+            "pm25": "Optionaler Feinstaubsensor.",
+            "pm10": "Optionaler Feinstaubsensor.",
+            "co2": "Optionaler Kohlendioxid-Sensor.",
+            "thermostat": "Optionale Klima-Entität des Raums.",
+            "volume": "0 oder leer schaltet die Wärmeverlust-Berechnung ab."
+          }
+        },
+        "reconfigure": {
+          "title": "Raum bearbeiten",
+          "description": "Name, Typ und Sensoren des Raums. Nur Temperatur und Feuchte sind Pflicht.",
+          "data": {
+            "name": "Name",
+            "area": "Bereich",
+            "room_type": "Raumtyp",
+            "window_contacts": "Fensterkontakte",
+            "temperature": "Temperatur",
+            "humidity": "Feuchte",
+            "voc": "VOC",
+            "pm25": "PM2.5",
+            "pm10": "PM10",
+            "co2": "CO₂",
+            "thermostat": "Thermostat",
+            "volume": "Raumvolumen (m³)"
+          },
+          "data_description": {
+            "name": "Der Name des Raums.",
+            "area": "Ordnet den Raum einer Etage zu.",
+            "room_type": "Belegt die Zielwerte auf der nächsten Seite vor.",
+            "window_contacts": "Ohne Kontakt gilt der Lüften-Schalter zugleich als Fensterstatus.",
+            "temperature": "Sensor für die Raumtemperatur.",
+            "humidity": "Sensor für die Raumfeuchte.",
+            "voc": "Optionaler Luftqualitätssensor.",
+            "pm25": "Optionaler Feinstaubsensor.",
+            "pm10": "Optionaler Feinstaubsensor.",
+            "co2": "Optionaler Kohlendioxid-Sensor.",
+            "thermostat": "Optionale Klima-Entität des Raums.",
+            "volume": "0 oder leer schaltet die Wärmeverlust-Berechnung ab."
+          }
+        },
+        "targets": {
+          "title": "Zielwerte",
+          "description": "Aus dem Raumtyp vorbelegt; nach Belieben änderbar.",
+          "data": {
+            "temperature_min": "Untere Temperaturgrenze (°C)",
+            "temperature_max": "Obere Temperaturgrenze (°C)",
+            "humidity_max": "Maximale Feuchte (%)",
+            "co2_max": "Maximales CO₂ (ppm)",
+            "voc_max": "Maximales VOC",
+            "pm25_max": "Maximales PM2.5 (µg/m³)",
+            "pm10_max": "Maximales PM10 (µg/m³)",
+            "min_duration": "Mindestdauer (min)",
+            "max_duration": "Maximaldauer (min)",
+            "max_open_duration": "Maximale Öffnungsdauer (min)",
+            "alarm_min_temperature": "Alarm-Mindesttemperatur (°C)",
+            "observation": "Nachbeobachtung (min)",
+            "adapt_to_outdoor": "Dauer an Außentemperatur anpassen",
+            "countdown_notification": "Countdown-Benachrichtigung"
+          },
+          "data_description": {
+            "temperature_min": "Das Lüften endet, wenn der Raum kälter wird.",
+            "temperature_max": "Zählt nur, solange es draußen kühler ist als drinnen.",
+            "humidity_max": "Zählt nur, solange Lüften sie noch senken kann.",
+            "co2_max": "Ohne CO₂-Sensor ohne Wirkung.",
+            "voc_max": "Einheit wie vom Sensor gemeldet.",
+            "pm25_max": "Ohne PM2.5-Sensor ohne Wirkung.",
+            "pm10_max": "Ohne PM10-Sensor ohne Wirkung.",
+            "min_duration": "Das Lüften endet nie früher.",
+            "max_duration": "Obergrenze der empfohlenen Dauer.",
+            "max_open_duration": "Länger offene Fenster lösen bei Kälte draußen einen Alarm aus.",
+            "alarm_min_temperature": "Ein offenes Fenster unterhalb dieser Raumtemperatur löst Alarm aus.",
+            "observation": "Wie lange der Raum nach dem Schließen beobachtet wird.",
+            "adapt_to_outdoor": "Kälter draußen heißt kürzer lüften.",
+            "countdown_notification": "Restzeit auf dem Handy anzeigen."
+          }
+        }
+      },
+      "error": {
+        "temperature_range": "Die untere Grenze muss unter der oberen liegen.",
+        "duration_range": "Die Mindestdauer darf die Maximaldauer nicht überschreiten."
+      },
+      "abort": {
+        "reconfigure_successful": "Der Raum wurde aktualisiert."
+      }
+    }
+  },
+  "selector": {
+    "room_type": {
+      "options": {
+        "living_room": "Wohnzimmer",
+        "bedroom": "Schlafzimmer",
+        "children_room": "Kinderzimmer",
+        "office": "Arbeitszimmer",
+        "kitchen": "Küche",
+        "bathroom": "Bad",
+        "other": "Sonstiges"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "ventilation": {
+        "name": "Lüften"
+      }
+    },
+    "binary_sensor": {
+      "window_open": {
+        "name": "Fenster offen"
+      }
+    }
+  }
+}
