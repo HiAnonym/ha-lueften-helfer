@@ -1,5 +1,8 @@
 # Lüftassistent
 
+> [!WARNING]
+> **Persönliches Projekt, KI-generiert, ohne Gewähr und ohne Support.** Die Nutzung erfolgt auf eigenes Risiko. Die Integration kommt nicht in den Standard-Katalog (HACS/Marketplace).
+
 <!-- ha-marketplace:exclude-start -->
 
 [![GitHub Release][releases-shield]][releases]
