@@ -18,13 +18,28 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 ## Offen
 
 - **Etappe 3 – Lüftlogik:** Zustandsautomat, einfacher Countdown, Benachrichtigungen, Fensterwächter, Wiederaufnahme nach Neustart, Feuchte-Ziel mit Rückfeuchte-Startwert. Mindestdauer und Anpassungs-Schalter werden entfernt.
-- **Etappe 4 – Protokoll** (mit Export und Ansicht), **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (private Installation per Release-ZIP).
+- **Etappe 4 – Protokoll** (mit Export und Ansicht), **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - Vorgemerkt für Etappe 3:
   - Ein laufender Lüftvorgang darf weder beim Ändern eines Raums noch beim Neuladen verloren gehen. Der Zustand wird aus dem Speicher wiederhergestellt. Eine Raumänderung soll möglichst nur diesen Raum betreffen.
   - Ist ein Fensterkontakt länger als eine Stunde nicht verfügbar, erscheint ein Reparaturhinweis, weil er sonst ein offenes Fenster verdecken kann.
   - Eine Entwicklungs-Konfiguration mit zwei simulierten Räumen und einem Zeitraffer-Skript.
-- Nach Etappe 3: eine Beta-Version, damit sie im echten Home Assistant getestet werden kann. Das Repository bleibt privat, die Installation läuft per Release-ZIP, nicht über den Marketplace.
+- Nach Etappe 3: eine Beta-Version, damit sie im echten Home Assistant getestet werden kann. Die Beta wird als GitHub-Pre-Release veröffentlicht und lässt sich über den Marketplace installieren (Anleitung unten). Das Repository bleibt privat und kommt nicht in den Standard-Katalog.
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
+
+## Installieren und aktualisieren
+
+Das Repository ist privat. Der Marketplace liest nur öffentliche Repositories, deshalb gilt für jede Installation und jedes Update:
+
+1. Repository auf GitHub öffentlich stellen (Settings → General → Danger Zone → Change visibility).
+2. In Home Assistant im Marketplace oben rechts das Menü öffnen, „Benutzerdefinierte Repositories“ (Add from link) wählen, die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ „Integration“ wählen. Danach „Lüftassistent“ herunterladen. Bei einem Update: den Eintrag öffnen und die neue Version herunterladen. Für Beta-Versionen im Eintrag den Schalter „Pre-release“ einschalten, denn Betas sind GitHub-Pre-Releases.
+3. Home Assistant neu starten.
+4. Repository wieder privat stellen (gleiche Stelle wie in Schritt 1).
+
+Das Release-ZIP und die Beta-Veröffentlichung entstehen erst in Etappe 3c. Bis dahin gibt es nichts zu installieren.
+
+## Zeitraffer-Skript
+
+`script/simulate` entsteht in Etappe 3c. Es spielt simulierte Sensorkurven mit vorgespulter Zeit ab und druckt eine Zeitleiste mit Status, Restzeit und Meldungen. Der genaue Aufruf und die Optionen werden hier eingetragen, sobald das Skript existiert.
 
 ## Bekannte Probleme
 

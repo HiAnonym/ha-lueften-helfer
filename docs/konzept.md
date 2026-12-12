@@ -297,7 +297,7 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 4. **Protokoll:** Store, Ereignis, JSONL-Import, Diagnose, Wärmeverlust-Sensoren, Export und Ansicht (9.4). Abnahme: T12, T13.
 5. **Lernmodell:** Kapitel 10, gelernte Sensoren, Reset-Button. Abnahme: T15.
 6. **Ausbau nach Merkliste** (Kapitel 16): einzeln und nur nach Bedarf, jeweils mit eigenem Plan.
-7. **Abschluss:** Kurzanleitung zur manuellen Installation per Release-ZIP, Release. Das Repository bleibt privat, kein Marketplace-Katalog.
+7. **Abschluss:** Release und Kurzanleitung zur Installation über den Marketplace per Link. Das Repository bleibt privat und wird nur zum Installieren und Aktualisieren kurz öffentlich gestellt. Kein Marketplace-Katalog. Im README ein deutlicher Hinweis: persönliches Projekt, KI-generiert, ohne Gewähr und ohne Support.
 
 ## 14. Testszenarien
 
