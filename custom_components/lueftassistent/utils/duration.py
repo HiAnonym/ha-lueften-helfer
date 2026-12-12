@@ -1,7 +1,5 @@
 """Ventilation duration from the rule of thumb, before any learned values exist (specification 5.7 and 6)."""
 
-from datetime import timedelta
-
 BASE_MINUTES = 5
 
 
@@ -33,14 +31,3 @@ def recommended_minutes(
     else:
         minutes = max_minutes
     return round(min(max(minutes, min_minutes), max_minutes))
-
-
-def prior_remaining(*, recommended: timedelta, elapsed: timedelta) -> timedelta:
-    """
-    Return the time left according to the recommended duration alone, without any measurement.
-
-    Returns:
-        The remaining time, never negative.
-
-    """
-    return max(recommended - elapsed, timedelta(0))

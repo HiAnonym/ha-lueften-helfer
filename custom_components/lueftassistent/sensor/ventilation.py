@@ -1,6 +1,6 @@
 """Ventilation sensor descriptions for lueftassistent."""
 
-from custom_components.lueftassistent.const import STATUSES
+from custom_components.lueftassistent.const import Status
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfTime
 
@@ -11,7 +11,7 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         key="status",
         translation_key="status",
         device_class=SensorDeviceClass.ENUM,
-        options=list(STATUSES),
+        options=[status.value for status in Status],
         value_fn=lambda data: data.status,
     ),
     LueftassistentSensorEntityDescription(
@@ -27,7 +27,7 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        value_fn=lambda data: data.remaining_minutes,
+        value_fn=lambda data: None if data.remaining is None else round(data.remaining.total_seconds() / 60, 1),
     ),
     LueftassistentSensorEntityDescription(
         key="recommended_duration",

@@ -99,7 +99,7 @@ async def test_status_and_remaining_time_while_ventilating(
     """Contacts decide between waiting and airing; the remaining time counts down from the window opening."""
     room = _coordinator(init_integration, "room_bad")
     assert room.data.status == "idle"
-    assert room.data.remaining_minutes is None
+    assert room.data.remaining is None
 
     await room.async_set_ventilating(ventilating=True)
     assert room.data.status == "waiting_for_open"
@@ -108,14 +108,57 @@ async def test_status_and_remaining_time_while_ventilating(
     hass.states.async_set("binary_sensor.bad_fenster", STATE_ON)
     await hass.async_block_till_done()
     assert room.data.status == "airing"
-    assert room.data.remaining_minutes == 30
+    assert room.data.remaining == timedelta(minutes=30)
     assert room.data.ends_at == dt_util.utcnow() + timedelta(minutes=30)
 
     freezer.tick(timedelta(minutes=10))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert room.data.remaining_minutes == 20
+    assert room.data.remaining == timedelta(minutes=20)
 
     await room.async_set_ventilating(ventilating=False)
     assert room.data.status == "idle"
     assert room.data.ends_at is None
+
+
+async def test_outdoor_temperature_is_read_in_celsius(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """A Fahrenheit sensor is converted; a non-finite value counts as unknown."""
+    hass.config_entries.async_update_entry(
+        init_integration,
+        options={**init_integration.options, "outdoor_temperature": "sensor.carport_temperature"},
+    )
+    await hass.async_block_till_done()
+    room = _coordinator(init_integration, "room_buero")
+
+    hass.states.async_set("sensor.carport_temperature", "50", {"unit_of_measurement": "°F"})
+    await hass.async_block_till_done()
+    assert room.data.recommended_minutes == 15
+
+    hass.states.async_set("sensor.carport_temperature", "nan", {"unit_of_measurement": "°C"})
+    await hass.async_block_till_done()
+    assert room.data.recommended_minutes == 30
+
+
+async def test_unchanged_data_does_not_notify_the_entities(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """An outdoor update that leaves the recommendation unchanged writes nothing."""
+    hass.config_entries.async_update_entry(
+        init_integration,
+        options={**init_integration.options, "outdoor_temperature": "sensor.carport_temperature"},
+    )
+    await hass.async_block_till_done()
+    room = _coordinator(init_integration, "room_buero")
+    hass.states.async_set("sensor.carport_temperature", "6.0")
+    await hass.async_block_till_done()
+
+    notified: list[None] = []
+    room.async_add_listener(lambda: notified.append(None))
+    hass.states.async_set("sensor.carport_temperature", "6.2")
+    await hass.async_block_till_done()
+    assert notified == []
+
+    hass.states.async_set("sensor.carport_temperature", "9")
+    await hass.async_block_till_done()
+    assert len(notified) == 1
