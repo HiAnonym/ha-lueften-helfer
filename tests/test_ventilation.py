@@ -540,3 +540,45 @@ async def test_protocol_keeps_the_latest_thousand_entries(hass: HomeAssistant, f
     assert len(protocol) == 1000
     assert protocol[0] == {"n": 1}
     assert protocol[-1]["raum"] == "Raum"
+
+
+async def test_an_unknown_contact_does_not_end_a_run(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A contact that is unavailable is not known to be closed: the run goes on until it reports closed."""
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 80)
+    hass.states.async_set(CONTACT, STATE_ON)
+    entry = await _setup(hass, _entry(contact=True, extra={CONF_HUMIDITY_MAX: 65}))
+    await _turn(hass, "turn_on")
+    await _wait(hass, freezer, 60)
+
+    hass.states.async_set(CONTACT, STATE_UNAVAILABLE)
+    await _wait(hass, freezer, 60)
+    assert _status(hass) == "airing"
+
+    hass.states.async_set(CONTACT, STATE_OFF)
+    await hass.async_block_till_done()
+    assert _status(hass) == "observing"
+    assert _protocol(entry) == []
+
+
+async def test_a_contact_that_is_not_there_yet_after_a_restart_keeps_the_run(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """After a restart the contact's integration may not have created its state yet; the run must survive that."""
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 80)
+    hass.states.async_set(CONTACT, STATE_ON)
+    entry = await _setup(hass, _entry(contact=True, extra={CONF_HUMIDITY_MAX: 65}))
+    await _turn(hass, "turn_on")
+    await _wait(hass, freezer, 60)
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_remove(CONTACT)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _status(hass) == "airing"
+
+    hass.states.async_set(CONTACT, STATE_ON)
+    await hass.async_block_till_done()
+    assert _status(hass) == "airing"

@@ -48,7 +48,7 @@ from custom_components.lueftassistent.utils.airing import EndReason, Limits, Out
 from custom_components.lueftassistent.utils.duration import recommended_minutes
 from custom_components.lueftassistent.utils.physics import absolute_humidity
 from custom_components.lueftassistent.utils.room_types import return_moisture_start
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_ON, UnitOfTemperature
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
@@ -345,7 +345,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         return False
 
     def _step_airing(self, run: Run, now: datetime) -> bool:
-        if self.contacts and not self._window_open():
+        if self._windows_closed():
             self._close(run, now, EndReason.CLOSED)
             return True
         started_at = run.started_at or now
@@ -383,7 +383,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
     def _step_waiting_for_close(self, run: Run, now: datetime) -> bool:
         waited = now - (run.notified_at or now)
         if self.contacts:
-            if not self._window_open():
+            if self._windows_closed():
                 self._close(run, now, None)
                 return True
             if waited >= WAIT_FOR_CLOSE_CONTACT:
@@ -519,6 +519,19 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             return self._helper_open
         return any(
             (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_ON
+            for entity_id in self.contacts
+        )
+
+    def _windows_closed(self) -> bool:
+        """
+        Tell whether every contact reports closed; a contact without a state yet or unavailable is not known closed.
+
+        Returns:
+            True only for a room with contacts that all report off.
+
+        """
+        return bool(self.contacts) and all(
+            (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_OFF
             for entity_id in self.contacts
         )
 
