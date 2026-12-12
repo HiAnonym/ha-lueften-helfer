@@ -140,6 +140,11 @@ docs/
 # add PAT secrets, or adjust PR settings as you see fit.
 .github/workflows/template-sync.yml
 
+# ── Lint workflow ────────────────────────────────────────────
+# The step that skips what a pull request already tested reads the head's tree through the API, because a git fetch
+# without credentials fails in a private repository. Compare upstream changes to this file by hand.
+.github/workflows/lint.yml
+
 # ── Lockfiles ────────────────────────────────────────────────
 # Manage your own lockfile to avoid noisy, conflict-prone PRs.
 # Run `uv lock` manually after updating requirements*.txt.
