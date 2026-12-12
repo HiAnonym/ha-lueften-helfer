@@ -9,7 +9,6 @@ from custom_components.lueftassistent.const import (
     CONF_HUMIDITY_MAX,
     CONF_MAX_DURATION,
     CONF_MAX_OPEN_DURATION,
-    CONF_MIN_DURATION,
     CONF_OBSERVATION,
     CONF_PM10_MAX,
     CONF_PM25_MAX,
@@ -45,18 +44,18 @@ class RoomTemplate:
     humidity_max: float
     co2_max: int
     alarm_min_temperature: float
-    min_duration: int
     max_open_duration: int
+    return_moisture: float
 
 
 _TEMPLATES: dict[str, RoomTemplate] = {
-    "living_room": RoomTemplate(19, 24, 55, 800, 17, 5, 15),
-    "bedroom": RoomTemplate(16, 20, 55, 700, 15, 5, 15),
-    "children_room": RoomTemplate(19, 23, 55, 700, 17, 5, 10),
-    "office": RoomTemplate(19, 24, 55, 800, 17, 5, 15),
-    "kitchen": RoomTemplate(17, 25, 60, 1000, 16, 5, 20),
-    "bathroom": RoomTemplate(20, 26, 65, 1000, 18, 10, 15),
-    "other": RoomTemplate(19, 24, 55, 800, 16, 5, 15),
+    "living_room": RoomTemplate(19, 24, 55, 800, 17, 15, 0),
+    "bedroom": RoomTemplate(16, 20, 55, 700, 15, 15, 0),
+    "children_room": RoomTemplate(19, 23, 55, 700, 17, 10, 0),
+    "office": RoomTemplate(19, 24, 55, 800, 17, 15, 0),
+    "kitchen": RoomTemplate(17, 25, 60, 1000, 16, 20, 0.1),
+    "bathroom": RoomTemplate(20, 26, 65, 1000, 18, 15, 0.3),
+    "other": RoomTemplate(19, 24, 55, 800, 16, 15, 0),
 }
 
 
@@ -80,9 +79,22 @@ def template_values(room_type: str) -> dict[str, Any]:
         CONF_VOC_MAX: DEFAULT_VOC_MAX,
         CONF_PM25_MAX: DEFAULT_PM25_MAX,
         CONF_PM10_MAX: DEFAULT_PM10_MAX,
-        CONF_MIN_DURATION: template.min_duration,
         CONF_MAX_DURATION: DEFAULT_MAX_DURATION,
         CONF_MAX_OPEN_DURATION: template.max_open_duration,
         CONF_ALARM_MIN_TEMPERATURE: template.alarm_min_temperature,
         CONF_OBSERVATION: DEFAULT_OBSERVATION,
     }
+
+
+def return_moisture_start(room_type: str) -> float:
+    """
+    Return the start value of the return moisture share for a room type.
+
+    Args:
+        room_type: One of ROOM_TYPES; an unknown type falls back to "other".
+
+    Returns:
+        The share of the removed moisture that comes back after closing, 0 to 0.8.
+
+    """
+    return _TEMPLATES.get(room_type, _TEMPLATES[DEFAULT_ROOM_TYPE]).return_moisture

@@ -113,7 +113,7 @@ async def test_button_only_for_rooms_without_contacts(hass: HomeAssistant, init_
     )
 
     assert hass.states.get("switch.buro_ventilation").state == STATE_OFF
-    assert hass.states.get("sensor.buro_status").state == "idle"
+    assert hass.states.get("sensor.buro_status").state == "observing"
     assert hass.states.get("binary_sensor.buro_window_open").state == STATE_OFF
 
 

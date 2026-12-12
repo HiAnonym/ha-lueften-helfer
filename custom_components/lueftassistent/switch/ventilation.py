@@ -20,7 +20,10 @@ class LueftassistentVentilationSwitch(SwitchEntity, LueftassistentEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Start a ventilation run."""
-        await self.coordinator.async_set_ventilating(ventilating=True)
+        await self.coordinator.async_set_ventilating(ventilating=True, user_id=self._user_id())
+
+    def _user_id(self) -> str | None:
+        return None if self._context is None else self._context.user_id
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Stop the ventilation run."""

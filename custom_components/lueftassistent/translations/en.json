@@ -140,12 +140,10 @@
             "voc_max": "Maximum VOC",
             "pm25_max": "Maximum PM2.5 (µg/m³)",
             "pm10_max": "Maximum PM10 (µg/m³)",
-            "min_duration": "Minimum duration (min)",
             "max_duration": "Maximum duration (min)",
             "max_open_duration": "Maximum open time (min)",
             "alarm_min_temperature": "Alarm temperature (°C)",
             "observation": "Observation after closing (min)",
-            "adapt_to_outdoor": "Adapt duration to outdoor temperature",
             "countdown_notification": "Countdown notification"
           },
           "data_description": {
@@ -156,19 +154,16 @@
             "voc_max": "Unit as reported by the sensor.",
             "pm25_max": "Ignored without a PM2.5 sensor.",
             "pm10_max": "Ignored without a PM10 sensor.",
-            "min_duration": "Ventilating never ends earlier.",
             "max_duration": "Upper bound of the recommended duration.",
             "max_open_duration": "Longer open windows trigger an alarm when it is cold outside.",
             "alarm_min_temperature": "An open window below this room temperature triggers an alarm.",
             "observation": "How long the room is watched after the window closed.",
-            "adapt_to_outdoor": "Colder outside means shorter ventilation.",
             "countdown_notification": "Show the remaining time on the phone."
           }
         }
       },
       "error": {
-        "temperature_range": "The lower limit must be below the upper limit.",
-        "duration_range": "The minimum duration must not exceed the maximum duration."
+        "temperature_range": "The lower limit must be below the upper limit."
       },
       "abort": {
         "reconfigure_successful": "The room was updated."
@@ -208,6 +203,20 @@
           "airing": "Ventilating",
           "waiting_for_close": "Waiting for window to close",
           "observing": "Observing"
+        },
+        "state_attributes": {
+          "end_reason": {
+            "name": "End reason"
+          },
+          "open_values": {
+            "name": "Still waiting for"
+          },
+          "hints": {
+            "name": "Hints"
+          },
+          "fresh_air": {
+            "name": "Fresh-air ventilation"
+          }
         }
       },
       "ends_at": {
