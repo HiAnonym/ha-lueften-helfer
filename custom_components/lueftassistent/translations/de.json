@@ -198,6 +198,32 @@
       "window_open": {
         "name": "Fenster offen"
       }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Ruhe",
+          "waiting_for_open": "Wartet auf Fenster",
+          "airing": "Lüftet",
+          "waiting_for_close": "Wartet aufs Schließen",
+          "observing": "Nachbeobachtung"
+        }
+      },
+      "ends_at": {
+        "name": "Fertig um"
+      },
+      "remaining": {
+        "name": "Restzeit"
+      },
+      "recommended_duration": {
+        "name": "Empfohlene Dauer"
+      }
+    },
+    "button": {
+      "window_closed": {
+        "name": "Fenster ist zu"
+      }
     }
   }
 }

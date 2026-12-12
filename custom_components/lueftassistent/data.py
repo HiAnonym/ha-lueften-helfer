@@ -26,10 +26,13 @@ class LueftassistentData:
 
 def house_settings(entry: ConfigEntry) -> Mapping[str, Any]:
     """
-    Return the house settings: the options override what the setup stored.
+    Return the house settings: once the options were saved they replace the setup data as a whole.
+
+    The options form always submits every field, so a field missing from it was cleared on purpose and must not fall
+    back to the value the setup stored.
 
     Returns:
-        The merged settings.
+        The settings in force.
 
     """
-    return {**entry.data, **entry.options}
+    return entry.options or entry.data

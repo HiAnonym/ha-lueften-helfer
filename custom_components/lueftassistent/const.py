@@ -1,5 +1,6 @@
 """Constants for lueftassistent."""
 
+from enum import StrEnum
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
@@ -7,6 +8,17 @@ LOGGER: Logger = getLogger(__package__)
 DOMAIN = "lueftassistent"
 
 SUBENTRY_TYPE_ROOM = "room"
+
+
+class Status(StrEnum):
+    """The states of a ventilation run."""
+
+    IDLE = "idle"
+    WAITING_FOR_OPEN = "waiting_for_open"
+    AIRING = "airing"
+    WAITING_FOR_CLOSE = "waiting_for_close"
+    OBSERVING = "observing"
+
 
 # House settings (config entry data and options).
 CONF_OUTDOOR_TEMPERATURE = "outdoor_temperature"
