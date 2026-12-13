@@ -54,6 +54,7 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Raumnamen sind eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Der Benachrichtigungs-Tag hängt an der Raum-ID statt am Namen.
   - Texte mit „1 Minute“ im Singular.
   - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
+  - Nach einem Neustart beendet ein laufendes Lüften nicht mehr sofort, nur weil die Sensoren noch nicht wieder Werte liefern. Nicht lesbare Werte zählen erst, wenn sie nach dem Start 3 Minuten lang ausbleiben.
 
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
