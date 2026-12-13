@@ -159,7 +159,7 @@ class RoomAlerts:
             room_id=self._coordinator.subentry.subentry_id,
             kind=kind,
             has_contacts=self._has_contacts,
-            minutes=texts.number(minutes, 0),
+            minutes=texts.minutes(minutes),
             windows=", ".join(windows) if windows else texts.get("window_unconfirmed"),
             temperature="" if temperature is None else texts.number(temperature),
             limit=texts.number(limit),

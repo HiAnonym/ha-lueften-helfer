@@ -75,7 +75,7 @@ def countdown(
         The title, text and notification data.
 
     """
-    minutes = texts.number(run.recommended_s / 60, 0)
+    minutes = texts.minutes(run.recommended_s / 60)
     until = ""
     if ends_at is not None:
         until = f" {texts.get('countdown_until', time=dt_util.as_local(ends_at).strftime('%H:%M'))}"
@@ -155,7 +155,7 @@ def ending(
     elapsed = 0.0
     if run.started_at is not None and run.notified_at is not None:
         elapsed = (run.notified_at - run.started_at).total_seconds()
-    text = _main_text(texts, run, reason, temperature_min, texts.number(elapsed / 60, 0))
+    text = _main_text(texts, run, reason, temperature_min, texts.minutes(elapsed / 60))
     hints = [] if reason is EndReason.DONE else [texts.get(HINT_KEY[hint]) for hint in run.hints]
     if not has_contacts:
         hints.append(texts.get("hint_helper"))

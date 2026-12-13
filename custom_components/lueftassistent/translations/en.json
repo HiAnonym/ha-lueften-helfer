@@ -236,14 +236,20 @@
     }
   },
   "exceptions": {
+    "minutes_one": {
+      "message": "{count} minute"
+    },
+    "minutes_other": {
+      "message": "{count} minutes"
+    },
     "countdown_title": {
       "message": "🪟 {room}: Ventilating"
     },
     "countdown_start": {
-      "message": "About {minutes} minutes. I will let you know as soon as the air is fine."
+      "message": "About {minutes}. I will let you know as soon as the air is fine."
     },
     "countdown_start_fresh": {
-      "message": "Fresh-air ventilation, about {minutes} minutes."
+      "message": "Fresh-air ventilation, about {minutes}."
     },
     "countdown_update": {
       "message": "Still waiting for: {values}.{until}"
@@ -273,7 +279,7 @@
       "message": "Ventilating further achieves nothing right now – the window can be closed."
     },
     "done_unreadable": {
-      "message": "A reading was not available. Ventilation ended after {minutes} minutes – the window can be closed."
+      "message": "A reading was not available. Ventilation ended after {minutes} – the window can be closed."
     },
     "cold_title": {
       "message": "🥶 {room}: Close the window"
@@ -285,7 +291,7 @@
       "message": "⏱️ {room}: Maximum duration reached"
     },
     "timeout_message": {
-      "message": "Still not in the target range after {minutes} minutes: {values}. Best close the window and ventilate again later."
+      "message": "Still not in the target range after {minutes}: {values}. Best close the window and ventilate again later."
     },
     "hint_humidity": {
       "message": "The outdoor air is too humid to lower the humidity any further."
@@ -351,13 +357,13 @@
       "message": "🪟 {room}: Window still open?"
     },
     "reminder_message": {
-      "message": "More than {minutes} minutes after ventilating, the window has not been confirmed as closed. If it is closed, please tap “Window is closed”."
+      "message": "More than {minutes} after ventilating, the window has not been confirmed as closed. If it is closed, please tap “Window is closed”."
     },
     "too_long_title": {
       "message": "🪟 {room}: Window still open"
     },
     "too_long_message": {
-      "message": "Open for more than {minutes} minutes: {windows}."
+      "message": "Open for more than {minutes}: {windows}."
     },
     "cooling_title": {
       "message": "🥶 {room} is cooling down"
