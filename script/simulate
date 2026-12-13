@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+
+# script/simulate: Play ventilation scenarios with a fast clock and print a German timeline
+#
+# Runs the real integration in the test environment: sensor curves and button presses are scripted, the clock is
+# frozen and moved on in steps of 30 seconds, so a run of 40 minutes takes seconds. Production code is not changed.
+# Notifications (service calls to notify) show up in the timeline once the integration sends them.
+#
+# Usage:
+#   ./script/simulate [--list] [SCENARIO...]
+#
+# Scenarios: t1 (winter, high humidity), t14 (fresh air at 0 °C), frost (-5 °C), t16 (bathroom), t3 (humid summer air).
+# Without a name, all scenarios run.
+#
+# Examples:
+#   ./script/simulate
+#   ./script/simulate t16
+#   ./script/simulate t1 t14
+#   ./script/simulate --list
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# shellcheck source=script/.lib/output.sh
+source "$SCRIPT_DIR/.lib/output.sh"
+# shellcheck source=script/.lib/integration.sh
+source "$SCRIPT_DIR/.lib/integration.sh"
+# shellcheck source=script/.lib/ha_envs.sh
+source "$SCRIPT_DIR/.lib/ha_envs.sh"
+
+activate_venv
+ha_envs_require_minimum
+
+SCENARIOS=("$@")
+if [[ ${#SCENARIOS[@]} -gt 0 && ${SCENARIOS[0]} == "--list" ]]; then
+    python -I -c "
+import sys
+sys.path.insert(0, '.')
+from tests.simulation.scenarios import SCENARIOS
+for scenario in SCENARIOS:
+    print(f'{scenario.key:<6} {scenario.title}')
+"
+    exit 0
+fi
+
+KNOWN="$(python -I -c "
+import sys
+sys.path.insert(0, '.')
+from tests.simulation.scenarios import SCENARIOS
+print(' '.join(scenario.key for scenario in SCENARIOS))
+")"
+TARGETS=()
+for name in "${SCENARIOS[@]}"; do
+    if [[ " $KNOWN " != *" $(printf '%s' "$name" | tr '[:upper:]' '[:lower:]') "* ]]; then
+        log_error "Unknown scenario \"$name\". Known: $KNOWN"
+        exit 2
+    fi
+    TARGETS+=("tests/simulation/test_scenarios.py::test_scenario[$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')]")
+done
+if [[ ${#TARGETS[@]} -eq 0 ]]; then
+    TARGETS=(tests/simulation)
+fi
+
+OUTPUT_FILE="$(mktemp)"
+PYTEST_LOG="$(mktemp)"
+trap 'rm -f "$OUTPUT_FILE" "$PYTEST_LOG"' EXIT
+
+STATUS=0
+LUEFTASSISTENT_SIMULATE_OUT="$OUTPUT_FILE" pytest -o log_level=WARNING "${TARGETS[@]}" \
+    >"$PYTEST_LOG" 2>&1 || STATUS=$?
+
+cat "$OUTPUT_FILE"
+if [[ $STATUS -ne 0 ]]; then
+    log_error "A scenario ended differently than expected (or the run failed):"
+    grep -v '^\(DEBUG\|INFO\|WARNING:asyncio\)' "$PYTEST_LOG" | tail -60
+    exit "$STATUS"
+fi
+log_success "All simulated scenarios ended as expected"
+"$SCRIPT_DIR/clean" --minimal
