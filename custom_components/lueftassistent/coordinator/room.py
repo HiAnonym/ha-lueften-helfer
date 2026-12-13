@@ -80,6 +80,7 @@ WAIT_FOR_OPEN = timedelta(minutes=2)
 WAIT_FOR_CLOSE_CONTACT = timedelta(hours=4)
 WAIT_FOR_CLOSE_HELPER = timedelta(hours=6)
 MAX_STEPS = 4
+RESUME_GRACE = timedelta(minutes=3)
 
 ENVIRONMENT_WEATHER_ATTRIBUTES = {
     "wind": "wind_speed",
@@ -142,6 +143,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self._alerts = RoomAlerts(self, Notifier(hass, config_entry))
         self._stop_listening: CALLBACK_TYPE | None = None
         self._stop_tick: CALLBACK_TYPE | None = None
+        self._resumed_at: datetime | None = None
         self._restore()
 
     @staticmethod
@@ -290,6 +292,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             return
         run.continued = True
         self._run = run
+        self._resumed_at = dt_util.utcnow()
 
     def _set_run(self, run: Run | None) -> None:
         """Keep the run and the unconfirmed-window flag, and queue them for saving."""
@@ -405,6 +408,8 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
             started_keys=run.exceeded_keys_at_start,
         )
+        if assessment.unreadable and self._resumed_at is not None and now - self._resumed_at < RESUME_GRACE:
+            return False
         reason = end_reason(
             elapsed_s=(now - started_at).total_seconds(),
             reading=reading,
