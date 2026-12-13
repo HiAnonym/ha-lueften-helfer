@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Das Werkzeug aus 3c (Zeitraffer und Dev-Räume) ist in Prüfung, ebenso mehrere kleine Korrekturen nach einer Gesamtdurchsicht von `main` (siehe unten). Das Konzept wurde vereinfacht.
+Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Das Werkzeug aus 3c (Zeitraffer und Dev-Räume) ist in Prüfung, die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -27,7 +27,7 @@ Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, di
 
 - **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
 
-- **Korrekturen nach der Gesamtdurchsicht** (in Prüfung, als kleine eigene Pull Requests, für die nächste Beta gesammelt):
+- **Korrekturen nach der Gesamtdurchsicht** (zusammengeführt, für die nächste Beta gesammelt):
   - Der Fensterwächter alarmiert nicht mehr doppelt, wenn ein Fensterkontakt kurz „nicht verfügbar“ ist oder nach einem Neustart spät erscheint. „Fenster offen“ zeigt dann „unbekannt“ statt „zu“.
   - Die README beschreibt den Lüftassistenten statt der Vorlage, und der Marketplace-Link zeigt auf das richtige Repository.
   - Eine Meldung ohne erreichbares Handy steht als Warnung im Log. Ein Handy, das nicht antwortet, hält die anderen nicht mehr auf.
@@ -91,4 +91,4 @@ Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 
 ## Nächster Schritt
 
-Pull-Request für das Werkzeug (3c) und die Korrektur-Pull-Requests prüfen und zusammenführen, dann den Test in der Entwicklungsinstanz mit den zwei Räumen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
+Pull-Request für das Werkzeug (3c) prüfen und zusammenführen, dann den Test in der Entwicklungsinstanz mit den zwei Räumen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
