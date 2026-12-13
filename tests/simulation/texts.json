@@ -95,5 +95,24 @@
       "title": "Sommer mit feuchter Außenluft (T3)",
       "story": "Draußen 22 °C und viel Feuchte (18 g/m³), drinnen 24 °C und 75 %. Lüften würde die Feuchte nicht senken. Das Lüften endet nach der ersten Minute mit dem Hinweis „Außenluft zu feucht“."
     }
+  },
+  "series": {
+    "bad5": {
+      "title": "Bad, fünf Lüftvorgänge hintereinander",
+      "story": "Jedes Mal wird nach dem Duschen gelüftet, zwischen den Vorgängen liegen 30 Minuten Nachbeobachtung. Der Raum lernt aus jedem Vorgang den Luftaustausch k und die Rückfeuchte r. Die ersten drei Vorgänge nutzen die Faustregel, ab dem vierten gilt die gelernte Empfehlung. Die Kurven sind vorgegeben, das Lüften wirkt sich also nicht auf sie aus; die Tabelle zeigt, was der Raum daraus lernt."
+    }
+  },
+  "series_ui": {
+    "title": "Serie: {title}",
+    "header": [
+      "Nr.",
+      "Außen",
+      "Gelüftet",
+      "Empfohlen",
+      "n pro h",
+      "k",
+      "r"
+    ],
+    "footer": "Gültige Einträge für k: {count}. Empfohlen ist der Wert beim Start des jeweiligen Vorgangs (Faustregel bis zum dritten Eintrag, danach gelernt)."
   }
 }

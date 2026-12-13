@@ -2,7 +2,7 @@
 
 from custom_components.lueftassistent.const import Status
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfTime
 from homeassistant.util import dt as dt_util
 
 from .entity import LueftassistentSensorEntityDescription
@@ -67,6 +67,26 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         translation_key="run_count",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.run_count,
+    ),
+    LueftassistentSensorEntityDescription(
+        key="exchange_rate",
+        translation_key="exchange_rate",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        native_unit_of_measurement="1/h",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda data: data.exchange_rate,
+        attributes_fn=lambda data: {"k": data.exchange_k, "entries": data.exchange_count},
+    ),
+    LueftassistentSensorEntityDescription(
+        key="return_moisture",
+        translation_key="return_moisture",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda data: round(data.return_moisture * 100, 1),
+        attributes_fn=lambda data: {"entries": data.return_moisture_count},
     ),
     LueftassistentSensorEntityDescription(
         key="last_run",
