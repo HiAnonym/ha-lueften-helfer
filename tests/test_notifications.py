@@ -41,7 +41,7 @@ VOC = "sensor.raum_voc"
 OUT_TEMPERATURE = "sensor.out_temperature"
 OUT_HUMIDITY = "sensor.out_absolute_humidity"
 CONTACT = "binary_sensor.raum_fenster"
-SWITCH = "switch.raum_ventilation"
+SWITCH = "switch.raum_ventilation_airing"
 ZONE = "zone.home"
 
 type Calls = list[ServiceCall]
@@ -71,7 +71,7 @@ def _phone(hass: HomeAssistant, name: str, person: str | None = None, user_id: s
 def _entry(devices: list[str], *, contact: bool = False, extra: dict[str, Any] | None = None) -> MockConfigEntry:
     room: dict[str, Any] = {
         CONF_ROOM_NAME: "Raum",
-        CONF_AREA: "room",
+        CONF_AREA: "raum",
         CONF_ROOM_TYPE: "other",
         CONF_TEMPERATURE: TEMPERATURE,
         CONF_HUMIDITY: HUMIDITY,
@@ -206,7 +206,7 @@ async def test_countdown_end_message_and_action_without_contact(
 
     hass.bus.async_fire("mobile_app_notification_action", {"action": action_id("room_1")})
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.raum_status").state == "observing"
+    assert hass.states.get("sensor.raum_ventilation_status").state == "observing"
     assert hass.states.get(SWITCH).state == STATE_OFF
 
 
@@ -381,7 +381,7 @@ async def test_t10_everyone_leaves_with_a_window_open(hass: HomeAssistant, freez
     entry = await _setup(hass, _entry([anna, ben], contact=True))
     hass.config.language = "de"
     await _turn_on(hass, user_a)
-    assert hass.states.get("sensor.raum_status").state == "airing"
+    assert hass.states.get("sensor.raum_ventilation_status").state == "airing"
     anna_calls.clear()
 
     hass.states.async_set(ZONE, "0", {"friendly_name": "Zuhause"})
@@ -394,7 +394,7 @@ async def test_t10_everyone_leaves_with_a_window_open(hass: HomeAssistant, freez
             alarm["message"]
             == "Alle haben Zuhause verlassen, aber im Raum „Raum“ ist noch offen: Fenster Raum."  # codespell:ignore alle,ist,offen
         )  # codespell:ignore alle,ist,offen
-    assert hass.states.get("sensor.raum_status").state == "idle"
+    assert hass.states.get("sensor.raum_ventilation_status").state == "idle"
     assert entry.runtime_data.state.room("room_1")["protocol"] == []
 
 
@@ -563,7 +563,7 @@ async def test_guard_state_survives_a_contact_that_drops_out(
 
     hass.states.async_set(CONTACT, STATE_UNAVAILABLE)
     await hass.async_block_till_done()
-    assert hass.states.get("binary_sensor.raum_window_open").state == "unknown"
+    assert hass.states.get("binary_sensor.raum_ventilation_window_open").state == "unknown"
     await _wait(hass, freezer, 60)
     hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
     await hass.async_block_till_done()

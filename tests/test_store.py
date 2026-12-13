@@ -104,4 +104,4 @@ async def test_unreadable_stored_run_is_dropped_on_setup(
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    assert hass.states.get("sensor.bad_status").state == "idle"
+    assert hass.states.get("sensor.bad_ventilation_status").state == "idle"
