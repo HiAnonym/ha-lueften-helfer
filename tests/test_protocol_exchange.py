@@ -333,3 +333,58 @@ def test_flatten_ignores_what_the_schema_does_not_know() -> None:
     row = flatten({"raum": "Bad", "unbekannt": 1, "werte_start": {"rh": 50.5, "x": 1}})
     assert set(row) == set(COLUMNS)
     assert row["werte_start_rh"] == "50,5"
+
+
+async def test_times_without_a_time_zone_are_read_as_local_time(
+    hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry
+) -> None:
+    """A period given without a time zone, as the UI and plain YAML give it, does not fail."""
+    hass.config.config_dir = str(tmp_path)
+    await _add_runs(init_integration)
+
+    response = await _export(hass, since="2026-12-02 00:00:00", until="2026-12-04 00:00:00")
+
+    assert response["count"] == 1
+
+
+async def test_two_exports_in_the_same_second_keep_both_files(
+    hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry
+) -> None:
+    """The second file gets a counter instead of overwriting the first."""
+    hass.config.config_dir = str(tmp_path)
+    await _add_runs(init_integration)
+
+    first = await _export(hass, format="jsonl")
+    second = await _export(hass, format="jsonl")
+
+    assert first["path"] != second["path"]
+    assert Path(first["path"]).is_file()
+    assert Path(second["path"]).is_file()
+
+
+async def test_imported_runs_cut_by_the_size_limit_are_not_counted(
+    hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry
+) -> None:
+    """Old runs imported into a full protocol fall out at once and neither count as added nor add heat."""
+    coordinator = init_integration.runtime_data.rooms["room_bad"]
+    coordinator.protocol.extend(
+        {
+            "start": f"2027-01-01T00:00:{n % 60:02d}+00:00",
+            "ende": "2027-01-01T01:00:00+00:00",  # codespell:ignore ende
+            "dauer_s": 1,
+        }
+        for n in range(1000)
+    )
+    before = coordinator.data.heat_total_kwh
+
+    added = coordinator.async_import_entries([_v1("Bad", "2026-12-01T08:00:00+01:00", "2026-12-01T08:09:00+01:00")])
+
+    assert added == 0
+    assert coordinator.data.heat_total_kwh == before
+
+
+def test_text_that_looks_like_a_formula_is_defused_in_the_csv() -> None:
+    """A person or room name starting with = would run as a formula in a spreadsheet."""
+    row = flatten({"person": "=1+1", "raum": "Bad", "werte_start": {"t": -1.5}})
+    assert row["person"] == "'=1+1"
+    assert row["werte_start_t"] == "-1,5"

@@ -67,6 +67,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
 }
 COLUMNS = (*SCALARS, *(f"{group}_{key}" for group, keys in GROUPS.items() for key in keys))
 CSV_ENCODING = "utf-8-sig"
+FORMULA_STARTS = ("=", "+", "-", "@")
 
 
 def start_time(entry: dict[str, Any]) -> datetime | None:
@@ -112,7 +113,8 @@ def _cell(value: Any) -> str:
         return "ja" if value else "nein"
     if isinstance(value, float):
         return f"{value:.10g}".replace(".", ",")
-    return str(value)
+    text = str(value)
+    return f"'{text}" if isinstance(value, str) and text.startswith(FORMULA_STARTS) else text
 
 
 def flatten(entry: dict[str, Any]) -> dict[str, str]:

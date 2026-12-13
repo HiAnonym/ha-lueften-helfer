@@ -75,9 +75,16 @@ def collect(
 def _write(directory: Path, name: str, text: str, encoding: str) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / name
-    with path.open("w", encoding=encoding, newline="") as handle:
-        handle.write(text)
-    return path
+    for counter in range(1, 1000):
+        try:
+            with path.open("x", encoding=encoding, newline="") as handle:
+                handle.write(text)
+        except FileExistsError:
+            path = directory / f"{Path(name).stem}-{counter}{Path(name).suffix}"
+        else:
+            return path
+    msg = f"No free file name for {name}"
+    raise OSError(msg)
 
 
 async def async_export(

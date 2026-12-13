@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 URL = f"/api/{DOMAIN}/export/{{name}}"
-NAME_PATTERN = re.compile(rf"^{FILE_PREFIX}[0-9]{{8}}-[0-9]{{6}}\.(csv|jsonl)$")
+NAME_PATTERN = re.compile(rf"^{FILE_PREFIX}[0-9]{{8}}-[0-9]{{6}}(-[0-9]+)?\.(csv|jsonl)$")
 LINK_LIFETIME = timedelta(minutes=15)
 
 

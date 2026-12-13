@@ -188,7 +188,8 @@ class LueftassistentOptionsFlow(config_entries.OptionsFlow):
             return 0
         if target == TARGET_ARCHIVE:
             return data.state.add_to_archive(name, [adopt(entry, room=name, room_id="") for entry in entries])
-        return data.rooms[target].async_import_entries(entries)
+        room = data.rooms.get(target)
+        return 0 if room is None else room.async_import_entries(entries)
 
 
 __all__ = ["LueftassistentOptionsFlow"]

@@ -49,7 +49,7 @@ def merge_entries(protocol: list[dict[str, Any]], entries: list[dict[str, Any]])
     protocol.extend(added)
     protocol.sort(key=lambda item: start_key(item) or 0)
     del protocol[:-MAX_PROTOCOL_ENTRIES]
-    return added
+    return [entry for entry in added if any(entry is kept for kept in protocol)]
 
 
 type Migration = Callable[[dict[str, Any]], dict[str, Any]]

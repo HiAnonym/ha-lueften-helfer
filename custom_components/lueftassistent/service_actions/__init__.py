@@ -9,6 +9,7 @@ from custom_components.lueftassistent.const import DOMAIN
 from homeassistant.core import ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, service
+from homeassistant.util import dt as dt_util
 
 from .export import FORMATS, async_export
 
@@ -31,6 +32,17 @@ EXPORT_SCHEMA = probatio.Schema(
 )
 
 
+def _aware(value: datetime | None) -> datetime | None:
+    """
+    Read a time without a time zone as local time.
+
+    Returns:
+        The time with a time zone, or None.
+
+    """
+    return None if value is None else dt_util.as_local(value)
+
+
 async def _async_export(call: ServiceCall) -> ServiceResponse:
     """
     Write the protocol to a file.
@@ -40,8 +52,8 @@ async def _async_export(call: ServiceCall) -> ServiceResponse:
 
     """
     hass = call.hass
-    since: datetime | None = call.data.get(ATTR_SINCE)
-    until: datetime | None = call.data.get(ATTR_UNTIL)
+    since: datetime | None = _aware(call.data.get(ATTR_SINCE))
+    until: datetime | None = _aware(call.data.get(ATTR_UNTIL))
     if since is not None and until is not None and since > until:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="export_period")
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
