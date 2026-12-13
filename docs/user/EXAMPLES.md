@@ -152,7 +152,7 @@ automation:
         entity_id: zone.home
         above: 0
       - condition: numeric_state
-        entity_id: sensor.carport_temperature
+        entity_id: sensor.aussentemperatur
         above: -5
     actions:
       - action: notify.notify
@@ -161,7 +161,7 @@ automation:
           message: "Schlafzimmer und Bad durchlüften? Doppeltipp auf das Fenster-Symbol im Dashboard."
 ```
 
-Passe `sensor.carport_temperature` und `notify.notify` an deine Außentemperatur und deinen Benachrichtigungsdienst an.
+Passe `sensor.aussentemperatur` und `notify.notify` an deine Außentemperatur und deinen Benachrichtigungsdienst an.
 
 ### Melden, wenn ein Lüftvorgang die Maximaldauer erreicht hat
 
