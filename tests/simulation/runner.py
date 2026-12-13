@@ -38,10 +38,10 @@ HUMIDITY = "sensor.raum_humidity"
 OUT_TEMPERATURE = "sensor.out_temperature"
 OUT_HUMIDITY = "sensor.out_absolute_humidity"
 CONTACT = "binary_sensor.raum_fenster"
-STATUS = "sensor.raum_status"
-REMAINING = "sensor.raum_remaining_time"
-RECOMMENDED = "sensor.raum_recommended_duration"
-SWITCH = "switch.raum_ventilation"
+STATUS = "sensor.raum_ventilation_status"
+REMAINING = "sensor.raum_ventilation_remaining_time"
+RECOMMENDED = "sensor.raum_ventilation_recommended_duration"
+SWITCH = "switch.raum_ventilation_airing"
 
 STEP_SECONDS = 30
 ROOM_ID = "room_1"
@@ -72,7 +72,7 @@ def _phone(hass: HomeAssistant) -> str:
 def _entry(scenario: Scenario, phone: str) -> MockConfigEntry:
     room: dict[str, Any] = {
         CONF_ROOM_NAME: "Raum",
-        CONF_AREA: "room",
+        CONF_AREA: "raum",
         CONF_ROOM_TYPE: scenario.room_type,
         CONF_TEMPERATURE: TEMPERATURE,
         CONF_HUMIDITY: HUMIDITY,

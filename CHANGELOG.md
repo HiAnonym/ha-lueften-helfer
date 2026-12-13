@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.2.0-beta.1...v0.2.1-beta.1) (2026-12-13)
+
+
+### 🎉 What's new
+
+* **coordinator:** publish the protocol, add heat-loss sensors, calendar and diagnostics ([#20](https://github.com/HiAnonym/ha-lueften-helfer/issues/20)) ([9c6c82f](https://github.com/HiAnonym/ha-lueften-helfer/commit/9c6c82f3c96e4559906ea87f975cc6839c98edbc))
+
+
+### 🐛 Fixed
+
+* **config-flow:** reject duplicate room names and tag notifications by room ID ([#19](https://github.com/HiAnonym/ha-lueften-helfer/issues/19)) ([3c4c9c3](https://github.com/HiAnonym/ha-lueften-helfer/commit/3c4c9c3afb6158380d460a960001d4f5cda2160f))
+* **coordinator:** keep the window guard state while a contact is unknown ([#16](https://github.com/HiAnonym/ha-lueften-helfer/issues/16)) ([1911c5e](https://github.com/HiAnonym/ha-lueften-helfer/commit/1911c5e5f2dce1cde1970470e40f8663ff24a2a2))
+* **manifest:** show integration under Integrationen instead of Helfer ([#14](https://github.com/HiAnonym/ha-lueften-helfer/issues/14)) ([8c3ef8d](https://github.com/HiAnonym/ha-lueften-helfer/commit/8c3ef8de18e6974e7c67c31edfce1a9a8fe3fe2a))
+* **notifier:** log undeliverable notifications and send to each phone on its own ([#18](https://github.com/HiAnonym/ha-lueften-helfer/issues/18)) ([211b8a5](https://github.com/HiAnonym/ha-lueften-helfer/commit/211b8a5de3226bb09292a7befe3d9e403fc769f8))
+* **translations:** use singular and plural for minutes in notifications ([#21](https://github.com/HiAnonym/ha-lueften-helfer/issues/21)) ([5f0e12a](https://github.com/HiAnonym/ha-lueften-helfer/commit/5f0e12af1cecef96c82542634d7790db2fb0ddf4))
+
 ## [0.2.0-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.1.0...v0.2.0-beta.1) (2026-12-13)
 
 

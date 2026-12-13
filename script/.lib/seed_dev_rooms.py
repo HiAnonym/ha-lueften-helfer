@@ -20,7 +20,6 @@ HOUSE = {
 ROOMS: tuple[dict[str, Any], ...] = (
     {
         "name": "Sim Bad",
-        "area": None,
         "room_type": "bathroom",
         "window_contacts": ["binary_sensor.simulation_bad_fenster"],
         "temperature": "sensor.simulation_bad_temperatur",
@@ -29,7 +28,6 @@ ROOMS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "Sim Büro",
-        "area": None,
         "room_type": "office",
         "temperature": "sensor.simulation_buro_temperatur",
         "humidity": "sensor.simulation_buro_feuchte",
@@ -78,17 +76,34 @@ async def _house(client: HaClient, phone: str) -> dict[str, Any]:
     return entries[0]
 
 
-async def _room(client: HaClient, entry_id: str, room: dict[str, Any], area: str) -> None:
+async def _area(client: HaClient, name: str) -> str:
+    """Return the id of the area with this name, creating it when it does not exist yet."""
+    for area in await client.ws("config/area_registry/list"):
+        if area["name"] == name:
+            return area["area_id"]
+    return (await client.ws("config/area_registry/create", name=name))["area_id"]
+
+
+async def _step(client: HaClient, flow_id: str, step_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Submit one form of a room flow and return the next one."""
+    result = await client.rest("POST", f"{SUBENTRY_FLOW}/{flow_id}", payload=payload)
+    if result.get("type") == "form" and result.get("errors"):
+        raise HaError(f"the {step_id} form was not accepted: {result['errors']}")
+    return result
+
+
+async def _room(client: HaClient, entry_id: str, room: dict[str, Any]) -> None:
+    """Create a room made of an area named like the room; the room takes the area's name."""
     flow = await client.rest("POST", SUBENTRY_FLOW, payload={"handler": [entry_id, "room"]})
-    first = {key: value for key, value in room.items() if value is not None} | {"area": area}
-    step = await client.rest("POST", f"{SUBENTRY_FLOW}/{flow['flow_id']}", payload=first)
+    flow_id = flow["flow_id"]
+    area = await _area(client, room["name"])
+    await _step(client, flow_id, "area", {"area": area})
+    sensors = {key: value for key, value in room.items() if key not in {"name", "room_type"}}
+    await _step(client, flow_id, "type", {"room_type": room["room_type"]})
+    step = await _step(client, flow_id, "sensors", sensors)
     if step.get("step_id") != "targets":
-        raise HaError(f"the room form was not accepted: {step.get('errors') or step}")
-    result = await client.rest(
-        "POST",
-        f"{SUBENTRY_FLOW}/{flow['flow_id']}",
-        payload=step_defaults(step.get("data_schema")),
-    )
+        raise HaError(f"the room form was not accepted: {step}")
+    result = await _step(client, flow_id, "targets", step_defaults(step.get("data_schema")))
     if result.get("type") != "create_entry":
         raise HaError(f"the target form was not accepted: {result.get('errors') or result}")
 
@@ -102,14 +117,10 @@ async def _main() -> int:
             subentry["title"]
             for subentry in await client.ws("config_entries/subentries/list", entry_id=entry["entry_id"])
         }
-        areas = await client.ws("config/area_registry/list")
-        area = areas[0]["area_id"] if areas else None
-        if area is None:
-            area = (await client.ws("config/area_registry/create", name="Simulation"))["area_id"]
         created = [room["name"] for room in ROOMS if room["name"] not in existing]
         for room in ROOMS:
             if room["name"] not in existing:
-                await _room(client, entry["entry_id"], room, area)
+                await _room(client, entry["entry_id"], room)
     print(f"Simulated rooms ready. Created: {', '.join(created) or 'nothing, they already exist'}.")
     return 0
 
