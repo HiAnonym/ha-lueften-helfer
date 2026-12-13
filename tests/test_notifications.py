@@ -1,9 +1,12 @@
 """Notifications, window guard and the repair issue for a window contact (T3, T8, T10, T11, specification 7 and 8)."""
 
+import asyncio
 from datetime import timedelta
+import time
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
+import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.lueftassistent.const import (
@@ -488,6 +491,46 @@ async def test_changing_the_contacts_of_a_room_reloads_the_watch(
     await hass.async_block_till_done()
     await _wait(hass, freezer, 61 * 60)
     assert ir.async_get(hass).async_get_issue(DOMAIN, "contact_unavailable_binary_sensor.neu") is not None
+
+
+async def test_a_hanging_phone_does_not_hold_back_the_others(hass: HomeAssistant) -> None:
+    """A notify service that never answers does not hold back the other phones."""
+    stuck, stuck_calls = _phone(hass, "Stuck Phone")
+    fine, fine_calls = _phone(hass, "Fine Phone")
+    release = asyncio.Event()
+
+    async def _hang(call: ServiceCall) -> None:
+        stuck_calls.append(call)
+        await release.wait()
+
+    hass.services.async_register("notify", "mobile_app_stuck_phone", _hang)
+    _outside(hass, 5)
+    _air(hass, 21, 80)
+    await _setup(hass, _entry([stuck, fine], extra={CONF_HUMIDITY_MAX: 60}))
+
+    await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: SWITCH}, blocking=True)
+    for _ in range(200):
+        if fine_calls:
+            break
+        await hass.async_add_executor_job(time.sleep, 0.01)
+    assert [call.data["title"] for call in fine_calls] == ["🪟 Raum: Ventilating"]
+    assert len(stuck_calls) == 1
+
+    release.set()
+    await hass.async_block_till_done()
+
+
+async def test_no_phone_to_notify_is_logged(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A notification that reaches no phone leaves a warning in the log."""
+    _outside(hass)
+    _air(hass, 21, 80)
+    await _setup(hass, _entry(["unknown_device"]))
+
+    await _turn_on(hass)
+
+    assert "No phone to notify for" in caplog.text
 
 
 async def test_guard_state_survives_a_contact_that_drops_out(
