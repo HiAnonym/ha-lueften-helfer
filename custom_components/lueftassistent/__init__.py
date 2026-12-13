@@ -17,6 +17,7 @@ from .const import CONF_WINDOW_CONTACTS, DOMAIN, SUBENTRY_TYPE_ROOM
 from .coordinator import RoomCoordinator, StateStore
 from .coordinator.contacts import ContactWatch
 from .coordinator.messages import ACTION_PREFIX
+from .coordinator.missing import MissingWatch
 from .data import LueftassistentData, house_device_info, house_settings
 from .service_actions import async_setup_services
 from .service_actions.download import ExportDownloadView
@@ -77,6 +78,7 @@ async def async_setup_entry(
     for coordinator in rooms.values():
         entry.async_on_unload(coordinator.async_start())
     entry.async_on_unload(ContactWatch(hass, entry, state).async_start())
+    entry.async_on_unload(MissingWatch(hass, entry, state).async_start())
     entry.async_on_unload(hass.bus.async_listen(MOBILE_APP_ACTION_EVENT, _action_handler(hass, entry, rooms)))
     entry.async_on_unload(entry.add_update_listener(_async_apply_changes))
 
