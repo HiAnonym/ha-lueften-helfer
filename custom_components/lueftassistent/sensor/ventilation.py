@@ -2,7 +2,8 @@
 
 from custom_components.lueftassistent.const import Status
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.const import UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTime
+from homeassistant.util import dt as dt_util
 
 from .entity import LueftassistentSensorEntityDescription
 
@@ -43,5 +44,35 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda data: data.recommended_minutes,
+    ),
+    LueftassistentSensorEntityDescription(
+        key="heat_loss_last",
+        translation_key="heat_loss_last",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda data: data.heat_last_kwh,
+    ),
+    LueftassistentSensorEntityDescription(
+        key="heat_loss_total",
+        translation_key="heat_loss_total",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+        value_fn=lambda data: data.heat_total_kwh,
+    ),
+    LueftassistentSensorEntityDescription(
+        key="run_count",
+        translation_key="run_count",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.run_count,
+    ),
+    LueftassistentSensorEntityDescription(
+        key="last_run",
+        translation_key="last_run",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda data: None if data.last_run is None else dt_util.parse_datetime(data.last_run["ended"]),
+        attributes_fn=lambda data: data.last_run or {},
     ),
 )

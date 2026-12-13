@@ -18,11 +18,28 @@
           "waiting_for_close": "mdi:timer-sand",
           "observing": "mdi:eye-outline"
         }
+      },
+      "heat_loss_last": {
+        "default": "mdi:fire-alert"
+      },
+      "heat_loss_total": {
+        "default": "mdi:fire-alert"
+      },
+      "run_count": {
+        "default": "mdi:counter"
+      },
+      "last_run": {
+        "default": "mdi:history"
       }
     },
     "button": {
       "window_closed": {
         "default": "mdi:window-closed"
+      }
+    },
+    "calendar": {
+      "ventilation_calendar": {
+        "default": "mdi:calendar-clock"
       }
     }
   }
