@@ -1,4 +1,4 @@
-"""Schemas of the two room forms: devices first, target values second."""
+"""Schemas of the room forms: area, type, sensors and target values."""
 
 import probatio
 
@@ -51,18 +51,27 @@ def _number(
     return selector.NumberSelector(config)
 
 
-def get_room_devices_schema() -> probatio.Schema:
+def get_room_area_schema() -> probatio.Schema:
     """
-    Build the schema of the first room form: name, area, type and the entities to watch.
+    Build the schema of the first room form: the area the room is made of.
 
     Returns:
-        The probatio schema; suggested values are applied by the flow.
+        The probatio schema.
+
+    """
+    return probatio.Schema({probatio.Required(CONF_AREA): selector.AreaSelector()})
+
+
+def get_room_type_schema() -> probatio.Schema:
+    """
+    Build the schema of the second room form: room type and an optional name.
+
+    Returns:
+        The probatio schema; the suggested type is applied by the flow.
 
     """
     return probatio.Schema(
         {
-            probatio.Required(CONF_ROOM_NAME): selector.TextSelector(),
-            probatio.Required(CONF_AREA): selector.AreaSelector(),
             probatio.Required(CONF_ROOM_TYPE, default=DEFAULT_ROOM_TYPE): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=list(ROOM_TYPES),
@@ -70,6 +79,21 @@ def get_room_devices_schema() -> probatio.Schema:
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 ),
             ),
+            probatio.Optional(CONF_ROOM_NAME): selector.TextSelector(),
+        },
+    )
+
+
+def get_room_sensors_schema() -> probatio.Schema:
+    """
+    Build the schema of the third room form: the entities to watch.
+
+    Returns:
+        The probatio schema; suggested values are applied by the flow.
+
+    """
+    return probatio.Schema(
+        {
             probatio.Optional(CONF_WINDOW_CONTACTS): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="binary_sensor", multiple=True),
             ),
@@ -113,4 +137,4 @@ def get_room_targets_schema() -> probatio.Schema:
     )
 
 
-__all__ = ["get_room_devices_schema", "get_room_targets_schema"]
+__all__ = ["get_room_area_schema", "get_room_sensors_schema", "get_room_targets_schema", "get_room_type_schema"]

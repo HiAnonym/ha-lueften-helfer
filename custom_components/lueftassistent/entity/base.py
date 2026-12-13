@@ -23,7 +23,7 @@ class LueftassistentEntity(CoordinatorEntity[RoomCoordinator]):
         area = ar.async_get(coordinator.hass).async_get_area(subentry.data.get(CONF_AREA, ""))
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, subentry.subentry_id)},
-            name=subentry.title,
+            translation_key="ventilation",
             manufacturer="Lüftassistent",
             model="Room",
             suggested_area=area.name if area else None,

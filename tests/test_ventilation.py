@@ -38,8 +38,8 @@ VOC = "sensor.raum_voc"
 OUT_TEMPERATURE = "sensor.out_temperature"
 OUT_HUMIDITY = "sensor.out_absolute_humidity"
 CONTACT = "binary_sensor.raum_fenster"
-STATUS = "sensor.raum_status"
-SWITCH = "switch.raum_ventilation"
+STATUS = "sensor.raum_ventilation_status"
+SWITCH = "switch.raum_ventilation_airing"
 
 
 def _entry(
@@ -50,7 +50,7 @@ def _entry(
 ) -> MockConfigEntry:
     room: dict[str, Any] = {
         CONF_ROOM_NAME: "Raum",
-        CONF_AREA: "room",
+        CONF_AREA: "raum",
         CONF_ROOM_TYPE: room_type,
         CONF_TEMPERATURE: TEMPERATURE,
         CONF_HUMIDITY: HUMIDITY,
@@ -133,7 +133,7 @@ async def test_t1_winter_with_high_humidity_without_contact(
 
     await _turn(hass, "turn_on")
     assert _status(hass) == "airing"
-    assert hass.states.get("sensor.raum_recommended_duration").state == "7"
+    assert hass.states.get("sensor.raum_ventilation_recommended_duration").state == "7"
 
     await _wait(hass, freezer, 7 * 60)
     assert _status(hass) == "airing"
@@ -235,7 +235,7 @@ async def test_t5_without_outdoor_sensors(hass: HomeAssistant, freezer: FrozenDa
     _outdoor(hass, "unavailable", "unavailable")
     _set(hass, 21, 50)
     entry = await _setup(hass, _entry())
-    assert hass.states.get("sensor.raum_recommended_duration").state == "30"
+    assert hass.states.get("sensor.raum_ventilation_recommended_duration").state == "30"
 
     await _turn(hass, "turn_on")
     await _wait(hass, freezer, 30 * 60)
@@ -274,12 +274,12 @@ async def test_t7_timeout_with_unknown_remaining_time(hass: HomeAssistant, freez
 
     await _turn(hass, "turn_on")
     await _wait(hass, freezer, 3 * 60)
-    assert float(hass.states.get("sensor.raum_remaining_time").state) == pytest.approx(4, abs=0.1)
+    assert float(hass.states.get("sensor.raum_ventilation_remaining_time").state) == pytest.approx(4, abs=0.1)
 
     await _wait(hass, freezer, 5 * 60)
     assert _status(hass) == "airing"
-    assert hass.states.get("sensor.raum_remaining_time").state == "unknown"
-    assert hass.states.get("sensor.raum_done_at").state == "unknown"
+    assert hass.states.get("sensor.raum_ventilation_remaining_time").state == "unknown"
+    assert hass.states.get("sensor.raum_ventilation_done_at").state == "unknown"
 
     await _wait(hass, freezer, 22 * 60)
     assert _status(hass) == "waiting_for_close"
@@ -448,7 +448,7 @@ async def test_changing_a_room_keeps_its_run(hass: HomeAssistant, freezer: Froze
     await hass.async_block_till_done()
 
     assert _status(hass) == "airing"
-    assert hass.states.get("sensor.raum_recommended_duration").state == "7"
+    assert hass.states.get("sensor.raum_ventilation_recommended_duration").state == "7"
     assert hass.states.get(SWITCH).state == STATE_ON
 
 
@@ -543,7 +543,7 @@ async def test_waiting_for_close_without_contact_ends_after_six_hours_and_keeps_
     await _wait(hass, freezer, 6 * 3600)
     assert _status(hass) == "idle"
     assert hass.states.get(SWITCH).state == STATE_ON
-    assert hass.states.get("binary_sensor.raum_window_open").state == STATE_ON
+    assert hass.states.get("binary_sensor.raum_ventilation_window_open").state == STATE_ON
     assert _protocol(entry) == []
 
     await _turn(hass, "turn_off")

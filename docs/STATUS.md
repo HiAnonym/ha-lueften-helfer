@@ -41,6 +41,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Texte mit „1 Minute“ im Singular.
   - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
 
+- **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).

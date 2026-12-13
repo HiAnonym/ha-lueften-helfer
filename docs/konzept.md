@@ -41,20 +41,28 @@ Architektur: bevorzugt ein Haupteintrag (Haus) mit einem Unter-Eintrag je Raum (
 
 ### 3.2 Raum
 
-| Feld                                        | Pflicht | Bemerkung                                                                               |
-| ------------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| Name, Bereich (Area)                        | ja      | Bereich für die Etagen-Zuordnung                                                        |
-| Raumtyp                                     | ja      | belegt die Zielwerte vor (3.3)                                                          |
-| Fensterkontakte                             | nein    | 0 … n `binary_sensor`; „offen“ = mindestens einer offen. 0 = Betrieb ohne Kontakt (5.4) |
-| Temperatur, Feuchte                         | ja      |                                                                                         |
-| VOC, PM2.5, PM10, CO₂                       | nein    |                                                                                         |
-| Thermostat (`climate`)                      | nein    | nur Protokoll; Heizungspause siehe Merkliste                                            |
-| Raumvolumen m³                              | nein    | 0 = keine Wärmeverlust-Berechnung                                                       |
-| Zielwerte                                   | ja      | aus Vorlage, änderbar                                                                   |
-| Maximaldauer                                | ja      | aus Vorlage                                                                             |
-| Max. Öffnungsdauer, Alarm-Mindesttemperatur | ja      | aus Vorlage                                                                             |
-| Nachbeobachtung                             | ja      | 30 min                                                                                  |
-| Countdown-Benachrichtigung                  | ja      | an                                                                                      |
+| Feld                                        | Pflicht | Bemerkung                                                                                                                              |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Bereich (Area)                              | ja      | Ein Raum besteht aus genau einem Bereich; jeder Bereich kann nur einmal Raum sein. Er ordnet den Raum der Etage zu                     |
+| Raumtyp                                     | ja      | wird aus dem Bereichsnamen vorgeschlagen („Bad“ → Bad, „Küche“ → Küche, sonst Sonstiges), belegt die Zielwerte vor (3.3)               |
+| Name                                        | nein    | Standard: Name des Bereichs. Kann abweichen, muss unter den Räumen eindeutig sein. Gilt in Meldungen, Protokoll und Reparaturhinweisen |
+| Fensterkontakte                             | nein    | 0 … n `binary_sensor`; „offen“ = mindestens einer offen. 0 = Betrieb ohne Kontakt (5.4)                                                |
+| Temperatur, Feuchte                         | ja      |                                                                                                                                        |
+| VOC, PM2.5, PM10, CO₂                       | nein    |                                                                                                                                        |
+| Thermostat (`climate`)                      | nein    | nur Protokoll; Heizungspause siehe Merkliste                                                                                           |
+| Raumvolumen m³                              | nein    | 0 = keine Wärmeverlust-Berechnung                                                                                                      |
+| Zielwerte                                   | ja      | aus Vorlage, änderbar                                                                                                                  |
+| Maximaldauer                                | ja      | aus Vorlage                                                                                                                            |
+| Max. Öffnungsdauer, Alarm-Mindesttemperatur | ja      | aus Vorlage                                                                                                                            |
+| Nachbeobachtung                             | ja      | 30 min                                                                                                                                 |
+| Countdown-Benachrichtigung                  | ja      | an                                                                                                                                     |
+
+**Ablauf der Einrichtung** (Unter-Eintrag, vier Seiten):
+
+1. Bereich wählen.
+2. Raumtyp (vorgeschlagen aus dem Bereichsnamen) und optional ein abweichender Name.
+3. Sensoren, vorausgefüllt aus dem Bereich: ein Sensor gehört dazu, wenn er selbst oder sein Gerät dem Bereich zugeordnet ist. Eigene Entitäten der Integration, deaktivierte und versteckte Entitäten zählen nicht. Temperatur und Feuchte kommen bevorzugt von einem Gerät, das beides misst, sonst je der erste passende Sensor. Fensterkontakte sind alle `binary_sensor` mit der Geräteklasse `window`, `door` oder `opening`. VOC, PM2.5, PM10, CO₂ und Thermostat (`climate`) werden übernommen, falls vorhanden. Alles bleibt änderbar. Beim Bearbeiten eines Raums gelten die gespeicherten Werte.
+4. Zielwerte (aus dem Raumtyp, änderbar) und Verhalten.
 
 Eine Mindestdauer und einen Schalter „Lüftdauer an Außentemperatur anpassen“ gibt es nicht. Die Dauer ergibt sich aus Faustregel bzw. Gelerntem (5.7, 10). Bereits gespeicherte Werte dieser beiden Felder werden ignoriert, keine Migration.
 
@@ -75,6 +83,8 @@ Für alle: VOC max 150 (Sensirion-Index; Einheit wie der Sensor), PM2.5 max 15 �
 Der Rückfeuchte-Startwert ist keine Einstellung, sondern der Ausgangspunkt fürs Lernen (10.2): der Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt (Bad: nasse Fliesen und Handtücher).
 
 ## 4. Entitäten je Raum (ein Gerät je Raum)
+
+Das Gerät eines Raums heißt neutral „Lüftung“ (en: „Ventilation“), nicht wie der Raum. Home Assistant setzt seit 2026.6 den Bereich vor neue Entitäts-IDs; mit dem Raumnamen als Gerätenamen entstünde `sensor.badezimmer_badezimmer_status`, so entsteht `sensor.badezimmer_lueftung_status`. Im Englischen heißt der Schalter „Airing“, damit die ID nicht doppelt klingt.
 
 | Entität                      | Plattform                          | Bedeutung                                                                                                                                   |
 | ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

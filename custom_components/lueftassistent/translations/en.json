@@ -71,43 +71,40 @@
       "step": {
         "user": {
           "title": "Add room",
-          "description": "Name, type and the sensors of the room. Only temperature and humidity are required.",
+          "description": "Pick the area this room is made of. The room gets the name of the area, and every area can be a room only once.",
           "data": {
-            "name": "Name",
-            "area": "Area",
-            "room_type": "Room type",
-            "window_contacts": "Window contacts",
-            "temperature": "Temperature",
-            "humidity": "Humidity",
-            "voc": "VOC",
-            "pm25": "PM2.5",
-            "pm10": "PM10",
-            "co2": "CO₂",
-            "thermostat": "Thermostat",
-            "volume": "Room volume (m³)"
+            "area": "Area"
           },
           "data_description": {
-            "name": "The name of the room.",
-            "area": "Assigns the room to a floor.",
-            "room_type": "Pre-fills the target values on the next page.",
-            "window_contacts": "Without any contact, the ventilation switch also acts as the window state.",
-            "temperature": "Room temperature sensor.",
-            "humidity": "Room humidity sensor.",
-            "voc": "Optional air quality sensor.",
-            "pm25": "Optional particulate sensor.",
-            "pm10": "Optional particulate sensor.",
-            "co2": "Optional carbon dioxide sensor.",
-            "thermostat": "Optional climate entity of the room.",
-            "volume": "0 or empty disables the heat loss calculation."
+            "area": "Rooms are named after their area."
           }
         },
         "reconfigure": {
           "title": "Edit room",
-          "description": "Name, type and the sensors of the room. Only temperature and humidity are required.",
+          "description": "Pick the area this room is made of. The room gets the name of the area, and every area can be a room only once.",
           "data": {
-            "name": "Name",
-            "area": "Area",
+            "area": "Area"
+          },
+          "data_description": {
+            "area": "Rooms are named after their area."
+          }
+        },
+        "type": {
+          "title": "Room type",
+          "description": "Room type and name for the area {area}. The type is suggested from the area name and pre-fills the target values.",
+          "data": {
             "room_type": "Room type",
+            "name": "Name"
+          },
+          "data_description": {
+            "room_type": "Pre-fills the target values on the next page.",
+            "name": "Leave empty to use the name of the area. Used in notifications and the log."
+          }
+        },
+        "sensors": {
+          "title": "Sensors",
+          "description": "Suggested from the devices in the area {area}. Only temperature and humidity are required.",
+          "data": {
             "window_contacts": "Window contacts",
             "temperature": "Temperature",
             "humidity": "Humidity",
@@ -119,9 +116,6 @@
             "volume": "Room volume (m³)"
           },
           "data_description": {
-            "name": "The name of the room.",
-            "area": "Assigns the room to a floor.",
-            "room_type": "Pre-fills the target values on the next page.",
             "window_contacts": "Without any contact, the ventilation switch also acts as the window state.",
             "temperature": "Room temperature sensor.",
             "humidity": "Room humidity sensor.",
@@ -168,7 +162,8 @@
       },
       "error": {
         "name_exists": "A room with this name already exists.",
-        "temperature_range": "The lower limit must be below the upper limit."
+        "temperature_range": "The lower limit must be below the upper limit.",
+        "area_exists": "This area is already a room."
       },
       "abort": {
         "reconfigure_successful": "The room was updated."
@@ -188,10 +183,15 @@
       }
     }
   },
+  "device": {
+    "ventilation": {
+      "name": "Ventilation"
+    }
+  },
   "entity": {
     "switch": {
       "ventilation": {
-        "name": "Ventilation"
+        "name": "Airing"
       }
     },
     "binary_sensor": {
