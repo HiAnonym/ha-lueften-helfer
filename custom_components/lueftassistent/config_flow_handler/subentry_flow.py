@@ -77,13 +77,33 @@ class RoomSubentryFlowHandler(ConfigSubentryFlow):
         user_input: dict[str, Any] | None,
         current: Any,
     ) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._devices = user_input
-            return await self.async_step_targets()
+            if self._name_taken(user_input[CONF_ROOM_NAME]):
+                errors[CONF_ROOM_NAME] = "name_exists"
+            else:
+                self._devices = user_input
+                return await self.async_step_targets()
 
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(get_room_devices_schema(), current),
+            data_schema=self.add_suggested_values_to_schema(get_room_devices_schema(), user_input or current),
+            errors=errors,
+        )
+
+    def _name_taken(self, name: str) -> bool:
+        """
+        Tell whether another room of the house already has this name, ignoring case and surrounding spaces.
+
+        Returns:
+            True when the name is used by a room other than the one being changed.
+
+        """
+        own = self._get_reconfigure_subentry().subentry_id if self.source == "reconfigure" else None
+        wanted = name.strip().casefold()
+        return any(
+            subentry.subentry_id != own and subentry.title.strip().casefold() == wanted
+            for subentry in self._get_entry().subentries.values()
         )
 
     def _target_defaults(self) -> dict[str, Any]:

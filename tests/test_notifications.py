@@ -179,7 +179,7 @@ async def test_countdown_end_message_and_action_without_contact(
     hass.config.language = "de"
 
     await _turn_on(hass)
-    (live,) = _by_tag(calls, "lueftassistent_raum_live")
+    (live,) = _by_tag(calls, "lueftassistent_room_1_live")
     assert live["title"] == "🪟 Raum: Lüften läuft"
     assert live["message"] == "Etwa 7 Minuten. Ich melde mich, sobald die Raumluft passt."  # codespell:ignore passt
     assert live["data"]["chronometer"] is True
@@ -188,7 +188,7 @@ async def test_countdown_end_message_and_action_without_contact(
 
     _air(hass, 21.5, 64)
     await _wait(hass, freezer, 7 * 60)
-    (end,) = _by_tag(calls, "lueftassistent_raum")
+    (end,) = _by_tag(calls, "lueftassistent_room_1")
     assert end["title"] == "✅ Raum: Lüften fertig"
     assert end["message"].startswith("Die Werte sind wieder im grünen Bereich – das Fenster kann zu. Danach bitte")
     assert "Temperatur 21,5 °C · Luftfeuchte 64 % · außen 2 °C" in end["message"]  # codespell:ignore temperatur
@@ -198,7 +198,7 @@ async def test_countdown_end_message_and_action_without_contact(
         {"action": action_id("room_1"), "title": "Fenster ist zu"}  # codespell:ignore ist
     ]  # codespell:ignore ist
     assert calls[-1].data["message"] == "clear_notification"
-    assert calls[-1].data["data"] == {"tag": "lueftassistent_raum_live"}
+    assert calls[-1].data["data"] == {"tag": "lueftassistent_room_1_live"}
 
     hass.bus.async_fire("mobile_app_notification_action", {"action": action_id("room_1")})
     await hass.async_block_till_done()
@@ -219,7 +219,7 @@ async def test_countdown_update_names_the_open_values_and_drops_the_time_when_th
     await _turn_on(hass)
 
     await _wait(hass, freezer, 8 * 60)
-    live = _by_tag(calls, "lueftassistent_raum_live")
+    live = _by_tag(calls, "lueftassistent_room_1_live")
     assert live[-1]["message"] == "Wartet noch auf: Luftfeuchte, VOC."
     assert live[-1]["data"]["chronometer"] is False
     assert "when" not in live[-1]["data"]
@@ -236,7 +236,7 @@ async def test_unreadable_value_gets_its_own_message(hass: HomeAssistant, freeze
 
     hass.states.async_set(HUMIDITY, STATE_UNAVAILABLE)
     await _wait(hass, freezer, 7 * 60 + 30)
-    (end,) = _by_tag(calls, "lueftassistent_raum")
+    (end,) = _by_tag(calls, "lueftassistent_room_1")
     assert "grünen Bereich" not in end["message"]
     assert end["message"].startswith(
         "Ein Messwert war nicht lesbar. Nach 7 Minuten ist das Lüften beendet"  # codespell:ignore ist
@@ -256,7 +256,7 @@ async def test_t3_summer_message_says_ventilating_achieves_nothing(
     await _turn_on(hass)
 
     await _wait(hass, freezer, 2 * 60)
-    (end,) = _by_tag(calls, "lueftassistent_raum")
+    (end,) = _by_tag(calls, "lueftassistent_room_1")
     assert end["message"].startswith("Weiteres Lüften bringt gerade nichts – das Fenster kann zu.")
 
 
@@ -271,7 +271,7 @@ async def test_cold_and_timeout_messages(hass: HomeAssistant, freezer: FrozenDat
 
     _air(hass, 18.5, 85, voc=210)
     await _wait(hass, freezer, 90)
-    (end,) = _by_tag(calls, "lueftassistent_raum")
+    (end,) = _by_tag(calls, "lueftassistent_room_1")
     assert end["title"] == "🥶 Raum: Fenster schließen"
     assert end[
         "message"
@@ -291,7 +291,7 @@ async def test_t8_no_window_opened_with_contact(hass: HomeAssistant, freezer: Fr
     await _turn_on(hass)
 
     await _wait(hass, freezer, 2 * 60)
-    (message,) = _by_tag(calls, "lueftassistent_raum")
+    (message,) = _by_tag(calls, "lueftassistent_room_1")
     assert message["title"] == "Raum: Lüften abgebrochen"
     assert message["message"] == "Innerhalb von 2 Minuten wurde kein Fenster geöffnet."
     assert "actions" not in message["data"]
@@ -312,7 +312,7 @@ async def test_window_open_too_long_alarms_everyone_once(hass: HomeAssistant, fr
     assert calls == []
 
     await _wait(hass, freezer, 2 * 60)
-    (alarm,) = _by_tag(calls, "lueftassistent_raum_alarm")
+    (alarm,) = _by_tag(calls, "lueftassistent_room_1_alarm")
     assert alarm["title"] == "🪟 Raum: Fenster noch offen"  # codespell:ignore offen
     assert alarm["message"] == "Seit über 15 Minuten offen: Fenster Raum."  # codespell:ignore offen
     assert alarm["data"]["channel"] == "Fensteralarm"
@@ -348,7 +348,7 @@ async def test_cooling_alarm_comes_again_only_after_the_room_was_warm_again(
 
     _air(hass, 15.5, 50)
     await _wait(hass, freezer, 60)
-    (alarm,) = _by_tag(calls, "lueftassistent_raum_alarm")
+    (alarm,) = _by_tag(calls, "lueftassistent_room_1_alarm")
     assert alarm["title"] == "🥶 Raum kühlt aus"
     assert alarm["message"] == "Nur noch 15,5 °C (Grenze 16 °C) – noch offen: Fenster Raum."  # codespell:ignore offen
 
@@ -362,7 +362,7 @@ async def test_cooling_alarm_comes_again_only_after_the_room_was_warm_again(
     await _wait(hass, freezer, 60)
     _air(hass, 15.2, 50)
     await _wait(hass, freezer, 60)
-    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 2
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 2
 
 
 async def test_t10_everyone_leaves_with_a_window_open(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -384,7 +384,7 @@ async def test_t10_everyone_leaves_with_a_window_open(hass: HomeAssistant, freez
     await hass.async_block_till_done()
 
     for calls in (anna_calls, ben_calls):
-        (alarm,) = _by_tag(calls, "lueftassistent_raum_alarm")
+        (alarm,) = _by_tag(calls, "lueftassistent_room_1_alarm")
         assert alarm["title"] == "🏠 Fenster offen – niemand zu Hause"  # codespell:ignore offen
         assert (
             alarm["message"]
@@ -407,9 +407,9 @@ async def test_reminder_to_confirm_the_closed_window_without_contact(
     await _turn_on(hass)
 
     await _wait(hass, freezer, 24 * 60)
-    assert _by_tag(calls, "lueftassistent_raum_alarm") == []
+    assert _by_tag(calls, "lueftassistent_room_1_alarm") == []
     await _wait(hass, freezer, 2 * 60)
-    (reminder,) = _by_tag(calls, "lueftassistent_raum_alarm")
+    (reminder,) = _by_tag(calls, "lueftassistent_room_1_alarm")
     assert reminder["title"] == "🪟 Raum: Fenster noch offen?"  # codespell:ignore offen
     assert reminder["data"]["actions"][0]["title"] == "Fenster ist zu"  # codespell:ignore ist
 
@@ -466,8 +466,8 @@ async def test_cold_end_does_not_also_send_the_cooling_alarm(
 
     _air(hass, 15.5, 85, voc=210)
     await _wait(hass, freezer, 2 * 60)
-    assert _by_tag(calls, "lueftassistent_raum_alarm") == []
-    assert len(_by_tag(calls, "lueftassistent_raum")) == 1
+    assert _by_tag(calls, "lueftassistent_room_1_alarm") == []
+    assert len(_by_tag(calls, "lueftassistent_room_1")) == 1
 
 
 async def test_changing_the_contacts_of_a_room_reloads_the_watch(
