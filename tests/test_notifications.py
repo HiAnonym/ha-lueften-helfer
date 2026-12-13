@@ -28,6 +28,7 @@ from custom_components.lueftassistent.const import (
     SUBENTRY_TYPE_ROOM,
 )
 from custom_components.lueftassistent.coordinator.messages import action_id
+from custom_components.lueftassistent.coordinator.notifier import Texts
 from custom_components.lueftassistent.utils.room_types import template_values
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
@@ -491,6 +492,19 @@ async def test_changing_the_contacts_of_a_room_reloads_the_watch(
     await hass.async_block_till_done()
     await _wait(hass, freezer, 61 * 60)
     assert ir.async_get(hass).async_get_issue(DOMAIN, "contact_unavailable_binary_sensor.neu") is not None
+
+
+def test_durations_use_singular_and_plural() -> None:
+    """One minute is "1 Minute", every other count is in the plural."""
+    texts = Texts(
+        "de",
+        {
+            f"component.{DOMAIN}.exceptions.minutes_one.message": "{count} Minute",
+            f"component.{DOMAIN}.exceptions.minutes_other.message": "{count} Minuten",
+        },
+    )
+
+    assert [texts.minutes(value) for value in (1, 0.6, 5, 0)] == ["1 Minute", "1 Minute", "5 Minuten", "0 Minuten"]
 
 
 async def test_a_hanging_phone_does_not_hold_back_the_others(hass: HomeAssistant) -> None:

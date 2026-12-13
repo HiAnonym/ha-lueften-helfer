@@ -38,6 +38,17 @@ class Texts:
         template = self._strings.get(f"component.{DOMAIN}.exceptions.{key}.message", key)
         return template.format(**placeholders)
 
+    def minutes(self, value: float) -> str:
+        """
+        Format a duration in whole minutes with the singular or plural word.
+
+        Returns:
+            For example "1 minute" or "5 minutes".
+
+        """
+        count = round(value)
+        return self.get("minutes_one" if count == 1 else "minutes_other", count=str(count))
+
     def number(self, value: float, digits: int = 1) -> str:
         """
         Format a number; a German text takes a decimal comma.
