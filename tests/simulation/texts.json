@@ -1,0 +1,98 @@
+{
+  "status": {
+    "idle": "Ruhe",
+    "waiting_for_open": "wartet aufs Öffnen",
+    "airing": "Lüften",
+    "waiting_for_close": "wartet aufs Schließen",
+    "observing": "Nachbeobachtung"
+  },
+  "reason": {
+    "done": "Werte im grünen Bereich",
+    "cold": "zu kalt",
+    "timeout": "Maximaldauer erreicht",
+    "closed": "Fenster früh geschlossen",
+    "nothing_to_gain": "weiteres Lüften bringt nichts"
+  },
+  "hint": {
+    "humidity_outdoor": "Außenluft zu feucht, um die Feuchte weiter zu senken",
+    "temperature_outdoor": "draußen wärmer als drinnen, Lüften kühlt gerade nicht"
+  },
+  "value": {
+    "humidity": "Luftfeuchte",
+    "voc": "VOC",
+    "pm25": "PM2.5",
+    "pm10": "PM10",
+    "co2": "CO₂",
+    "temperature": "Temperatur"
+  },
+  "room_type": {
+    "living_room": "Wohnzimmer",
+    "bedroom": "Schlafzimmer",
+    "children_room": "Kinderzimmer",
+    "office": "Arbeitszimmer",
+    "kitchen": "Küche",
+    "bathroom": "Bad",
+    "other": "Sonstiges"
+  },
+  "ui": {
+    "scenario": "Szenario: {title}",
+    "header": [
+      "Zeit",
+      "Status",
+      "Restzeit",
+      "Temp.",
+      "Feuchte",
+      "Was passiert"
+    ],
+    "unknown": "unbekannt",
+    "minutes": "{value} Min.",
+    "no_end": "Ergebnis: Das Lüften ist nicht regulär zu Ende gegangen.",
+    "result": "Ergebnis: Lüften beendet nach {time} ({reason})",
+    "end_humidity": "Feuchte beim Ende {value} %",
+    "fresh_air": "Frischluft-Lüften",
+    "still_open": "noch offen: {values}",
+    "protocol": " Protokolleintrag: Dauer {duration}, Grund {reason}",
+    "air_changes": ", Luftwechsel ≈ {value}",
+    "heat_loss": ", Wärmeverlust ≈ {value} kWh",
+    "no_protocol": " Kein Protokolleintrag.",
+    "room": "Raum: {type}, {contact} · außen {temperature} °C, {humidity} g/m³",
+    "with_contact": "mit Fensterkontakt",
+    "without_contact": "ohne Fensterkontakt",
+    "switch_on": "Schalter „Lüften“ eingeschaltet",
+    "switch_off": "Schalter „Lüften“ ausgeschaltet („Fenster ist zu“)",
+    "window_open": "Fenster geöffnet",
+    "window_close": "Fenster geschlossen",
+    "notification": "Meldung: {title} – {message}",
+    "recommended_over": "Empfohlene Dauer um, Restzeit unbekannt. Wartet noch auf: {values}",
+    "still_open_now": "Noch offen: {values}",
+    "nothing": "nichts",
+    "airing_begins": "Lüften beginnt (empfohlen {minutes} Min.)",
+    "airing_begins_fresh": "Lüften beginnt (Frischluft-Lüften, empfohlen {minutes} Min.)",
+    "airing_ends": "Lüften endet: {reason}",
+    "status_change": "Status: {name}",
+    "run_finished": "Vorgang abgeschlossen und protokolliert",
+    "idle": "Ruhe"
+  },
+  "scenarios": {
+    "t1": {
+      "title": "Winter mit hoher Feuchte (T1)",
+      "story": "Draußen 2 °C, die Raumluft ist mit 82 % Feuchte zu feucht. Nach 7 Minuten Lüften ist die Grenze von 65 % unterschritten. Das Schließen wird nach 9 Minuten über den Schalter bestätigt."
+    },
+    "t14": {
+      "title": "Frischluft bei 0 °C (T14)",
+      "story": "Alle Werte sind schon gut, draußen sind es 0 °C. Das Lüften endet nicht nach der ersten Minute, sondern nach der empfohlenen Dauer von 5 Minuten (Frischluft-Lüften)."
+    },
+    "frost": {
+      "title": "Frost mit −5 °C und kurzer Lüftung",
+      "story": "Draußen −5 °C, das Wohnzimmer ist mit 62 % Feuchte zu feucht. Beim Lüften fällt die Temperatur schnell unter die Untergrenze von 19 °C. Das Lüften endet mit „zu kalt“, nicht erst bei guten Werten."
+    },
+    "t16": {
+      "title": "Bad mit Rückfeuchte (T16)",
+      "story": "Wie T1, aber im Bad. Ein Teil der entfernten Feuchte kommt nach dem Schließen zurück. Darum wird weiter gelüftet, bis die Feuchte deutlich unter der Grenze von 65 % liegt."
+    },
+    "t3": {
+      "title": "Sommer mit feuchter Außenluft (T3)",
+      "story": "Draußen 22 °C und viel Feuchte (18 g/m³), drinnen 24 °C und 75 %. Lüften würde die Feuchte nicht senken. Das Lüften endet nach der ersten Minute mit dem Hinweis „Außenluft zu feucht“."
+    }
+  }
+}
