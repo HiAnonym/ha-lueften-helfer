@@ -11,6 +11,7 @@ Verwendet werden diese Beispiel-IDs:
 | Schalter **Lüften** im Schlafzimmer  | `switch.schlafzimmer_lueftung_lueften`     |
 | Sensor **Status** im Bad             | `sensor.bad_lueftung_status`               |
 | Sensor **Restzeit** im Bad           | `sensor.bad_lueftung_restzeit`             |
+| Sensor **Fertig um** im Bad          | `sensor.bad_lueftung_fertig_um`            |
 | Binärsensor **Fenster offen** im Bad | `binary_sensor.bad_lueftung_fenster_offen` |
 | Luftfeuchte-Sensor im Bad (eigener)  | `sensor.bad_luftfeuchte`                   |
 
@@ -80,6 +81,39 @@ double_tap_action:
 ```
 
 Der Doppeltipp ist eine Funktion der Karte, nicht der Integration. Für Räume ohne Fensterkontakt bedeutet er während des Lüftens „Fenster ist zu“.
+
+## Dashboard: Restzeit nur während des Lüftens
+
+Eine Entities-Karte mit dem Schalter und dem Status. „Fertig um“ (als Uhrzeit) und „Restzeit“ erscheinen nur, solange der Status `airing` („Lüftet“) ist.
+
+```yaml
+type: entities
+title: Bad
+entities:
+  - entity: switch.bad_lueftung_lueften
+    name: Lüften
+  - entity: sensor.bad_lueftung_status
+    name: Status
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.bad_lueftung_status
+        state: airing
+    row:
+      entity: sensor.bad_lueftung_fertig_um
+      name: Fertig um
+      format: time
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.bad_lueftung_status
+        state: airing
+    row:
+      entity: sensor.bad_lueftung_restzeit
+      name: Restzeit
+```
+
+Ist das Ende unbekannt (die empfohlene Dauer ist um, die Werte sind aber noch nicht im Ziel), zeigen beide Zeilen „Unbekannt“.
 
 ## Skript: Alle Räume lüften
 
