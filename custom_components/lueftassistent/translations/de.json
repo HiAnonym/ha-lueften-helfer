@@ -234,5 +234,148 @@
         "name": "Fenster ist zu"
       }
     }
+  },
+  "exceptions": {
+    "countdown_title": {
+      "message": "🪟 {room}: Lüften läuft"
+    },
+    "countdown_start": {
+      "message": "Etwa {minutes} Minuten. Ich melde mich, sobald die Raumluft passt."
+    },
+    "countdown_start_fresh": {
+      "message": "Frischluft-Lüften, etwa {minutes} Minuten."
+    },
+    "countdown_update": {
+      "message": "Wartet noch auf: {values}.{until}"
+    },
+    "countdown_update_fresh": {
+      "message": "Frischluft-Lüften.{until}"
+    },
+    "countdown_until": {
+      "message": "Fertig ca. {time} Uhr."
+    },
+    "no_window_title": {
+      "message": "{room}: Lüften abgebrochen"
+    },
+    "no_window_message": {
+      "message": "Innerhalb von 2 Minuten wurde kein Fenster geöffnet."
+    },
+    "done_title": {
+      "message": "✅ {room}: Lüften fertig"
+    },
+    "done_message": {
+      "message": "Die Werte sind wieder im grünen Bereich – das Fenster kann zu."
+    },
+    "done_fresh": {
+      "message": "Frischluft getankt – das Fenster kann zu."
+    },
+    "done_pointless": {
+      "message": "Weiteres Lüften bringt gerade nichts – das Fenster kann zu."
+    },
+    "done_unreadable": {
+      "message": "Ein Messwert war nicht lesbar. Nach {minutes} Minuten ist das Lüften beendet – das Fenster kann zu."
+    },
+    "cold_title": {
+      "message": "🥶 {room}: Fenster schließen"
+    },
+    "cold_message": {
+      "message": "Die Temperatur ist unter {limit} °C gefallen – bitte das Fenster schließen."
+    },
+    "timeout_title": {
+      "message": "⏱️ {room}: Lüftdauer erreicht"
+    },
+    "timeout_message": {
+      "message": "Nach {minutes} Minuten noch nicht im Zielbereich: {values}. Am besten Fenster schließen und später noch einmal lüften."
+    },
+    "hint_humidity": {
+      "message": "Die Außenluft ist zu feucht, um die Luftfeuchte weiter zu senken."
+    },
+    "hint_temperature": {
+      "message": "Draußen ist es wärmer als drinnen, Lüften kühlt gerade nicht."
+    },
+    "hint_helper": {
+      "message": "Danach bitte „Fenster ist zu“ tippen."
+    },
+    "detail_temperature": {
+      "message": "Temperatur {value} °C"
+    },
+    "detail_humidity": {
+      "message": "Luftfeuchte {value} %"
+    },
+    "detail_voc": {
+      "message": "VOC {value}"
+    },
+    "detail_pm25": {
+      "message": "PM2.5 {value} µg/m³"
+    },
+    "detail_pm10": {
+      "message": "PM10 {value} µg/m³"
+    },
+    "detail_co2": {
+      "message": "CO₂ {value} ppm"
+    },
+    "detail_outdoor": {
+      "message": "außen {value} °C"
+    },
+    "detail_heat": {
+      "message": "Wärmeverlust ≈ {value} kWh"
+    },
+    "action_window_closed": {
+      "message": "Fenster ist zu"
+    },
+    "label_humidity": {
+      "message": "Luftfeuchte"
+    },
+    "label_voc": {
+      "message": "VOC"
+    },
+    "label_pm25": {
+      "message": "PM2.5"
+    },
+    "label_pm10": {
+      "message": "PM10"
+    },
+    "label_co2": {
+      "message": "CO₂"
+    },
+    "label_temperature": {
+      "message": "Temperatur"
+    },
+    "window_unconfirmed": {
+      "message": "Fenster (nicht als geschlossen bestätigt)"
+    },
+    "zone_fallback": {
+      "message": "dem Zuhause"
+    },
+    "reminder_title": {
+      "message": "🪟 {room}: Fenster noch offen?"
+    },
+    "reminder_message": {
+      "message": "Nach dem Lüften seit über {minutes} Minuten nicht als geschlossen bestätigt. Ist es zu, bitte „Fenster ist zu“ tippen."
+    },
+    "too_long_title": {
+      "message": "🪟 {room}: Fenster noch offen"
+    },
+    "too_long_message": {
+      "message": "Seit über {minutes} Minuten offen: {windows}."
+    },
+    "cooling_title": {
+      "message": "🥶 {room} kühlt aus"
+    },
+    "cooling_message": {
+      "message": "Nur noch {temperature} °C (Grenze {limit} °C) – noch offen: {windows}."
+    },
+    "nobody_title": {
+      "message": "🏠 Fenster offen – niemand zu Hause"
+    },
+    "nobody_message": {
+      "message": "Alle haben {zone} verlassen, aber im Raum „{room}“ ist noch offen: {windows}."
+    }
+  },
+  "issues": {
+    "contact_unavailable": {
+      "title": "Fensterkontakt nicht verfügbar",
+      "description": "Der Fensterkontakt „{contact}“ im Raum „{room}“ ist seit über einer Stunde nicht verfügbar. Solange das so ist, kann der Lüftassistent das Fenster dieses Raums nicht überwachen. Bitte Batterie, Funkverbindung oder die Einrichtung des Kontakts prüfen. Dieser Hinweis verschwindet von selbst, sobald der Kontakt wieder da ist."
+    }
   }
 }

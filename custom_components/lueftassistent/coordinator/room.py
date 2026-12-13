@@ -6,12 +6,15 @@ import math
 from typing import TYPE_CHECKING, Any
 
 from custom_components.lueftassistent.const import (
+    CONF_ALARM_MIN_TEMPERATURE,
     CONF_AREA,
     CONF_CO2,
     CONF_CO2_MAX,
+    CONF_HEATING_LIMIT,
     CONF_HUMIDITY,
     CONF_HUMIDITY_MAX,
     CONF_MAX_DURATION,
+    CONF_MAX_OPEN_DURATION,
     CONF_OBSERVATION,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_RELATIVE_HUMIDITY,
@@ -30,10 +33,14 @@ from custom_components.lueftassistent.const import (
     CONF_VOLUME,
     CONF_WEATHER,
     CONF_WINDOW_CONTACTS,
+    CONF_ZONE,
+    DEFAULT_HEATING_LIMIT,
     DOMAIN,
     LOGGER,
     Status,
 )
+from custom_components.lueftassistent.coordinator.alerts import RoomAlerts
+from custom_components.lueftassistent.coordinator.notifier import Notifier
 from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot
 from custom_components.lueftassistent.coordinator.run import (
     HINT_HUMIDITY_OUTDOOR,
@@ -46,6 +53,7 @@ from custom_components.lueftassistent.coordinator.store import MAX_PROTOCOL_ENTR
 from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
+from custom_components.lueftassistent.utils.guard import GuardState, guard_alarms
 from custom_components.lueftassistent.utils.physics import absolute_humidity
 from custom_components.lueftassistent.utils.room_types import return_moisture_start
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
@@ -121,13 +129,16 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self._stored = state.room(subentry.subentry_id)
         self._run: Run | None = None
         self._helper_open = bool(self._stored.get("helper_open", False))
+        self._guard = GuardState.from_dict(self._stored["guard"])
+        self._zone_count: int | None = None
+        self._alerts = RoomAlerts(self, Notifier(hass, config_entry))
         self._stop_listening: CALLBACK_TYPE | None = None
         self._stop_tick: CALLBACK_TYPE | None = None
         self._restore()
 
     @staticmethod
-    def _layout_of(subentry: ConfigSubentry) -> tuple[str, bool]:
-        return subentry.title, bool(subentry.data.get(CONF_WINDOW_CONTACTS))
+    def _layout_of(subentry: ConfigSubentry) -> tuple[str, tuple[str, ...]]:
+        return subentry.title, tuple(subentry.data.get(CONF_WINDOW_CONTACTS, []))
 
     @property
     def contacts(self) -> list[str]:
@@ -149,6 +160,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
         """
         self._listen()
+        self._zone_count = self._zone_people()
         self._refresh()
 
         @callback
@@ -192,10 +204,13 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
     @callback
     def _refresh(self) -> None:
-        """Advance the state machine, then notify the entities only when something they show has changed."""
-        self._advance(dt_util.utcnow())
+        """Advance the state machine, watch the windows, then notify the entities only when something changed."""
+        now = dt_util.utcnow()
+        self._advance(now)
+        self._watch(now)
         data = self._compute()
-        self._sync_tick(running=self._run is not None)
+        self._sync_tick(running=self._run is not None or (bool(self.contacts) and self._window_open()))
+        self._alerts.sync_countdown(self._run, data, now)
         if data != self.data:
             self.async_set_updated_data(data)
 
@@ -209,6 +224,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                     settings.get(CONF_OUTDOOR_TEMPERATURE),
                     settings.get(CONF_OUTDOOR_ABSOLUTE_HUMIDITY),
                     settings.get(CONF_OUTDOOR_RELATIVE_HUMIDITY),
+                    settings.get(CONF_ZONE),
                     *(
                         self.subentry.data.get(key)
                         for key in (CONF_TEMPERATURE, CONF_HUMIDITY, CONF_VOC, CONF_PM25, CONF_PM10, CONF_CO2)
@@ -341,6 +357,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             return True
         if now - run.requested_at >= WAIT_FOR_OPEN:
             self._set_run(None)
+            self._alerts.not_opened(run)
             return True
         return False
 
@@ -357,6 +374,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             outdoor,
             start_ah=run.start_ah,
             return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+            started_keys=run.exceeded_keys_at_start,
         )
         reason = end_reason(
             elapsed_s=(now - started_at).total_seconds(),
@@ -376,8 +394,13 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         if assessment.temperature_blocked_by_outdoor:
             run.hints.append(HINT_TEMPERATURE_OUTDOOR)
         run.open_at_end = list(assessment.open_values)
+        run.unreadable_at_end = list(assessment.unreadable)
+        if reason is EndReason.COLD:
+            self._guard.cooling_sent = True
+            self._stored["guard"] = self._guard.to_dict()
         run.status = Status.WAITING_FOR_CLOSE
         self._persist()
+        self._alerts.ended(run, reason, reading=reading, outdoor=outdoor, limits=limits)
         return True
 
     def _step_waiting_for_close(self, run: Run, now: datetime) -> bool:
@@ -392,6 +415,10 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         elif waited >= WAIT_FOR_CLOSE_HELPER:
             self._set_run(None)
             return True
+        elif not run.reminder_sent and waited >= self._max_open() and self._cold_outside():
+            run.reminder_sent = True
+            self._persist()
+            self._alerts.reminder(round(self._max_open().total_seconds() / 60))
         return False
 
     def _step_observing(self, run: Run, now: datetime) -> bool:
@@ -422,6 +449,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             start_ah=reading.absolute_humidity,
             return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
         )
+        run.exceeded_keys_at_start = list(assessment.exceeded)
         run.status = Status.AIRING
         run.started_at = now
         run.start_ah = reading.absolute_humidity
@@ -500,6 +528,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                 self._outdoor(),
                 start_ah=run.start_ah,
                 return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+                started_keys=run.exceeded_keys_at_start,
             ).open_values
         return RoomData(
             run.status,
@@ -513,6 +542,76 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             reason=run.reason,
             hints=tuple(run.hints),
         )
+
+    def _max_open(self) -> timedelta:
+        return timedelta(minutes=self.subentry.data[CONF_MAX_OPEN_DURATION])
+
+    def _cold_outside(self) -> bool:
+        """
+        Tell whether an open window costs heat: outside is colder than the heating limit, or not known to be warmer.
+
+        Returns:
+            True when an alarm about a window left open makes sense.
+
+        """
+        limit = house_settings(self.config_entry).get(CONF_HEATING_LIMIT, DEFAULT_HEATING_LIMIT)
+        outdoor = self._outdoor().temperature
+        return outdoor is None or outdoor < limit
+
+    def _open_names(self) -> list[str]:
+        return [
+            state.name
+            for entity_id in self.contacts
+            if (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_ON
+        ]
+
+    def _zone_people(self) -> int | None:
+        zone_id = house_settings(self.config_entry).get(CONF_ZONE)
+        state = self.hass.states.get(zone_id) if zone_id else None
+        try:
+            return None if state is None else int(state.state)
+        except ValueError:
+            return None
+
+    def _watch(self, now: datetime) -> None:
+        """Alarm about windows that are open too long, cool the room down or are left when everyone is away (8)."""
+        count = self._zone_people()
+        previous = self._zone_count
+        if count is not None:
+            self._zone_count = count
+        if previous and count == 0 and self._window_open():
+            self._alerts.nobody_home(self._open_names())
+            run = self._run
+            if self.contacts and run is not None and run.status in {Status.AIRING, Status.WAITING_FOR_CLOSE}:
+                self._set_run(None)
+
+        run = self._run
+        if not self.contacts or (run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING}):
+            return
+        before = self._guard.to_dict()
+        data = self.subentry.data
+        reading = self._reading()
+        alarms = guard_alarms(
+            self._guard,
+            now=now,
+            window_open=self._window_open(),
+            temperature=reading.temperature,
+            alarm_min_temperature=data[CONF_ALARM_MIN_TEMPERATURE],
+            max_open=self._max_open(),
+            outdoor_temperature=self._outdoor().temperature,
+            heating_limit=house_settings(self.config_entry).get(CONF_HEATING_LIMIT, DEFAULT_HEATING_LIMIT),
+        )
+        if (after := self._guard.to_dict()) != before:
+            self._stored["guard"] = after
+            self._state.save()
+        for kind in alarms:
+            self._alerts.guard(
+                kind,
+                minutes=round(self._max_open().total_seconds() / 60),
+                windows=self._open_names(),
+                temperature=reading.temperature,
+                limit=data[CONF_ALARM_MIN_TEMPERATURE],
+            )
 
     def _window_open(self) -> bool:
         if not self.contacts:

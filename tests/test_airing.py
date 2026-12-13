@@ -24,8 +24,21 @@ LIMITS = Limits(
 WINTER = Outdoor(temperature=2, absolute_humidity=4.6)
 
 
-def _assess(reading: Reading, outdoor: Outdoor = WINTER, *, return_moisture: float = 0.0) -> Assessment:
-    return assess(reading, LIMITS, outdoor, start_ah=reading.absolute_humidity, return_moisture=return_moisture)
+def _assess(
+    reading: Reading,
+    outdoor: Outdoor = WINTER,
+    *,
+    return_moisture: float = 0.0,
+    started: tuple[str, ...] = (),
+) -> Assessment:
+    return assess(
+        reading,
+        LIMITS,
+        outdoor,
+        start_ah=reading.absolute_humidity,
+        return_moisture=return_moisture,
+        started_keys=started,
+    )
 
 
 def test_values_in_range_are_not_open() -> None:
@@ -81,13 +94,19 @@ def test_return_moisture_tightens_the_humidity_limit() -> None:
 
 
 def _end(
-    elapsed: float, reading: Reading, *, exceeded: bool, recommended: float = 300, maximum: float = 1800
+    elapsed: float,
+    reading: Reading,
+    *,
+    exceeded: bool,
+    recommended: float = 300,
+    maximum: float = 1800,
+    started: tuple[str, ...] = (),
 ) -> EndReason | None:
     return end_reason(
         elapsed_s=elapsed,
         reading=reading,
         limits=LIMITS,
-        assessment=_assess(reading),
+        assessment=_assess(reading, started=started),
         started_exceeded=exceeded,
         recommended_s=recommended,
         max_s=maximum,
@@ -125,3 +144,28 @@ def test_timeout_at_the_maximum_duration(exceeded: bool) -> None:
     reading = Reading(temperature=21, humidity=85)
     assert _end(1799, reading, exceeded=exceeded) is None
     assert _end(1800, reading, exceeded=exceeded) is EndReason.TIMEOUT
+
+
+def test_a_started_value_that_is_unreadable_is_reported() -> None:
+    """Only a value that was out of range at the start is reported when it cannot be read any more."""
+    reading = Reading(temperature=21, humidity=60)
+    assert _assess(reading, started=("humidity", "voc", "co2")).unreadable == ("voc", "co2")
+    assert _assess(Reading(), started=("humidity", "temperature")).unreadable == ("humidity", "temperature")
+    assert _assess(reading).unreadable == ()
+
+
+def test_an_unreadable_value_never_counts_as_in_range() -> None:
+    """The run waits for the recommended duration instead of ending as soon as the readable values are fine."""
+    reading = Reading(temperature=21, humidity=60)
+    started = ("humidity", "voc")
+    assert _end(120, reading, exceeded=True, started=started) is None
+    assert _end(299, reading, exceeded=True, started=started) is None
+    assert _end(300, reading, exceeded=True, started=started) is EndReason.DONE
+
+
+def test_an_unreadable_value_does_not_hide_another_one_that_is_still_high() -> None:
+    """With a readable value still out of range the run goes on to the maximum duration."""
+    reading = Reading(temperature=21, humidity=85)
+    started = ("humidity", "voc")
+    assert _end(600, reading, exceeded=True, started=started) is None
+    assert _end(1800, reading, exceeded=True, started=started) is EndReason.TIMEOUT
