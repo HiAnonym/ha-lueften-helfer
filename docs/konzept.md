@@ -271,7 +271,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 
 ## 10. Lernmodell (je Raum)
 
-Bewusst einfach: Jeder Raum lernt genau zwei Zahlen. Feinere Modelle stehen auf der Merkliste (Kapitel 16) und können später aus demselben Protokoll rückwirkend lernen.
+Bewusst einfach: Jeder Raum lernt genau zwei Zahlen. Feinere Modelle und die Wahl des Ziels beschreibt der Entwurf in Kapitel 17; sie lernen später aus demselben Protokoll rückwirkend.
 
 ### 10.1 Gültige Einträge
 
@@ -348,9 +348,9 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Restzeit aus der Messkurve:** Abklingrate aus allen Messpunkten schätzen (ln(x − a) linear über die Zeit) und mit der empfohlenen Dauer mischen, statt nur herunterzuzählen.
 - **Temperaturschutz über den Abfall:** zusätzlich `cold`, wenn die Raumtemperatur mehr als z. B. 2 K unter den Startwert fällt.
 - **Fensterzahl und Querlüften:** Luftaustausch getrennt für ein Fenster und mehrere Fenster lernen, offene Fenster derselben Etage berücksichtigen.
-- **Wind und Wetter** als Einflussgrößen im Modell.
+- **Wind und Wetter** als Einflussgrößen im Modell (Entwurf: Kapitel 17).
   - **Wind je Raum lernen:** Jeder Raum lernt aus dem Protokoll, ob Wind den Luftaustausch verstärkt und aus welcher Richtung. Stufen: zuerst ein Windfaktor je Raum, dann die Richtung relativ zur Fensterseite (neue Einstellung je Raum: in welche Himmelsrichtung das Fenster zeigt), erst danach feinere Richtungen. Zusammen mit Querlüften betrachten. Nur Vorgänge mit deutlichem Wind zählen. Rückwirkend aus dem Protokoll berechenbar, weil Wind, Böen und Richtung schon je Vorgang gespeichert werden.
-- **Robusteres Lernen:** Ausreißer-Erkennung, Vergessensfaktor mit Halbwertszeit, Regression statt Mittelwert.
+- **Robusteres Lernen:** Ausreißer-Erkennung, Vergessensfaktor mit Halbwertszeit, Regression statt Mittelwert (Regression: Kapitel 17).
 - **Weitere Werte in die Dauer einbeziehen:** CO₂, VOC und Feinstaub, sobald Sensoren dafür da sind; die Frischluft-Menge (bisher fest 1 Luftwechsel) je Raum einstellbar oder lernbar machen.
 - **Temperaturdelle lernen,** also wie stark der Raum nach dem Lüften kühler bleibt.
 - **Kipp-Erkennung:** Hinweis „Fenster ganz öffnen?“, wenn sich die Luft viel langsamer austauscht als gelernt.
@@ -360,3 +360,87 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
 - **Faustregel im Sommer begrenzen** bzw. vom Lernmodell ersetzen lassen: Die Faustregel (5 min + 1 min je °C außen) ergibt bei warmer Außenluft schnell die Maximaldauer.
 - **Alle-weg-Alarm nach einem Neustart:** Ist beim Start der Zonenzustand noch unbekannt und wird dann sofort 0, fehlt der vorherige Wert und der Alarm bleibt aus, obwohl ein Fenster offen ist. Den Zustand vor dem Neustart sichern oder den ersten bekannten Wert mit offenem Fenster auswerten.
+
+## 17. Modelle und Ziele (Entwurf)
+
+Entwurf zur Durchsicht, nicht freigegeben und noch nicht gebaut. Er ersetzt Kapitel 10 nicht, sondern ordnet es ein: Das heutige Lernmodell wird Modell A. Nichts hier ändert das Verhalten, bis die Etappen aus 17.6 freigegeben sind.
+
+### 17.1 Modell und Ziel trennen
+
+Heute vermischt die Dauerberechnung (10.3) zwei Fragen. Sie werden getrennt:
+
+- **Modell:** Was passiert, wenn das Fenster aufgeht? Es sagt für die aktuellen Bedingungen den Luftwechsel n̂ (1/h) und den Rückfeuchte-Anteil r voraus. Ein Modell kennt keine Wünsche.
+- **Ziel:** Was soll das Lüften erreichen? Es wählt, wie weit die Feuchte sinken und wie viel Luft getauscht werden soll, und macht daraus mit den Vorhersagen des Modells die Dauer.
+
+Wer das Modell wechselt, ändert die Genauigkeit der Vorhersage, nie die Absicht. Wer das Ziel wechselt, ändert die Absicht, nie die Vorhersage. Die Berechnungen sind damit getrennt prüfbar.
+
+### 17.2 Ziele
+
+Eine Einstellung je Raum, Standard „ausgewogen“. Ein Ziel besteht aus drei Zahlen, die in 10.3 an die Stelle der festen Werte treten:
+
+| Ziel                    | Puffer p | Frischluft N_frisch | Obergrenze der Dauer |
+| ----------------------- | -------- | ------------------- | -------------------- |
+| `balanced` (ausgewogen) | 0        | 1                   | Maximaldauer         |
+| `dry` (trocken)         | 0,5      | 1,5                 | Maximaldauer         |
+| `save_energy` (sparsam) | 0        | 0,5                 | 0,6 · Maximaldauer   |
+
+- **Puffer p:** Anteil der Strecke von der Feuchte-Grenze, korrigiert um die Rückfeuchte, bis AH_außen + 0,5 g/m³, den das Ziel zusätzlich trockener liegt: AH_ziel' = AH_ziel − p · (AH_ziel − (AH_außen + 0,5)). Bei p = 0 gilt 10.3 unverändert.
+- **Frischluft N_frisch:** Zahl der Luftwechsel, wenn nichts zu senken ist (heute fest 1).
+- **Obergrenze:** begrenzt die berechnete Dauer, nie über die Maximaldauer des Raums.
+- Die Zahlen sind Startvorschläge. Sie werden mit echten Protokollen geprüft, bevor sie festgeschrieben werden.
+- Die Grenzwerte des Raums (Feuchte-Grenze, Temperaturen) und die Schutzabbrüche (kalt, Maximaldauer) gelten in jedem Ziel unverändert. Ein Ziel verschiebt nur den Zielpunkt, nicht die Schutzregeln.
+- Offen für Keno: Die Einstellung je Raum ist der kleinste Weg. Ein Standard fürs Haus mit Überschreibung je Raum wäre eine spätere Ergänzung.
+
+### 17.3 Modellkandidaten
+
+Alle Kandidaten sagen den Luftwechsel n_h voraus, den Wert, der das Lüften am stärksten bestimmt. Die Rückfeuchte r bleibt in allen Kandidaten beim Verfahren aus 10.2; sie hängt am Raum, nicht an Wetter und Wind. ΔT = (T0 + T1)/2 − T_außen wie in 10.2, Wind in m/s.
+
+| Modell                   | Vorhersage                                                                           | Braucht aus dem Protokoll                             | Verlässlich ab                                          |
+| ------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------- |
+| **A** Zwei Werte (heute) | n̂ = k · √ΔT                                                                          | `luftwechsel_pro_h`, Temperaturen innen und außen     | 3 gültige Vorgänge (10.3)                               |
+| **B** Physikalisch       | n̂ = √(a · ΔT + b · v²), a und b nicht negativ, gewichtet gefittet                    | wie A, dazu `wind` und `wind_einheit`                 | 8 gültige Vorgänge mit Wind, davon nicht nur Windstille |
+| **C** Regression         | n̂ = β₀ + β₁·√ΔT + β₂·v + β₃·v·cos(φ) + β₄·v·sin(φ) + β₅·Zahl anderer offener Fenster | wie B, dazu `windrichtung` und `andere_fenster_offen` | 30 gültige Vorgänge (5 je Parameter)                    |
+
+- **A** ist k aus 10.2. Es ist der Rückfall und die Messlatte.
+- **B** folgt dem bekannten Ansatz aus der Lüftungstechnik, bei dem Thermik (∝ ΔT) und Wind (∝ v²) unter der Wurzel zusammenwirken. Keine Richtung, kein Fenstertyp.
+- **C** kennt die Himmelsrichtung des Fensters nicht, braucht sie aber auch nicht: v·cos(φ) und v·sin(φ) lassen den Fit die bevorzugte Windrichtung selbst finden. Mit Ridge-Regularisierung (λ = 1 auf standardisierten Größen), damit wenige Vorgänge nicht überangepasst werden. Hierher gehört auch „Querlüften“ aus Kapitel 16 über die Zahl anderer offener Fenster.
+- Alle Kandidaten gewichten Vorgänge wie 10.1 (`helfer` zählt halb) und nutzen nur gültige Vorgänge für den Luftaustausch.
+- Fehlt der Wind, kann B und C nicht rechnen; es gilt A. Fehlt nur die Richtung, ist v·cos(φ) = v·sin(φ) = 0.
+- Nicht vorgesehen: ein Kandidat, der Physik des Raums (Volumen, Fensterfläche) selbst schätzt. Das wären Eingaben, die der Nutzer nicht kennt.
+
+### 17.4 Automatische Auswahl je Raum
+
+Jeder Raum prüft nach jedem gültigen Vorgang, welches Modell die Vorgänge am besten vorhergesagt hätte.
+
+1. **Rückblick:** Jeder Kandidat sagt jeden früheren Vorgang aus den davor liegenden voraus (Vorwärtsprüfung, nie mit dem Vorgang selbst). Ein Kandidat zählt erst, wenn er die Mindestzahl aus 17.3 an Vorgängen vor sich hatte.
+2. **Fenster:** Verglichen werden die letzten 20 Vorhersagen des Kandidaten, jeweils gegen A auf denselben Vorgängen. Maß ist der mittlere absolute Fehler in 1/h.
+3. **Wahl:** Ein Kandidat wird gewählt, wenn er mindestens 8 eigene Vorhersagen im Fenster hat und sein Fehler mindestens 15 % kleiner ist als der von A. Gibt es mehrere, gewinnt der mit der größten Verbesserung.
+4. **Rückfall:** Sonst Modell A. Bei weniger als 3 gültigen Vorgängen gilt unverändert die Faustregel (5.7).
+5. **Ruhe:** Ein Wechsel weg vom bisher gewählten Modell braucht ebenfalls 15 % Vorsprung, damit der Raum nicht zwischen zwei gleich guten Modellen hin- und herspringt.
+
+- Die Wahl lässt sich jederzeit aus dem Protokoll neu berechnen (wie 10.2). Gespeichert wird nur der Name des gewählten Modells.
+- Sichtbar: Das gewählte Modell steht als Attribut am Sensor „Luftwechselrate (gelernt)“ und in der Diagnose.
+- Ein Raum kann das Modell nicht von Hand wählen. Das wäre eine weitere Einstellung, die ohne Messwerte kaum jemand sinnvoll setzen kann.
+- Im Protokoll (9.1) kommt später ein Feld `modell` mit dem Namen des gewählten Modells und der Vorhersage `luftwechsel_vorhergesagt_pro_h` dazu. Ein zusätzliches Feld braucht keine Migration; ältere Einträge haben es nicht.
+
+### 17.5 Auswertungsskript
+
+`script/auswertung/modelle_vergleichen.py` liest einen JSONL-Export und führt 17.4 auf diesen Daten aus. Es ist eigenständig (nur Python-Standardbibliothek, kein Import aus der Integration) und läuft deshalb auch auf einem Rechner ohne Home Assistant.
+
+```text
+python3 script/auswertung/modelle_vergleichen.py export.jsonl [--room Bad] [--window 20] [--json]
+```
+
+- Ausgabe je Raum: Zahl gültiger Vorgänge, je Modell Zahl der Vorhersagen, mittlerer Fehler in 1/h, Fehler von A auf denselben Vorgängen, Verbesserung, Median des relativen Fehlers, und die Auswahl nach 17.4.
+- Kopfzeilen der File-Integration und Zeilen ohne JSON werden übersprungen (9.2).
+- Testdaten: `script/auswertung/testdaten_erzeugen.py` erzeugt `beispieldaten.jsonl` mit vier erfundenen Räumen, deren Ursache bekannt ist (Schlafzimmer: A, Bad: B, Wohnzimmer: C, Gästezimmer: zu wenig Daten). Der Test `tests/test_model_comparison.py` prüft, dass jeder Raum das erwartete Modell wählt.
+- Das Skript steht vor jedem Bau von B oder C: Erst ein echter Export zeigt, ob sie sich im Haus lohnen. Ist der Gewinn gegenüber A bei echten Daten klein, bleibt es bei A, und nur das Ziel wird gebaut.
+
+### 17.6 Etappen
+
+Jede einzeln, jeweils mit eigenem Plan und nur nach Freigabe (wie Kapitel 16):
+
+1. **Ziel:** Einstellung je Raum, Zahlen aus 17.2 in die Dauerberechnung, Tests mit den drei Zielen. Verändert das Verhalten nur, wenn ein Raum ein anderes Ziel als „ausgewogen“ wählt.
+2. **Modell-Schnittstelle:** Modell A hinter die Trennung aus 17.1 stellen, ohne das Verhalten zu ändern, Feld `modell` im Protokoll.
+3. **Auswertung mit echten Daten:** Export des Hauses durch das Skript laufen lassen, Zahlen aus 17.3 und 17.4 prüfen.
+4. **Modelle B und C mit Auswahl:** nur die, die sich in Schritt 3 lohnen.

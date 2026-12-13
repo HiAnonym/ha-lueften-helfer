@@ -115,3 +115,5 @@ Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 ## Nächster Schritt
 
 Test in der Entwicklungsinstanz mit den zwei Räumen, dann Etappe 4b (Import und Export). Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen.
+
+- **Entwurf – Modelle und Ziele** (Pull Request offen, nur Konzept): Kapitel 17 trennt das Modell (sagt den Luftwechsel voraus) vom Ziel (trocken, ausgewogen, sparsam) und beschreibt drei Modellkandidaten mit automatischer Auswahl je Raum. Dazu ein eigenständiges Skript `script/auswertung/modelle_vergleichen.py`, das die Modelle auf einem JSONL-Export vergleicht. Die Integration ist unverändert.
