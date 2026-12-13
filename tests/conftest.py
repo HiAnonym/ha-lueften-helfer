@@ -2,6 +2,7 @@
 
 from collections.abc import Generator
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -62,6 +63,13 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
         and message.startswith(("Detected that custom integration", "The deprecated"))
     ]
     assert not reports, "\n".join(reports)
+
+
+@pytest.fixture(autouse=True)
+def isolated_config_dir(request: pytest.FixtureRequest, tmp_path: Path) -> None:
+    """Point the configuration directory of a test's Home Assistant at a temporary one, so the protocol copy stays out of the repository."""
+    if "hass" in request.fixturenames:
+        request.getfixturevalue("hass").config.config_dir = str(tmp_path)
 
 
 @pytest.fixture

@@ -60,12 +60,14 @@ class StateStore:
         """Create the store; call async_load before use."""
         self._store = _VersionedStore(hass, STORE_VERSION, STORAGE_KEY)
         self._rooms: dict[str, dict[str, Any]] = {}
+        self.archive: dict[str, dict[str, Any]] = {}
         self.unavailable: dict[str, str] = {}
 
     async def async_load(self) -> None:
         """Read the stored state; a missing file is an empty state."""
         stored = await self._store.async_load()
         self._rooms = dict(stored.get("rooms", {})) if stored else {}
+        self.archive = dict(stored.get("archive", {})) if stored else {}
         self.unavailable = dict(stored.get("unavailable", {})) if stored else {}
 
     def room(self, room_id: str) -> dict[str, Any]:
@@ -73,17 +75,33 @@ class StateStore:
         Return the state of one room, created empty on first use.
 
         Returns:
-            The mutable state: "run", "helper_open", "guard" and "protocol".
+            The mutable state: "run", "helper_open", "guard", "protocol" and "heat_total_kwh".
 
         """
         room = self._rooms.setdefault(room_id, {"run": None, "helper_open": False, "protocol": []})
         room.setdefault("guard", {})
+        if "heat_total_kwh" not in room:
+            room["heat_total_kwh"] = round(
+                sum(entry.get("ergebnis", {}).get("waerme_kwh") or 0.0 for entry in room["protocol"]), 4
+            )
         return room
 
-    def prune(self, room_ids: set[str]) -> None:
-        """Forget every room that no longer exists."""
-        for room_id in set(self._rooms) - room_ids:
-            del self._rooms[room_id]
+    def prune(self, names: dict[str, str]) -> None:
+        """
+        Drop the running state of every room that no longer exists and keep its protocol in the archive.
+
+        Args:
+            names: The current rooms by ID with their names; the name of a removed room is looked up in its last entry.
+
+        """
+        for room_id in set(self._rooms) - set(names):
+            removed = self._rooms.pop(room_id)
+            if protocol := removed.get("protocol"):
+                self.archive[room_id] = {
+                    "name": str(protocol[-1].get("raum", room_id)),
+                    "protocol": protocol,
+                    "heat_total_kwh": removed.get("heat_total_kwh", 0.0),
+                }
 
     def save(self) -> None:
         """Schedule a save; several changes within a second become one write."""
@@ -94,4 +112,4 @@ class StateStore:
         await self._store.async_save(self._snapshot())
 
     def _snapshot(self) -> dict[str, Any]:
-        return {"rooms": self._rooms, "unavailable": self.unavailable}
+        return {"rooms": self._rooms, "archive": self.archive, "unavailable": self.unavailable}

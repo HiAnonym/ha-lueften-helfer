@@ -62,7 +62,7 @@ async def test_pruning_forgets_deleted_rooms(hass: HomeAssistant) -> None:
     await state.async_load()
     state.room("a")["protocol"].append({"x": 1})
     state.room("b")
-    state.prune({"b"})
+    state.prune({"b": "Bad"})
 
     assert state.room("a")["protocol"] == []
 

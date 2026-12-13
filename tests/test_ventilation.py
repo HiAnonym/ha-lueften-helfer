@@ -555,7 +555,16 @@ async def test_protocol_keeps_the_latest_thousand_entries(hass: HomeAssistant, f
     _outdoor(hass, 2, 4.6)
     _set(hass, 21, 50)
     entry = await _setup(hass, _entry())
-    entry.runtime_data.state.room("room_1")["protocol"].extend({"n": n} for n in range(1000))
+    entry.runtime_data.state.room("room_1")["protocol"].extend(
+        {
+            "n": n,
+            "start": "2026-01-01T00:00:00+00:00",
+            "ende": "2026-01-01T00:05:00+00:00",  # codespell:ignore ende
+            "dauer_s": 300,
+            "ergebnis": {},
+        }
+        for n in range(1000)
+    )
 
     await _turn(hass, "turn_on")
     await _wait(hass, freezer, 8 * 60)
@@ -564,7 +573,7 @@ async def test_protocol_keeps_the_latest_thousand_entries(hass: HomeAssistant, f
 
     protocol = _protocol(entry)
     assert len(protocol) == 1000
-    assert protocol[0] == {"n": 1}
+    assert protocol[0]["n"] == 1
     assert protocol[-1]["raum"] == "Raum"
 
 

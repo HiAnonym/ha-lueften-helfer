@@ -11,7 +11,8 @@
           "weather": "Wetter",
           "zone": "Zone",
           "mobile_devices": "Handys",
-          "heating_limit": "Heizgrenze (°C)"
+          "heating_limit": "Heizgrenze (°C)",
+          "protocol_copy": "Lesbare Kopie des Protokolls anlegen"
         },
         "data_description": {
           "outdoor_temperature": "Sensor für die Temperatur draußen.",
@@ -20,7 +21,8 @@
           "weather": "Liefert Wind, Böen, Windrichtung, Bewölkung und Zustand.",
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
-          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem."
+          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an /config/lueftassistent/protokoll.jsonl an."
         }
       }
     },
@@ -40,7 +42,8 @@
           "weather": "Wetter",
           "zone": "Zone",
           "mobile_devices": "Handys",
-          "heating_limit": "Heizgrenze (°C)"
+          "heating_limit": "Heizgrenze (°C)",
+          "protocol_copy": "Lesbare Kopie des Protokolls anlegen"
         },
         "data_description": {
           "outdoor_temperature": "Sensor für die Temperatur draußen.",
@@ -49,7 +52,8 @@
           "weather": "Liefert Wind, Böen, Windrichtung, Bewölkung und Zustand.",
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
-          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem."
+          "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an /config/lueftassistent/protokoll.jsonl an."
         }
       }
     },
@@ -227,11 +231,28 @@
       },
       "recommended_duration": {
         "name": "Empfohlene Dauer"
+      },
+      "heat_loss_last": {
+        "name": "Wärmeverlust letzter Vorgang"
+      },
+      "heat_loss_total": {
+        "name": "Wärmeverlust gesamt"
+      },
+      "run_count": {
+        "name": "Lüftvorgänge"
+      },
+      "last_run": {
+        "name": "Letzter Lüftvorgang"
       }
     },
     "button": {
       "window_closed": {
         "name": "Fenster ist zu"
+      }
+    },
+    "calendar": {
+      "ventilation_calendar": {
+        "name": "Lüftvorgänge"
       }
     }
   },

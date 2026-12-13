@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.CALENDAR,
     Platform.SENSOR,
     Platform.SWITCH,
 ]
@@ -47,7 +48,7 @@ async def async_setup_entry(
         for subentry_id, subentry in entry.subentries.items()
         if subentry.subentry_type == SUBENTRY_TYPE_ROOM
     }
-    state.prune(set(room_subentries))
+    state.prune({subentry_id: subentry.title for subentry_id, subentry in room_subentries.items()})
 
     rooms: dict[str, RoomCoordinator] = {}
     for subentry_id, subentry in room_subentries.items():

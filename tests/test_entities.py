@@ -43,7 +43,19 @@ async def test_each_room_has_both_entities(
         entry.unique_id for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
     }
 
-    per_room = {"ventilation", "window_open", "status", "ends_at", "remaining", "recommended_duration"}
+    per_room = {
+        "ventilation",
+        "window_open",
+        "status",
+        "ends_at",
+        "remaining",
+        "recommended_duration",
+        "heat_loss_last",
+        "heat_loss_total",
+        "run_count",
+        "last_run",
+        "ventilation_calendar",
+    }
     assert unique_ids == {f"room_bad_{key}" for key in per_room} | {f"room_buero_{key}" for key in per_room} | {
         "room_buero_window_closed",
     }

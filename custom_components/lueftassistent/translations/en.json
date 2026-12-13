@@ -11,7 +11,8 @@
           "weather": "Weather",
           "zone": "Zone",
           "mobile_devices": "Phones",
-          "heating_limit": "Heating limit (°C)"
+          "heating_limit": "Heating limit (°C)",
+          "protocol_copy": "Keep a readable copy of the protocol"
         },
         "data_description": {
           "outdoor_temperature": "Sensor for the temperature outside.",
@@ -20,7 +21,8 @@
           "weather": "Provides wind, gusts, wind direction, cloud cover and condition.",
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
-          "heating_limit": "Below this outdoor temperature an open window is a problem."
+          "heating_limit": "Below this outdoor temperature an open window is a problem.",
+          "protocol_copy": "Appends every run as one line to /config/lueftassistent/protokoll.jsonl."
         }
       }
     },
@@ -40,7 +42,8 @@
           "weather": "Weather",
           "zone": "Zone",
           "mobile_devices": "Phones",
-          "heating_limit": "Heating limit (°C)"
+          "heating_limit": "Heating limit (°C)",
+          "protocol_copy": "Keep a readable copy of the protocol"
         },
         "data_description": {
           "outdoor_temperature": "Sensor for the temperature outside.",
@@ -49,7 +52,8 @@
           "weather": "Provides wind, gusts, wind direction, cloud cover and condition.",
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
-          "heating_limit": "Below this outdoor temperature an open window is a problem."
+          "heating_limit": "Below this outdoor temperature an open window is a problem.",
+          "protocol_copy": "Appends every run as one line to /config/lueftassistent/protokoll.jsonl."
         }
       }
     },
@@ -227,11 +231,28 @@
       },
       "recommended_duration": {
         "name": "Recommended duration"
+      },
+      "heat_loss_last": {
+        "name": "Heat loss of last run"
+      },
+      "heat_loss_total": {
+        "name": "Heat loss total"
+      },
+      "run_count": {
+        "name": "Ventilation runs"
+      },
+      "last_run": {
+        "name": "Last ventilation"
       }
     },
     "button": {
       "window_closed": {
         "name": "Window is closed"
+      }
+    },
+    "calendar": {
+      "ventilation_calendar": {
+        "name": "Ventilation runs"
       }
     }
   },

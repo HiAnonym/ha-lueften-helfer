@@ -1,6 +1,6 @@
 """Coordinator of one room: the ventilation state machine and the state its entities share (specification 5)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import math
 from typing import TYPE_CHECKING, Any
@@ -23,6 +23,7 @@ from custom_components.lueftassistent.const import (
     CONF_PM10_MAX,
     CONF_PM25,
     CONF_PM25_MAX,
+    CONF_PROTOCOL_COPY,
     CONF_ROOM_TYPE,
     CONF_TEMPERATURE,
     CONF_TEMPERATURE_MAX,
@@ -35,13 +36,15 @@ from custom_components.lueftassistent.const import (
     CONF_WINDOW_CONTACTS,
     CONF_ZONE,
     DEFAULT_HEATING_LIMIT,
+    DEFAULT_PROTOCOL_COPY,
     DOMAIN,
     LOGGER,
     Status,
 )
 from custom_components.lueftassistent.coordinator.alerts import RoomAlerts
 from custom_components.lueftassistent.coordinator.notifier import Notifier
-from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot
+from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot, summary
+from custom_components.lueftassistent.coordinator.protocol_sink import async_publish
 from custom_components.lueftassistent.coordinator.run import (
     HINT_HUMIDITY_OUTDOOR,
     HINT_TEMPERATURE_OUTDOOR,
@@ -100,6 +103,10 @@ class RoomData:
     fresh_air: bool = False
     reason: str | None = None
     hints: tuple[str, ...] = ()
+    run_count: int = 0
+    last_run: dict[str, Any] | None = None
+    heat_last_kwh: float | None = None
+    heat_total_kwh: float = 0.0
 
 
 class RoomCoordinator(DataUpdateCoordinator[RoomData]):
@@ -494,9 +501,33 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         protocol = self._stored["protocol"]
         protocol.append(entry)
         del protocol[:-MAX_PROTOCOL_ENTRIES]
+        if (heat := entry["ergebnis"].get("waerme_kwh")) is not None:
+            self._stored["heat_total_kwh"] = round(self._stored["heat_total_kwh"] + heat, 4)
         self._set_run(None)
+        write_copy = house_settings(self.config_entry).get(CONF_PROTOCOL_COPY, DEFAULT_PROTOCOL_COPY)
+        self.config_entry.async_create_task(
+            self.hass, async_publish(self.hass, entry, write_copy=write_copy), f"{DOMAIN} protocol"
+        )
 
     def _compute(self) -> RoomData:
+        """
+        Add the protocol figures to the state of the run.
+
+        Returns:
+            The current state of the room.
+
+        """
+        protocol = self._stored["protocol"]
+        last = protocol[-1] if protocol else None
+        return replace(
+            self._compute_run(),
+            run_count=len(protocol),
+            last_run=None if last is None else summary(last),
+            heat_last_kwh=None if last is None else last["ergebnis"].get("waerme_kwh"),
+            heat_total_kwh=self._stored["heat_total_kwh"],
+        )
+
+    def _compute_run(self) -> RoomData:
         """
         Combine the run, the contacts and the outdoor temperature into what the entities show.
 
