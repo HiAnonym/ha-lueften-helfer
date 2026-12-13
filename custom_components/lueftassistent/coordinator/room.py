@@ -711,13 +711,18 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                 self._set_run(None)
 
         run = self._run
-        if (
-            not self.contacts
-            or self._contacts_unknown()
-            or (run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING})
-        ):
+        if not self.contacts:
             return
         before = self._guard.to_dict()
+        if run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING}:
+            self._guard.opened_at = None
+            self._guard.too_long_sent = False
+            if (after := self._guard.to_dict()) != before:
+                self._stored["guard"] = after
+                self._state.save()
+            return
+        if self._contacts_unknown():
+            return
         data = self.subentry.data
         reading = self._reading()
         alarms = guard_alarms(

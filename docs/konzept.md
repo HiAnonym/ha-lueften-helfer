@@ -349,6 +349,7 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Temperaturschutz über den Abfall:** zusätzlich `cold`, wenn die Raumtemperatur mehr als z. B. 2 K unter den Startwert fällt.
 - **Fensterzahl und Querlüften:** Luftaustausch getrennt für ein Fenster und mehrere Fenster lernen, offene Fenster derselben Etage berücksichtigen.
 - **Wind und Wetter** als Einflussgrößen im Modell.
+  - **Wind je Raum lernen:** Jeder Raum lernt aus dem Protokoll, ob Wind den Luftaustausch verstärkt und aus welcher Richtung. Stufen: zuerst ein Windfaktor je Raum, dann die Richtung relativ zur Fensterseite (neue Einstellung je Raum: in welche Himmelsrichtung das Fenster zeigt), erst danach feinere Richtungen. Zusammen mit Querlüften betrachten. Nur Vorgänge mit deutlichem Wind zählen. Rückwirkend aus dem Protokoll berechenbar, weil Wind, Böen und Richtung schon je Vorgang gespeichert werden.
 - **Robusteres Lernen:** Ausreißer-Erkennung, Vergessensfaktor mit Halbwertszeit, Regression statt Mittelwert.
 - **Weitere Werte in die Dauer einbeziehen:** CO₂, VOC und Feinstaub, sobald Sensoren dafür da sind; die Frischluft-Menge (bisher fest 1 Luftwechsel) je Raum einstellbar oder lernbar machen.
 - **Temperaturdelle lernen,** also wie stark der Raum nach dem Lüften kühler bleibt.
@@ -358,3 +359,4 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Eigene Ansicht** in der Seitenleiste mit Tabelle und Diagrammen.
 - **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
 - **Faustregel im Sommer begrenzen** bzw. vom Lernmodell ersetzen lassen: Die Faustregel (5 min + 1 min je °C außen) ergibt bei warmer Außenluft schnell die Maximaldauer.
+- **Alle-weg-Alarm nach einem Neustart:** Ist beim Start der Zonenzustand noch unbekannt und wird dann sofort 0, fehlt der vorherige Wert und der Alarm bleibt aus, obwohl ein Fenster offen ist. Den Zustand vor dem Neustart sichern oder den ersten bekannten Wert mit offenem Fenster auswerten.

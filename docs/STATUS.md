@@ -55,6 +55,7 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Texte mit „1 Minute“ im Singular.
   - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
   - Nach einem Neustart beendet ein laufendes Lüften nicht mehr sofort, nur weil die Sensoren noch nicht wieder Werte liefern. Nicht lesbare Werte zählen erst, wenn sie nach dem Start 3 Minuten lang ausbleiben.
+  - Der Fensterwächter zählt die Öffnungsdauer ab der Übernahme nach dem Lüften, auch wenn das Fenster schon vor dem Antippen offen war. Vorher kam der Alarm „Fenster noch offen“ kurz nach der Ende-Meldung.
 
 - **Korrekturen nach der Gold-Durchsicht** (in Prüfung):
   - Kann beim Export die Datei nicht geschrieben werden (Platte voll, Ordner schreibgeschützt), zeigen Aktion und Knopf jetzt eine verständliche, übersetzte Meldung statt eines allgemeinen Fehlers.
