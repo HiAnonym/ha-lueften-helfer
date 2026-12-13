@@ -278,6 +278,25 @@
       "run_count": {
         "name": "Ventilation runs"
       },
+      "exchange_rate": {
+        "name": "Learned air exchange rate",
+        "state_attributes": {
+          "k": {
+            "name": "Air exchange k"
+          },
+          "entries": {
+            "name": "Valid entries"
+          }
+        }
+      },
+      "return_moisture": {
+        "name": "Learned return moisture share",
+        "state_attributes": {
+          "entries": {
+            "name": "Valid entries"
+          }
+        }
+      },
       "last_run": {
         "name": "Last ventilation"
       }
@@ -285,6 +304,9 @@
     "button": {
       "window_closed": {
         "name": "Window is closed"
+      },
+      "reset_learning": {
+        "name": "Reset learned values"
       },
       "export_protocol": {
         "name": "Export protocol"

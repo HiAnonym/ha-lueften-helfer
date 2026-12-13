@@ -9,7 +9,8 @@
 # Usage:
 #   ./script/simulate [--list] [SCENARIO...]
 #
-# Scenarios: t1 (winter, high humidity), t14 (fresh air at 0 °C), frost (-5 °C), t16 (bathroom), t3 (humid summer air).
+# Scenarios: t1 (winter, high humidity), t14 (fresh air at 0 °C), frost (-5 °C), t16 (bathroom), t3 (humid summer air),
+# bad5 (a series of five bathroom runs that shows what the room learns).
 # Without a name, all scenarios run.
 #
 # Examples:
@@ -39,8 +40,11 @@ if [[ ${#SCENARIOS[@]} -gt 0 && ${SCENARIOS[0]} == "--list" ]]; then
 import sys
 sys.path.insert(0, '.')
 from tests.simulation.scenarios import SCENARIOS
+from tests.simulation.series import SERIES
 for scenario in SCENARIOS:
     print(f'{scenario.key:<6} {scenario.title}')
+for series in SERIES:
+    print(f'{series.key:<6} {series.title}')
 "
     exit 0
 fi
@@ -49,7 +53,14 @@ KNOWN="$(python -I -c "
 import sys
 sys.path.insert(0, '.')
 from tests.simulation.scenarios import SCENARIOS
-print(' '.join(scenario.key for scenario in SCENARIOS))
+from tests.simulation.series import SERIES
+print(' '.join([scenario.key for scenario in SCENARIOS] + [series.key for series in SERIES]))
+")"
+SERIES_KEYS="$(python -I -c "
+import sys
+sys.path.insert(0, '.')
+from tests.simulation.series import SERIES
+print(' '.join(series.key for series in SERIES))
 ")"
 TARGETS=()
 for name in "${SCENARIOS[@]}"; do
@@ -57,7 +68,12 @@ for name in "${SCENARIOS[@]}"; do
         log_error "Unknown scenario \"$name\". Known: $KNOWN"
         exit 2
     fi
-    TARGETS+=("tests/simulation/test_scenarios.py::test_scenario[$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')]")
+    key="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+    if [[ " $SERIES_KEYS " == *" $key "* ]]; then
+        TARGETS+=("tests/simulation/test_series.py::test_series[$key]")
+    else
+        TARGETS+=("tests/simulation/test_scenarios.py::test_scenario[$key]")
+    fi
 done
 if [[ ${#TARGETS[@]} -eq 0 ]]; then
     TARGETS=(tests/simulation)

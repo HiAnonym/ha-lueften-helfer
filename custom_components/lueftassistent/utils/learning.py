@@ -173,6 +173,18 @@ def relearn(entries: Iterable[Entry], room_type: str) -> LearnedValues:
     return values
 
 
+def expected_rate(values: LearnedValues, *, room_temperature: float, outdoor_temperature: float) -> float | None:
+    """
+    Return the air exchange rate n̂ = k · √ΔT in 1/h for the current temperatures (10.3).
+
+    ΔT is the room minus the outdoor temperature, at least 2 K. None until the room has learned k.
+    """
+    if values.exchange is None or values.exchange <= 0:
+        return None
+    delta = max(room_temperature - outdoor_temperature, MIN_TEMPERATURE_DIFFERENCE)
+    return values.exchange * math.sqrt(delta)
+
+
 def recommended_duration_s(
     values: LearnedValues,
     *,
@@ -205,8 +217,9 @@ def recommended_duration_s(
     if outdoor_temperature is None:
         return max_duration_s
 
-    delta = max(room_temperature - outdoor_temperature, MIN_TEMPERATURE_DIFFERENCE)
-    rate = values.exchange * math.sqrt(delta)
+    rate = expected_rate(values, room_temperature=room_temperature, outdoor_temperature=outdoor_temperature)
+    if rate is None:
+        return None
 
     changes = 1.0
     if (
