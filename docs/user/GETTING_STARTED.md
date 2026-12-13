@@ -1,185 +1,194 @@
-# Getting Started with Lüftassistent
+# Erste Schritte mit dem Lüftassistenten
 
-This guide will help you install and set up the Lüftassistent custom integration for Home Assistant.
+Diese Anleitung ist auf Deutsch, weil nur ich und meine Familie sie lesen. Sie führt durch Installation, Einrichtung, Bedienung, Fehlersuche und Entfernen. Alle Einstellungen im Einzelnen stehen in [`CONFIGURATION.md`](CONFIGURATION.md), Beispiele für Dashboard, Skript und Automationen in [`EXAMPLES.md`](EXAMPLES.md).
 
-## Prerequisites
+## Voraussetzungen
 
-- Home Assistant 2026.12.0 or newer
-- Network connectivity to [external service/device]
+- Home Assistant 2026.12.0 oder neuer. Der Marketplace ist dort eingebaut.
+- Die Home Assistant Companion App auf den Handys, die Meldungen bekommen sollen.
+- Je Raum ein Temperatur- und ein Feuchtesensor. VOC-, Feinstaub- und CO₂-Sensoren, Fensterkontakte und ein Thermostat sind optional.
+- Optional ein Außentemperatur- und ein Außenfeuchtesensor sowie eine Wetter-Entität. Ohne Außenwerte lüftet der Assistent immer bis zur Maximaldauer.
+- Bereiche in Home Assistant, am besten mit zugeordneten Geräten. Ein Raum besteht aus genau einem Bereich, und die Sensoren werden daraus vorgeschlagen.
 
-## Installation
+## Installation über den Marketplace
 
-### Via the Marketplace (recommended)
+Das Repository ist privat. Der Marketplace liest nur öffentliche Repositories. Deshalb muss das Repository für jede Installation und jedes Update kurz öffentlich sein.
 
-1. Go to **Settings** → **Marketplace**
-2. Add this repository as a custom repository: `https://github.com/HiAnonym/ha-lueften-helfer`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
-3. Open "Lüftassistent" and click "Download"
+1. Auf GitHub das Repository öffentlich stellen: **Settings** > **General** > **Danger Zone** > **Change visibility**.
+2. In Home Assistant **Einstellungen** > **Marketplace** öffnen, oben rechts das Menü wählen und **Benutzerdefinierte Repositories** wählen.
+3. Die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ **Integration** wählen. Statt von Hand lässt sich auch dieser Link nutzen: [Repository im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=HiAnonym&repository=ha-lueften-helfer&category=integration).
+4. Den Eintrag **Lüftassistent** öffnen und **Pre-release** einschalten, bevor du etwas herunterlädst.
+5. Prüfen, dass als Version ein Release wie `v0.2.0-beta.1` steht und kein Commit mit einem Hash wie `54a7f57`.
+6. **Herunterladen** wählen und Home Assistant neu starten.
+7. Das Repository auf GitHub wieder privat stellen (gleiche Stelle wie in Schritt 1).
 
-A restart is not needed for the first installation; updates and removal ask for one.
+> [!IMPORTANT]
+> Solange es nur Beta-Versionen gibt, ist der Schalter **Pre-release** Pflicht. Betas sind GitHub-Pre-Releases. Ohne den Schalter bietet der Marketplace den letzten Commit an, und die Installation scheitert. Steht dort ein Commit, schalte **Pre-release** ein und wähle die Version neu.
 
-An installation made through HACS earlier carries over to the Marketplace on its own.
+Für ein Update gilt dasselbe: Repository kurz öffentlich stellen, den Eintrag öffnen, **Pre-release** prüfen, die neue Version herunterladen, neu starten, Repository wieder privat stellen.
 
-### Manual Installation
+### Von Hand installieren
 
-1. Download `lueftassistent.zip` from the [latest release](https://github.com/HiAnonym/ha-lueften-helfer/releases)
-2. Unpack it into a new folder `custom_components/lueftassistent/` in your Home Assistant configuration directory; its files are at the root of the archive
-3. Restart Home Assistant
+1. `lueftassistent.zip` aus dem [neuesten Release](https://github.com/HiAnonym/ha-lueften-helfer/releases) laden.
+2. Den Inhalt in einen neuen Ordner `custom_components/lueftassistent/` im Konfigurationsordner von Home Assistant entpacken. Die Dateien liegen direkt im Stamm des Archivs.
+3. Home Assistant neu starten.
 
-## Initial Setup
+## Das Haus einrichten
 
-After installation, add the integration:
+Das Haus wird einmal eingerichtet. Danach kommt jeder Raum als eigener Unter-Eintrag dazu.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Lüftassistent"
-4. Follow the configuration steps:
+1. **Einstellungen** > **Geräte & Dienste** > **Integration hinzufügen** wählen und nach „Lüftassistent“ suchen. Oder diesen Link nutzen: [Integration einrichten](https://my.home-assistant.io/redirect/config_flow_start/?domain=lueftassistent).
+2. Die Angaben für das Haus machen:
 
-### Step 1: Connection Information
+   | Feld                                     | Pflicht | Was es bedeutet                                                                                                                      |
+   | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+   | **Außentemperatur**                      | nein    | Sensor für die Temperatur draußen                                                                                                    |
+   | **Absolute Außenfeuchte (g/m³)**         | nein    | Sensor für die absolute Luftfeuchte draußen                                                                                          |
+   | **Relative Außenfeuchte**                | nein    | Ersatz, wenn es keinen absoluten Sensor gibt. Die absolute Feuchte wird dann aus Temperatur und relativer Feuchte berechnet.         |
+   | **Wetter**                               | nein    | Wetter-Entität für Wind, Böen, Windrichtung, Bewölkung und Zustand. Wird bisher nur im Protokoll festgehalten.                       |
+   | **Zone**                                 | ja      | Die Zone, die als „zu Hause“ gilt. Verlassen alle Personen sie, warnt der Assistent vor offenen Fenstern.                            |
+   | **Handys**                               | ja      | Geräte der Integration Mobile App, die Meldungen bekommen                                                                            |
+   | **Heizgrenze (°C)**                      | ja      | Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem. Voreinstellung 15 °C.                                          |
+   | **Lesbare Kopie des Protokolls anlegen** | ja      | Hängt jeden Vorgang als Zeile an `lueftassistent/protokoll.jsonl` im Konfigurationsordner an. Ein Schreibfehler bleibt eine Warnung. |
 
-Enter the required connection details:
+   Vorschläge sind nur vorbelegt, wenn die Entität existiert.
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
+3. Mit **Absenden** abschließen.
 
-Click **Submit** to test the connection.
+Das Haus später ändern: **Einstellungen** > **Geräte & Dienste** > **Lüftassistent** > **Konfigurieren** > **Haus-Einstellungen**.
 
-### Step 2: Configuration Options
+## Einen Raum einrichten
 
-Configure optional settings:
+1. **Einstellungen** > **Geräte & Dienste** > **Lüftassistent** öffnen und **Raum hinzufügen** wählen.
+2. Der Dialog hat vier Seiten:
+   1. **Bereich** wählen. Ein Raum besteht aus genau einem Bereich und heißt wie dieser. Jeder Bereich kann nur einmal ein Raum sein.
+   2. **Raumtyp** prüfen. Er wird aus dem Bereichsnamen vorgeschlagen („Bad“ ergibt Bad, „Küche“ ergibt Küche, alles andere Sonstiges). Der Typ füllt die Zielwerte vor. Wer will, gibt einen abweichenden **Namen** an; er gilt in Meldungen, Protokoll und Reparaturhinweisen.
+   3. **Sensoren** prüfen. Sie sind aus dem Bereich vorausgefüllt: Ein Sensor gehört dazu, wenn er selbst oder sein Gerät im Bereich liegt. Temperatur und Feuchte sind Pflicht. Alle Fensterkontakte des Bereichs (Geräteklasse Fenster, Tür oder Öffnung) werden vorgeschlagen. Ohne Fensterkontakt arbeitet der Raum im Betrieb ohne Kontakt (siehe unten). Mit dem **Raumvolumen (m³)** wird der Wärmeverlust berechnet; bei 0 entfällt er.
+   4. **Zielwerte** prüfen und anpassen. Die Voreinstellungen stehen in [`CONFIGURATION.md`](CONFIGURATION.md).
+3. Mit **Absenden** abschließen. Das Gerät „Lüftung“ des Raums erscheint mit allen Entitäten.
 
-- **Name:** Friendly name for this integration instance
+Einen Raum ändern oder löschen: in der Liste der Räume neben dem Raum das Menü öffnen und **Raum bearbeiten** oder **Löschen** wählen. Anlegen oder Löschen eines Raums lädt die Integration neu; Vorgänge in anderen Räumen laufen danach weiter.
 
-Click **Submit** to complete setup.
+## Was jede Entität bedeutet
 
-## What Gets Created
+Jeder Raum hat ein Gerät namens „Lüftung“. Der Bereich steht in der Entitäts-ID davor, etwa `sensor.bad_lueftung_status`. Die genauen IDs zeigt **Einstellungen** > **Geräte & Dienste** > **Entitäten**.
 
-After successful setup, the integration creates:
+| Entität                          | Art               | Bedeutung                                                                                                                                                                                         |
+| -------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Lüften**                       | Schalter          | An heißt: Ein Lüftvorgang läuft. Aus dem Dashboard per Doppeltipp bedienen. Ohne Fensterkontakt gilt er zugleich als Fensterstatus und bleibt an, bis du das Schließen bestätigst.                |
+| **Status**                       | Sensor            | Ruhe, Wartet auf Fenster, Lüftet, Wartet aufs Schließen oder Nachbeobachtung. Attribute: **Wartet noch auf** (welche Werte noch zu hoch sind), **Endgrund**, **Hinweise**, **Frischluft-Lüften**. |
+| **Fertig um**                    | Sensor            | Voraussichtliches Ende des Lüftens. Leer, wenn nicht gelüftet wird oder das Ende unbekannt ist.                                                                                                   |
+| **Restzeit**                     | Sensor            | Dasselbe in Minuten, ein einfacher Countdown. Läuft die empfohlene Dauer ab, bevor die Werte gut sind, ist sie unbekannt.                                                                         |
+| **Empfohlene Dauer**             | Sensor            | Wie lange es bei dem Wetter jetzt dauern dürfte. Auch in Ruhe verfügbar.                                                                                                                          |
+| **Fenster offen**                | Binärsensor       | An, wenn mindestens ein Fensterkontakt offen ist. Ohne Kontakt: der Zustand des Schalters. „Unbekannt“, wenn ein Kontakt nicht verfügbar ist.                                                     |
+| **Fenster ist zu**               | Knopf             | Nur in Räumen ohne Fensterkontakt. Bestätigt, dass das Fenster zu ist.                                                                                                                            |
+| **Wärmeverlust letzter Vorgang** | Sensor (kWh)      | Geschätzter Verlust der Luftwärme beim letzten Vorgang. Nur mit Raumvolumen.                                                                                                                      |
+| **Wärmeverlust gesamt**          | Sensor (kWh)      | Summe aller Vorgänge. Läuft weiter, auch wenn alte Protokolleinträge herausfallen.                                                                                                                |
+| **Lüftvorgänge**                 | Sensor            | Anzahl der protokollierten Vorgänge (Diagnose)                                                                                                                                                    |
+| **Letzter Lüftvorgang**          | Sensor            | Zeitpunkt des letzten Vorgangs, die Kerndaten stehen in den Attributen                                                                                                                            |
+| **Lüftvorgänge**                 | Kalender          | Jeder Vorgang als Termin von Start bis Ende, die Kerndaten in der Beschreibung                                                                                                                    |
+| **Luftwechselrate (gelernt)**    | Sensor (Diagnose) | Erwartete Rate bei den aktuellen Temperaturen. Das gelernte k steht als Attribut.                                                                                                                 |
+| **Rückfeuchte-Anteil (gelernt)** | Sensor (Diagnose) | Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt (im Bad durch nasse Fliesen und Handtücher).                                                                        |
+| **Lernwerte zurücksetzen**       | Knopf             | Setzt die gelernten Werte auf die Startwerte zurück. Das Protokoll bleibt.                                                                                                                        |
 
-### Devices
+Am Gerät des Hauses gibt es außerdem den Knopf **Protokoll exportieren**.
 
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
+## Bedienung für die Familie
 
-### Entities
+1. **Lüften starten:** Im Dashboard den Schalter **Lüften** des Raums einschalten, bei der Beispielkarte per Doppeltipp auf das Fenster-Symbol ([`EXAMPLES.md`](EXAMPLES.md)).
+2. **Fenster öffnen.** Hat der Raum einen Fensterkontakt, wartet der Assistent bis zu 2 Minuten darauf. Wird kein Fenster geöffnet, bricht er mit einer Meldung ab. Das zählt nicht ins Protokoll.
+3. **Lüften lassen.** Aufs Handy kommt ein Countdown mit Stoppuhr. Er verschwindet am Ende. Der Assistent beendet das Lüften, sobald:
+   - alle Werte im Zielbereich sind („Lüften fertig“, Fenster kann zu),
+   - der Raum zu kalt wird („Fenster schließen“),
+   - die Maximaldauer erreicht ist („Lüftdauer erreicht“),
+   - bei Frischluft-Lüften die empfohlene Dauer um ist. Das gilt, wenn die Werte schon beim Start gut waren. Es geht dann nur darum, die Raumluft einmal auszutauschen.
+4. **Fenster schließen.** Mit Fensterkontakt erkennt der Assistent das selbst. Ohne Kontakt tippst du in der Meldung auf **Fenster ist zu**, drückst den Knopf **Fenster ist zu** oder schaltest den Schalter aus.
+5. **Nachbeobachtung.** Danach beobachtet der Assistent 30 Minuten lang, wie die Feuchte wieder steigt. Das ist die Grundlage fürs Lernen. Öffnest du das Fenster währenddessen wieder, endet die Beobachtung früher.
 
-The following entities are automatically created:
+Das Lüften abbrechen: den Schalter ausschalten. Mit Fensterkontakt und noch offenem Fenster übernimmt der Fensterwächter.
 
-#### Sensors
+**Wer bekommt die Meldungen?** Wer den Schalter einschaltet, bekommt die Meldungen auf seine Handys. Klappt die Zuordnung nicht, etwa weil eine Automation gestartet hat, bekommen sie alle Handys aus der Hauseinrichtung. Alarme gehen immer an alle.
 
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
+### Der Fensterwächter
 
-#### Binary Sensors
+Solange nicht gelüftet wird, bewacht der Assistent die Fenster mit Kontakt und warnt alle Handys:
 
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
+- Ein Fenster ist länger als die maximale Öffnungsdauer offen und es ist draußen kälter als die Heizgrenze (oder es gibt keinen Außenwert).
+- Der Raum kühlt unter die Alarm-Mindesttemperatur aus, während das Fenster offen ist.
+- Alle haben die Zone verlassen, aber ein Fenster ist noch offen.
+- Ohne Kontakt gibt es einmal eine Erinnerung, wenn das Schließen nach dem Lüften nicht bestätigt wurde.
 
-#### Switches
+Der Wächter übernimmt, sobald kein Lüftvorgang mehr läuft. Die Öffnungsdauer zählt ab dieser Übernahme.
 
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
+### Betrieb ohne Fensterkontakt
 
-#### Other Platforms
+Ohne Kontakt ist der Schalter der Fensterstatus. Ein Doppeltipp während des Lüftens bedeutet „Fenster ist zu“. Weil der Zustand des Fensters unbekannt ist, gibt es im Ruhezustand keinen Kälte-Alarm.
 
-Additional entities may be created depending on your device capabilities.
+### Der Assistent lernt
 
-## First Steps
+Jeder Raum lernt aus seinen Vorgängen zwei Werte: wie schnell sich die Luft austauscht und wie viel Feuchte nach dem Schließen zurückkommt. Bis es drei gültige Vorgänge gibt, gilt die Faustregel „5 Minuten plus 1 Minute je Grad Außentemperatur“, mindestens 1 Minute, höchstens die Maximaldauer. Ohne Außentemperatur gilt die Maximaldauer. Danach rechnet der Assistent mit den gelernten Werten. Vorgänge, die unterbrochen oder nach einem Neustart fortgesetzt wurden, zählen nicht oder nur eingeschränkt.
 
-### Dashboard Cards
+## Fehlersuche
 
-Add entities to your dashboard:
+### Der Marketplace bietet nur einen Commit an
 
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Lüftassistent"
+**Pre-release** ist aus. Schalte es im Eintrag ein und wähle die Version neu.
 
-Example entities card:
+### Das Repository wird nicht gefunden
 
-```yaml
-type: entities
-title: Lüftassistent
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
+Das Repository ist noch privat. Stelle es für die Installation öffentlich (siehe oben) und danach wieder privat.
 
-### Automations
+### Keine Meldungen auf dem Handy
 
-Use the integration in automations:
+- Das Handy muss unter **Handys** in den Haus-Einstellungen stehen und die Companion App einen Benachrichtigungsdienst anbieten. Sonst steht eine Warnung im Protokoll von Home Assistant, und das Lüften läuft trotzdem.
+- Starte einen Test aus dem Dashboard und prüfe, ob der Dienst `notify.mobile_app_<Handy>` funktioniert (**Entwicklerwerkzeuge** > **Aktionen**).
 
-**Example - Trigger on sensor change:**
+### Es passiert nichts nach dem Einschalten
 
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
+Mit Fensterkontakt wartet der Assistent 2 Minuten auf ein geöffnetes Fenster und bricht dann ab. Öffne das Fenster, oder prüfe, ob der Kontakt „Fenster offen“ anzeigt.
 
-**Example - Control switch based on time:**
+### „Fenster offen“ zeigt „unbekannt“
 
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
+Ein Fensterkontakt ist nicht verfügbar, zum Beispiel wegen einer leeren Batterie. Nach über einer Stunde erscheint ein Reparaturhinweis „Fensterkontakt nicht verfügbar“. Er verschwindet von selbst, sobald der Kontakt wieder da ist.
 
-## Troubleshooting
+### Das Lüften endet nach etwa einer Minute, ohne dass es gut ist
 
-### Connection Failed
+Meldet ein Raum keinen einzigen Messwert (alle Sensoren fehlen oder sind nicht verfügbar), gilt er nach einer Minute als fertig. Prüfe Temperatur- und Feuchtesensor des Raums.
 
-If setup fails with connection errors:
+### Das Lüften dauert immer bis zur Maximaldauer
 
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
+Ohne Außentemperatur kennt der Assistent keine Faustregel und nimmt die Maximaldauer. Trage in den Haus-Einstellungen einen Außensensor ein.
 
-### Entities Not Updating
+### Die Entitäts-IDs sind doppelt oder komisch
 
-If entities show "Unavailable" or don't update:
+Das Gerät heißt „Lüftung“ und Home Assistant setzt den Bereich vor die ID. Räume aus einer älteren Version behalten ihre alten IDs, bis du sie in den Entitätseinstellungen neu erzeugen lässt.
 
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
+### Diagnose und Protokoll ansehen
 
-### Debug Logging
+- **Diagnose:** **Einstellungen** > **Geräte & Dienste** > **Lüftassistent** > Menü mit den drei Punkten > **Diagnose herunterladen**. Sie enthält die Einstellungen, die Lernwerte und die letzten 50 Einträge.
+- **Ausführliches Protokoll von Home Assistant:** In `configuration.yaml` einfügen und neu laden:
 
-Enable debug logging to troubleshoot issues:
+  ```yaml
+  logger:
+    default: info
+    logs:
+      custom_components.lueftassistent: debug
+  ```
 
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.lueftassistent: debug
-```
+- **Logbuch:** Jeder Lüftvorgang steht dort, etwa „Bad: 9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“.
 
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
+## Protokoll sichern, exportieren, importieren
 
-## Next Steps
+- Das Protokoll liegt im Speicher der Integration unter `/config/.storage` und ist damit Teil jeder Home-Assistant-Sicherung. Je Raum bleiben höchstens 1000 Einträge.
+- Die Aktion `lueftassistent.export` schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Die Aktion ist nur für Administratoren. Raum, Zeitraum und Format (`csv` oder `jsonl`) sind wählbar. Die CSV öffnet sich in Excel mit richtigen Umlauten und Zahlen.
+- Der Knopf **Protokoll exportieren** am Gerät des Hauses erstellt die CSV und zeigt eine Benachrichtigung mit Download-Link. Der Link gilt 15 Minuten und verlangt eine Anmeldung.
+- Import: **Konfigurieren** > **Protokoll importieren**, Pfad der JSONL-Datei angeben und die Raumnamen den Räumen zuordnen. Das geht mit einem Export dieser Integration und mit dem Protokoll des alten Blueprints. Doppelte Vorgänge werden übersprungen, die Lernwerte des Raums werden sofort neu berechnet.
 
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/HiAnonym/ha-lueften-helfer/issues)
+## Entfernen
 
-## Support
+1. **Einstellungen** > **Geräte & Dienste** > **Lüftassistent** öffnen.
+2. Einzelne Räume über das Menü neben dem Raum löschen, oder den ganzen Eintrag über das Menü mit den drei Punkten > **Löschen**.
+3. Wenn die Integration ganz verschwinden soll: im Marketplace den Eintrag **Lüftassistent** öffnen, **Entfernen** wählen und Home Assistant neu starten. Von Hand installiert: den Ordner `custom_components/lueftassistent/` löschen und neu starten.
+4. Auf Wunsch den Ordner `lueftassistent/` im Konfigurationsordner löschen. Er enthält die lesbare Protokollkopie und die Exporte. Die Integration löscht ihn nicht selbst.
 
-For help and discussion:
-
-- [GitHub Discussions](https://github.com/HiAnonym/ha-lueften-helfer/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)
+Beim Löschen eines Raums verschwinden sein Gerät und seine Entitäten. Sein Protokoll bleibt zunächst im Speicher und ist weiter exportierbar, solange die Integration installiert ist.

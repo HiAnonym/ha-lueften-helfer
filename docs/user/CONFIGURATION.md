@@ -1,236 +1,113 @@
-# Configuration Reference
+# Einstellungen des Lüftassistenten
 
-This document describes all configuration options and settings available in the Lüftassistent custom integration.
+Diese Seite listet alle Einstellungen, die Voreinstellungen je Raumtyp, die Aktion zum Exportieren und die Datenaktualisierung. Installation und Einrichtung stehen in [`GETTING_STARTED.md`](GETTING_STARTED.md).
 
-## Integration Configuration
+## Haus
 
-### Initial Setup Options
+Einmal je Installation. Ändern: **Einstellungen** > **Geräte & Dienste** > **Lüftassistent** > **Konfigurieren** > **Haus-Einstellungen**.
 
-These options are configured during initial setup via the Home Assistant UI.
+| Feld                                     | Pflicht | Voreinstellung | Beschreibung                                                                                           |
+| ---------------------------------------- | ------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| **Außentemperatur**                      | nein    | –              | Sensor für die Temperatur draußen                                                                      |
+| **Absolute Außenfeuchte (g/m³)**         | nein    | –              | Sensor für die absolute Luftfeuchte draußen                                                            |
+| **Relative Außenfeuchte**                | nein    | –              | Ersatz, wenn die absolute Feuchte fehlt. Sie wird dann aus Temperatur und relativer Feuchte berechnet. |
+| **Wetter**                               | nein    | –              | Wetter-Entität für Wind, Böen, Windrichtung, Bewölkung und Zustand                                     |
+| **Zone**                                 | ja      | –              | Die Zone, die als zu Hause gilt                                                                        |
+| **Handys**                               | ja      | –              | Geräte der Integration Mobile App, die Meldungen bekommen. Mindestens eines.                           |
+| **Heizgrenze (°C)**                      | ja      | 15 °C          | Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem                                   |
+| **Lesbare Kopie des Protokolls anlegen** | ja      | an             | Hängt jeden Vorgang an `lueftassistent/protokoll.jsonl` im Konfigurationsordner an                     |
 
-#### Connection Settings
+Fehlen die Außenwerte, lüftet der Assistent bis zur Maximaldauer, und die Hinweise „Außenluft zu feucht“ und „draußen wärmer“ entfallen.
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+## Raum
 
-\*Required if the device/service requires authentication.
+Jeder Raum ist ein Unter-Eintrag. Anlegen und Bearbeiten sind in [`GETTING_STARTED.md`](GETTING_STARTED.md#einen-raum-einrichten) beschrieben.
 
-#### Update Settings
+| Feld                                  | Pflicht | Beschreibung                                                                                                     |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Bereich**                           | ja      | Genau ein Bereich je Raum, jeder Bereich nur einmal                                                              |
+| **Raumtyp**                           | ja      | Belegt die Zielwerte vor                                                                                         |
+| **Name**                              | nein    | Voreinstellung: Name des Bereichs. Muss unter den Räumen eindeutig sein (Groß- und Kleinschreibung zählt nicht). |
+| **Fensterkontakte**                   | nein    | Kein oder mehrere Binärsensoren. „Offen“ heißt: mindestens einer ist offen.                                      |
+| **Temperatur**, **Feuchte**           | ja      | Sensoren des Raums                                                                                               |
+| **VOC**, **PM2.5**, **PM10**, **CO₂** | nein    | Ohne Sensor ohne Wirkung                                                                                         |
+| **Thermostat**                        | nein    | Wird bisher nur im Protokoll festgehalten                                                                        |
+| **Raumvolumen (m³)**                  | nein    | Für den Wärmeverlust. Bei 0 oder leer entfällt die Berechnung.                                                   |
 
-| Option   | Type   | Required | Default  | Description                                |
-| -------- | ------ | -------- | -------- | ------------------------------------------ |
-| **Name** | string | No       | "Device" | Friendly name for the integration instance |
+### Zielwerte
 
-### Options Flow (Reconfiguration)
+| Feld                             | Bedeutung                                                                                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Untere Temperaturgrenze (°C)** | Wird der Raum kälter, endet das Lüften („zu kalt“)                                                                                                               |
+| **Obere Temperaturgrenze (°C)**  | Zählt nur, solange es draußen kühler ist als drinnen. Muss über der unteren Grenze liegen.                                                                       |
+| **Maximale Feuchte (%)**         | Zählt nur, solange Lüften die Feuchte noch senken kann (innen absolut feuchter als außen plus 0,5 g/m³). Die Grenze ist um die Rückfeuchte des Raums verschärft. |
+| **Maximales CO₂ (ppm)**          | Ohne CO₂-Sensor ohne Wirkung                                                                                                                                     |
+| **Maximales VOC**                | Einheit wie der Sensor sie meldet (Sensirion-Index)                                                                                                              |
+| **Maximales PM2.5 (µg/m³)**      | Ohne Sensor ohne Wirkung                                                                                                                                         |
+| **Maximales PM10 (µg/m³)**       | Ohne Sensor ohne Wirkung                                                                                                                                         |
+| **Maximaldauer (min)**           | Obergrenze für das Lüften und für die empfohlene Dauer                                                                                                           |
+| **Maximale Öffnungsdauer (min)** | Länger offene Fenster lösen bei Kälte draußen einen Alarm aus                                                                                                    |
+| **Alarm-Mindesttemperatur (°C)** | Ein offenes Fenster unter dieser Raumtemperatur löst Alarm aus                                                                                                   |
+| **Nachbeobachtung (min)**        | Wie lange der Raum nach dem Schließen beobachtet wird. Voreinstellung 30 Minuten.                                                                                |
+| **Countdown-Benachrichtigung**   | Zeigt die Restzeit als Countdown auf dem Handy. Voreinstellung an.                                                                                               |
 
-After initial setup, you can modify settings:
+### Voreinstellungen je Raumtyp
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Lüftassistent"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
+| Raumtyp       | Untere Grenze | Obere Grenze | Feuchte max | CO₂ max  | Alarm-Mindesttemp. | Max. Öffnung | Rückfeuchte (Start) |
+| ------------- | ------------- | ------------ | ----------- | -------- | ------------------ | ------------ | ------------------- |
+| Wohnzimmer    | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 15 min       | 0                   |
+| Schlafzimmer  | 16 °C         | 20 °C        | 55 %        | 700 ppm  | 15 °C              | 15 min       | 0                   |
+| Kinderzimmer  | 19 °C         | 23 °C        | 55 %        | 700 ppm  | 17 °C              | 10 min       | 0                   |
+| Arbeitszimmer | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 17 °C              | 15 min       | 0                   |
+| Küche         | 17 °C         | 25 °C        | 60 %        | 1000 ppm | 16 °C              | 20 min       | 0,1                 |
+| Bad           | 20 °C         | 26 °C        | 65 %        | 1000 ppm | 18 °C              | 15 min       | 0,3                 |
+| Sonstiges     | 19 °C         | 24 °C        | 55 %        | 800 ppm  | 16 °C              | 15 min       | 0                   |
 
-**Available options:**
+Für alle Raumtypen gelten VOC max 150, PM2.5 max 15 µg/m³, PM10 max 45 µg/m³ und eine Maximaldauer von 30 Minuten.
 
-- Filter replacement threshold: the remaining filter life, in percent, below which the filter replacement warning turns on
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
+Der Rückfeuchte-Startwert ist keine Einstellung. Er ist der Ausgangspunkt fürs Lernen: der Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt.
 
-## Entity Configuration
+## Wie die Daten aktualisiert werden
 
-### Entity Customization
+Die Integration fragt nichts im Netz ab. Sie liest die Zustände der Sensoren in Home Assistant und wertet sie bei jeder Änderung aus, spätestens alle 30 Sekunden während eines Lüftvorgangs. Ein laufender Vorgang übersteht einen Neustart und das Neuladen der Integration, ebenso die Nachbeobachtung, das Protokoll und die Lernwerte. Änderungen an den Zielwerten wirken sofort, ohne einen laufenden Vorgang zu stören.
 
-Customize entities via the UI or `configuration.yaml`:
+## Aktionen
 
-#### Via Home Assistant UI
+### `lueftassistent.export`
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
+Schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Nur für Administratoren. Die Antwort nennt Pfad und Anzahl der Einträge.
 
-#### Via configuration.yaml
-
-```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
-```
-
-### Disabling Entities
-
-If you don't need certain entities:
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
-
-Disabled entities won't update or consume resources.
-
-## Actions
-
-The integration provides the following actions:
-
-### `lueftassistent.refresh_data`
-
-Fetch the current device state immediately instead of waiting for the next poll.
-
-**Action data:**
-
-| Parameter         | Type   | Required | Description                        |
-| ----------------- | ------ | -------- | ---------------------------------- |
-| `config_entry_id` | string | Yes      | The configuration entry to refresh |
-
-The action returns `refreshed_at`, `success` and `value_count`, so an automation can react to
-whether the refresh actually produced data.
-
-**Example:**
+| Feld       | Pflicht | Beschreibung                                                                                                          |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Raum**   | nein    | Nur dieser Raum, mit Namen. Leer für alle Räume, auch gelöschte.                                                      |
+| **Von**    | nein    | Nur Vorgänge, die zu oder nach diesem Zeitpunkt begannen                                                              |
+| **Bis**    | nein    | Nur Vorgänge, die zu oder vor diesem Zeitpunkt begannen                                                               |
+| **Format** | nein    | `csv` (Voreinstellung; Semikolon, Dezimalkomma, UTF-8 mit BOM für Excel) oder `jsonl` (lässt sich wieder importieren) |
 
 ```yaml
-action: lueftassistent.refresh_data
+action: lueftassistent.export
 data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+  room: Bad
+  format: csv
 ```
 
-### Using actions in automations
+## Ereignis
 
-```yaml
-automation:
-  - alias: "Refresh at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: lueftassistent.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
+Jeder Lüftvorgang löst das Ereignis `lueftassistent_protokoll` aus. Es enthält den Protokolleintrag, zum Beispiel `raum`, `grund` (`done`, `cold`, `timeout` oder `closed`) und `dauer_s`. Ein Beispiel steht in [`EXAMPLES.md`](EXAMPLES.md).
 
-## Advanced Configuration
+## Reparaturhinweise
 
-### Multiple Instances
+Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt unter **Einstellungen** > **System** > **Reparaturen** den Hinweis „Fensterkontakt nicht verfügbar“. Er verschwindet von selbst, sobald der Kontakt wieder da ist.
 
-You can add multiple instances of this integration for different devices:
+## Entitäten im Detail
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Lüftassistent"
-4. Configure with different connection details
+Die Entitäten und ihre Bedeutung stehen in [`GETTING_STARTED.md`](GETTING_STARTED.md#was-jede-entität-bedeutet). Entitäten, die du nicht brauchst, lassen sich unter **Einstellungen** > **Geräte & Dienste** > **Entitäten** deaktivieren.
 
-Each instance creates separate entities with unique entity IDs.
+## Bekannte Einschränkungen
 
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration polls the device at a fixed interval chosen to suit it; the interval is not configurable. To fetch
-the current state sooner, call the `refresh_data` action, or use Home Assistant's
-[polling options](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) to disable
-polling and drive updates from an automation.
-
-## Diagnostic Data
-
-The integration provides diagnostic data for troubleshooting:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Lüftassistent"
-3. Click on the device
-4. Click **Download Diagnostics**
-
-Diagnostic data includes:
-
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
-
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
-
-```yaml
-blueprint:
-  name: Lüftassistent Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: lueftassistent
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
-```
-
-## Configuration Examples
-
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
-
-## Troubleshooting Configuration
-
-### Config Entry Fails to Load
-
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
-
-## Related Documentation
-
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/HiAnonym/ha-lueften-helfer/issues) - Report problems
+- Ein Raum ohne Fensterkontakt wartet bis zur Bestätigung („Fenster ist zu“ oder Schalter aus). Nach der maximalen Öffnungsdauer gibt es dafür einmal eine Erinnerung, nach 6 Stunden ohne Bestätigung endet der Vorgang ohne Protokoll.
+- Mit Fensterkontakt endet das Warten aufs Schließen nach 4 Stunden ohne Protokoll.
+- Ohne Handy in der Hauseinrichtung oder ohne passenden Benachrichtigungsdienst gehen keine Meldungen raus. Das Lüften läuft trotzdem.
+- Der Wärmeverlust ist nur die Luftwärme und im Bad zu niedrig, weil nasse Flächen nachdampfen.
+- Die Heizung wird nicht gesteuert. Das Thermostat erscheint nur im Protokoll.
+- Es gibt keine Steuerung von Fenstern oder Lüftern.

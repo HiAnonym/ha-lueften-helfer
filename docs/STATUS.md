@@ -57,14 +57,15 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
+- **Etappe 7 – Dokumentation** (in Prüfung): Die README ist von Resten der Vorlage befreit (Spendenlinks, Texte des Vorlagen-Autors, Entitätslisten eines Luftreinigers) und beschreibt den Lüftassistenten (auf Englisch, weil die Rechtschreibprüfung für die README nur Englisch kennt; sie verweist auf die deutschen Anleitungen). Die Anleitungen unter `docs/user/` sind neu auf Deutsch geschrieben, abweichend von der Regel für amerikanisches Englisch, weil nur Keno und die Familie sie lesen: Installation über den Marketplace, Haus und Räume einrichten, Entitäten, Bedienung, Fehlersuche, Entfernen, alle Einstellungen und die Beispiele (Doppeltipp-Kachel, Skript „Alle Räume lüften“, drei Automationen). Die Entitäts-IDs in den Beispielen sind nicht gegen eine laufende Instanz geprüft.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).
 
 ## Offen
 
-- **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
-- README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
+- **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release; die Dokumentation ist in Prüfung, siehe unten).
 
 ## Installieren und aktualisieren
 
