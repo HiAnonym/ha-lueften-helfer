@@ -147,6 +147,10 @@ Das Repository ist noch privat. Stelle es für die Installation öffentlich (sie
 
 Mit Fensterkontakt wartet der Assistent 2 Minuten auf ein geöffnetes Fenster und bricht dann ab. Öffne das Fenster, oder prüfe, ob der Kontakt „Fenster offen“ anzeigt.
 
+### Die gelernten Werte bleiben leer
+
+Ein Vorgang zählt nur, wenn er nicht nach einem Neustart fortgesetzt wurde, der Luftaustausch messbar war und der Unterschied zwischen innen und außen mindestens 2 K betrug. Für die Rückfeuchte muss außerdem die Nachbeobachtung mindestens 20 Minuten ungestört gelaufen sein. Bis 3 gültige Vorgänge da sind, gilt die Faustregel.
+
 ### „Fenster offen“ zeigt „unbekannt“
 
 Ein Fensterkontakt ist nicht verfügbar, zum Beispiel wegen einer leeren Batterie. Nach über einer Stunde erscheint ein Reparaturhinweis „Fensterkontakt nicht verfügbar“. Er verschwindet von selbst, sobald der Kontakt wieder da ist.
@@ -191,4 +195,7 @@ Das Gerät heißt „Lüftung“ und Home Assistant setzt den Bereich vor die ID
 3. Wenn die Integration ganz verschwinden soll: im Marketplace den Eintrag **Lüftassistent** öffnen, **Entfernen** wählen und Home Assistant neu starten. Von Hand installiert: den Ordner `custom_components/lueftassistent/` löschen und neu starten.
 4. Auf Wunsch den Ordner `lueftassistent/` im Konfigurationsordner löschen. Er enthält die lesbare Protokollkopie und die Exporte. Die Integration löscht ihn nicht selbst.
 
-Beim Löschen eines Raums verschwinden sein Gerät und seine Entitäten. Sein Protokoll bleibt zunächst im Speicher und ist weiter exportierbar, solange die Integration installiert ist.
+Was mit den Daten passiert:
+
+- **Raum löschen:** Gerät, Entitäten und Lernwerte des Raums verschwinden. Sein Protokoll bleibt als gelöschter Raum erhalten und steht weiter im Export.
+- **Integration löschen:** Das gespeicherte Protokoll bleibt im Speicher von Home Assistant. Wird die Integration später neu eingerichtet, erscheinen die alten Räume im Export als gelöschte Räume.

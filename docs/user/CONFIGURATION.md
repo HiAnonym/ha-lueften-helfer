@@ -110,4 +110,8 @@ Die Entitäten und ihre Bedeutung stehen in [`GETTING_STARTED.md`](GETTING_START
 - Ohne Handy in der Hauseinrichtung oder ohne passenden Benachrichtigungsdienst gehen keine Meldungen raus. Das Lüften läuft trotzdem.
 - Der Wärmeverlust ist nur die Luftwärme und im Bad zu niedrig, weil nasse Flächen nachdampfen.
 - Die Heizung wird nicht gesteuert. Das Thermostat erscheint nur im Protokoll.
+- Es gibt nur eine Hauseinrichtung je Home Assistant. Ein Raum ist genau ein Bereich, jeder Bereich nur ein Raum.
+- Meldungen erreichen nur Handys mit der Companion App (Dienste `notify.mobile_app_*`), die in der Hauseinrichtung ausgewählt sind.
+- Die gelernte Dauer braucht 3 gültige Vorgänge je Raum, bis dahin gilt die Faustregel.
+- Die Protokollkopie und die Exporte liegen im Konfigurationsordner.
 - Es gibt keine Steuerung von Fenstern oder Lüftern.

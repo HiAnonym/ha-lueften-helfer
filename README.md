@@ -19,6 +19,14 @@ Fixed rules such as "air for 10 minutes" fit no room well. A small bathroom with
 
 The learning model is deliberately simple: each room learns exactly two numbers. The log keeps all measurements, so finer models could be added later and learn from past runs.
 
+## Use cases
+
+- **Bathroom after a shower:** humidity is high and comes back from wet tiles and towels. Lüftassistent airs until the humidity stays below the limit even after the return, and learns how much comes back in this bathroom.
+- **Kitchen after cooking:** humidity, VOC or particulates are too high; airing ends as soon as they are back in range.
+- **Bedroom in the morning:** the air is often fine already. Lüftassistent then does a short fresh-air airing that exchanges the room's air once, and warns if the window is forgotten and the room cools down.
+- **Leaving the house:** if everyone leaves with a window still open, all phones get an alarm.
+- **Rooms without window contacts:** the switch stands in for the contact; a notification action confirms closing.
+
 ## What it does
 
 - **Airing with a switch.** Turn on the room's **Airing** switch, for example with a double tap on a dashboard tile. With a window contact, Lüftassistent waits up to 2 minutes for a window to open; otherwise it cancels and tells you.
@@ -147,6 +155,10 @@ The house's device has one more button, **Export protocol**.
 
 Until a room has 3 valid runs, the recommended duration is the rule of thumb: 5 minutes plus 1 minute per °C outside, at least 1 minute, at most the maximum duration. After that it is calculated from the room's learned air exchange factor and the current difference between indoor and outdoor temperature. Each new valid run moves the learned values as a running mean; after the first few runs each new run counts 20 %, so the room follows the seasons. Runs resumed after a restart do not count, and runs in rooms without a contact count half, because their closing time is less precise.
 
+### How data is updated
+
+Lüftassistent does not poll anything. It reacts to state changes of the sensors set up for a room and, while airing, evaluates at least every 30 seconds. The recommended duration follows the current outdoor temperature. Learned values change only at the end of a run, after the observation.
+
 ## Notifications
 
 Notifications go to the Companion app on the phones chosen in the house setup.
@@ -193,10 +205,25 @@ data:
 - The thermostat and the weather entity are only recorded in the log. The integration does not pause the heating and does not use wind or weather.
 - Until a room has learned its own values, the rule of thumb reaches the maximum duration quickly in warm weather.
 - Adding or deleting a room reloads the integration. Airings running in other rooms resume from storage and are marked as resumed.
+- One house setup per Home Assistant instance. A room is exactly one area, and each area can be one room only.
+- Notifications only reach phones with the Companion app (`notify.mobile_app_*` services) that are chosen in the house setup.
+- The learned duration needs 3 valid runs per room; until then the rule of thumb applies.
+- The log copy and the exports are written to the configuration directory.
 - No control of windows or fans, and no dashboard card of its own.
 - So far tested with automated tests and time-lapse simulations only, not yet with real sensors.
 
 Planned, not built: a remaining-time estimate from the measured curve, pausing the heating while airing, cross ventilation and wind in the model, converting heat loss into costs, and a dedicated panel. They are collected in [`docs/konzept.md`](docs/konzept.md) (German) and built only when needed.
+
+## Troubleshooting
+
+- **The Marketplace offers a commit instead of a version:** turn on **Pre-release** in the entry and pick the version again.
+- **No notifications:** check that the phone is listed under **Phones** in the house settings and that its `notify.mobile_app_…` service works under **Developer tools** > **Actions**. A warning in the Home Assistant log names the problem.
+- **Nothing happens after turning on Airing:** with a window contact, Lüftassistent waits 2 minutes for a window to open and then cancels. Check that **Window open** turns on.
+- **Airing ends after about a minute:** the room reported no readings. Check its temperature and humidity sensors.
+- **Airing always runs to the maximum duration:** no outdoor temperature is set up, or the room has not learned enough yet.
+- **Learned values stay empty:** a run only counts if it was not resumed after a restart, the air exchange could be measured, and the indoor-outdoor difference was at least 2 K. Return moisture also needs an uninterrupted observation of at least 20 minutes.
+- **Window open shows unknown:** a window contact is unavailable. After an hour a repair issue appears.
+- **More detail:** download the diagnostics from the integration's three-dot menu, or turn on debug logging with **Enable debug logging** on the integration's page.
 
 ## Removal
 
@@ -204,6 +231,11 @@ Planned, not built: a remaining-time estimate from the measured curve, pausing t
 2. To remove a single room, delete it from the menu next to it. To remove everything, open the three-dot menu of the entry and select **Delete**.
 3. To uninstall the code, open **Lüftassistent** in the Marketplace, select **Remove** and restart Home Assistant. After a manual installation, delete `custom_components/lueftassistent/` and restart.
 4. If you no longer need them, delete the folder `lueftassistent/` in the configuration directory. It holds the readable copy of the log and the exports; the integration does not remove it.
+
+What happens to the data:
+
+- **Deleting a room** removes its device, entities and learned values. Its log is kept as a deleted room and stays in the export.
+- **Deleting the integration** leaves its stored log in Home Assistant's storage. If you set it up again later, the old rooms show up as deleted rooms in the export.
 
 ## Further documentation
 
