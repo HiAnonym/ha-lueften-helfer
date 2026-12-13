@@ -33,6 +33,14 @@
   "options": {
     "step": {
       "init": {
+        "title": "Lüftassistent",
+        "description": "Was möchtest du ändern?",
+        "menu_options": {
+          "house": "Haus-Einstellungen",
+          "import_protocol": "Protokoll importieren"
+        }
+      },
+      "house": {
         "title": "Haus",
         "description": "Einstellungen für das ganze Haus. Außensensoren und Wetter sind optional.",
         "data": {
@@ -55,10 +63,32 @@
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
           "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an."
         }
+      },
+      "import_protocol": {
+        "title": "Protokoll importieren",
+        "description": "Liest eine JSONL-Datei: einen Export dieser Integration oder das Protokoll des alten Blueprints. Zeilen, die kein Eintrag sind, etwa die Kopfzeilen der File-Integration, werden übersprungen.",
+        "data": {
+          "path": "Pfad der Datei"
+        },
+        "data_description": {
+          "path": "Die Datei muss im Konfigurationsordner oder in einem von Home Assistant erlaubten Ordner liegen."
+        }
+      },
+      "import_rooms": {
+        "title": "Räume zuordnen",
+        "description": "Es wurden {total} Vorgänge für diese Raumnamen gefunden: {rooms}. Wähle für jeden Namen einen Raum. Vorgänge, die ein Raum schon hat, werden nicht doppelt eingetragen."
       }
     },
     "error": {
-      "no_mobile_devices": "Mindestens ein Handy auswählen."
+      "no_mobile_devices": "Mindestens ein Handy auswählen.",
+      "path_not_allowed": "Home Assistant erlaubt diesen Ordner nicht.",
+      "file_not_found": "Unter diesem Pfad gibt es keine Datei.",
+      "file_unreadable": "Die Datei lässt sich nicht lesen.",
+      "no_entries": "Die Datei enthält keine brauchbaren Einträge."
+    },
+    "abort": {
+      "not_loaded": "Die Integration ist nicht geladen.",
+      "import_done": "{added} Vorgänge hinzugefügt, {duplicates} übersprungen, weil sie schon da waren."
     }
   },
   "config_subentries": {
@@ -186,6 +216,12 @@
         "bathroom": "Bad",
         "other": "Sonstiges"
       }
+    },
+    "export_format": {
+      "options": {
+        "csv": "CSV (Excel)",
+        "jsonl": "JSONL (wieder importierbar)"
+      }
     }
   },
   "entity": {
@@ -249,6 +285,9 @@
     "button": {
       "window_closed": {
         "name": "Fenster ist zu"
+      },
+      "export_protocol": {
+        "name": "Protokoll exportieren"
       }
     },
     "calendar": {
@@ -398,12 +437,57 @@
     },
     "nobody_message": {
       "message": "Alle haben {zone} verlassen, aber im Raum „{room}“ ist noch offen: {windows}."
+    },
+    "export_title": {
+      "message": "Protokoll exportiert"
+    },
+    "export_done": {
+      "message": "{count} Lüftvorgänge wurden exportiert. [Datei herunterladen]({link}) (der Link gilt 15 Minuten und setzt eine Anmeldung voraus). Die Datei liegt auch unter {path}."
+    },
+    "export_empty": {
+      "message": "Es gibt noch nichts zu exportieren: Es wurde noch kein Lüftvorgang aufgezeichnet."
+    },
+    "export_period": {
+      "message": "Der Beginn des Zeitraums liegt nach seinem Ende."
+    },
+    "export_not_loaded": {
+      "message": "Die Integration ist nicht geladen."
+    },
+    "import_target_archive": {
+      "message": "Als gelöschten Raum aufbewahren"
+    },
+    "import_target_skip": {
+      "message": "Verwerfen"
     }
   },
   "issues": {
     "contact_unavailable": {
       "title": "Fensterkontakt nicht verfügbar",
       "description": "Der Fensterkontakt „{contact}“ im Raum „{room}“ ist seit über einer Stunde nicht verfügbar. Solange das so ist, kann der Lüftassistent das Fenster dieses Raums nicht überwachen. Bitte Batterie, Funkverbindung oder die Einrichtung des Kontakts prüfen. Dieser Hinweis verschwindet von selbst, sobald der Kontakt wieder da ist."
+    }
+  },
+  "services": {
+    "export": {
+      "name": "Protokoll exportieren",
+      "description": "Schreibt das Protokoll der Lüftvorgänge als CSV- oder JSONL-Datei in den Ordner lueftassistent/export des Konfigurationsordners.",
+      "fields": {
+        "room": {
+          "name": "Raum",
+          "description": "Nur dieser Raum, mit Namen. Leer für alle Räume, auch gelöschte."
+        },
+        "since": {
+          "name": "Von",
+          "description": "Nur Vorgänge, die zu oder nach diesem Zeitpunkt begannen."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Nur Vorgänge, die zu oder vor diesem Zeitpunkt begannen."
+        },
+        "format": {
+          "name": "Format",
+          "description": "CSV öffnet sich in Excel, JSONL lässt sich wieder importieren."
+        }
+      }
     }
   }
 }

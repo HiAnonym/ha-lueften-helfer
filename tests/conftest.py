@@ -69,7 +69,9 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 def isolated_config_dir(request: pytest.FixtureRequest, tmp_path: Path) -> None:
     """Point the configuration directory of a test's Home Assistant at a temporary one, so the protocol copy stays out of the repository."""
     if "hass" in request.fixturenames:
-        request.getfixturevalue("hass").config.config_dir = str(tmp_path)
+        hass = request.getfixturevalue("hass")
+        hass.config.config_dir = str(tmp_path)
+        hass.config.allowlist_external_dirs.add(str(tmp_path))
 
 
 @pytest.fixture
