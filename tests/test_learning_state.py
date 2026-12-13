@@ -261,3 +261,32 @@ async def test_diagnostics_show_the_learned_values(hass: HomeAssistant) -> None:
     result = await async_get_config_entry_diagnostics(hass, entry)
 
     assert result["rooms"][ROOM_ID]["learned"]["exchange_count"] == 0
+
+
+def _imported(start: str) -> dict[str, Any]:
+    """A line of the old blueprint's log: ΔT is (22 + 21.1) / 2 - 2 K and n_h 3.8/h."""
+    entry = _protocol_entry(3.8, start=start, share=0.1)
+    entry["version"] = 1
+    entry["werte_start"] = {"t": 22.0}
+    entry["werte_ende"] = {"t": 21.1}
+    entry["umgebung"] = {"t_aussen": 2.0}
+    return entry
+
+
+async def test_an_import_recomputes_the_learned_values(hass: HomeAssistant) -> None:
+    """Imported entries teach the room at once; importing the same runs again changes nothing."""
+    entry = await _setup(hass)
+    room = entry.runtime_data.rooms[ROOM_ID]
+    assert room.learned["exchange_count"] == 0
+
+    added = room.async_import_entries([_imported(f"2026-01-0{day}T08:00:00+00:00") for day in (3, 1, 2)])
+    await hass.async_block_till_done()
+
+    assert added == 3
+    assert room.learned["exchange_count"] == 3
+    assert room.learned["return_moisture_count"] == 3
+    assert room.learned["exchange"] == pytest.approx(3.8 / (21.55 - 2.0) ** 0.5)
+    assert hass.states.get(RATE).attributes["entries"] == 3
+
+    assert room.async_import_entries([_imported("2026-01-01T08:00:00+00:00")]) == 0
+    assert room.learned["exchange_count"] == 3

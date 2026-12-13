@@ -17,9 +17,12 @@ from .coordinator import RoomCoordinator, StateStore
 from .coordinator.contacts import ContactWatch
 from .coordinator.messages import ACTION_PREFIX
 from .data import LueftassistentData, house_settings
+from .service_actions import async_setup_services
+from .service_actions.download import ExportDownloadView
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .data import LueftassistentConfigEntry
 
@@ -34,6 +37,19 @@ PLATFORMS: list[Platform] = [
 MOBILE_APP_ACTION_EVENT = "mobile_app_notification_action"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """
+    Register the actions and the download page of the export, which exist as long as the integration does.
+
+    Returns:
+        True, always.
+
+    """
+    async_setup_services(hass)
+    hass.http.register_view(ExportDownloadView())
+    return True
 
 
 async def async_setup_entry(

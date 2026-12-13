@@ -2,8 +2,10 @@
 
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
+import uuid
 
 from custom_components.lueftassistent.const import DOMAIN
+from custom_components.lueftassistent.utils.protocol_format import start_key
 from homeassistant.helpers.storage import Store
 
 if TYPE_CHECKING:
@@ -13,6 +15,42 @@ STORE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.state"
 SAVE_DELAY_S = 1
 MAX_PROTOCOL_ENTRIES = 1000
+
+
+def heat_of(entry: dict[str, Any]) -> float:
+    """
+    Return the heat loss of an entry.
+
+    Returns:
+        The kWh, 0 when the entry has none.
+
+    """
+    return float((entry.get("ergebnis") or {}).get("waerme_kwh") or 0.0)
+
+
+def merge_entries(protocol: list[dict[str, Any]], entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """
+    Merge entries into a protocol in start order, skipping those whose start is already there, within the size limit.
+
+    Args:
+        protocol: The stored protocol, changed in place.
+        entries: The entries to add.
+
+    Returns:
+        The entries that were added.
+
+    """
+    known = {start_key(entry) for entry in protocol}
+    added = []
+    for entry in sorted(entries, key=lambda item: start_key(item) or 0):
+        if (key := start_key(entry)) is not None and key not in known:
+            known.add(key)
+            added.append(entry)
+    protocol.extend(added)
+    protocol.sort(key=lambda item: start_key(item) or 0)
+    del protocol[:-MAX_PROTOCOL_ENTRIES]
+    return [entry for entry in added if any(entry is kept for kept in protocol)]
+
 
 type Migration = Callable[[dict[str, Any]], dict[str, Any]]
 
@@ -102,6 +140,32 @@ class StateStore:
                     "protocol": protocol,
                     "heat_total_kwh": removed.get("heat_total_kwh", 0.0),
                 }
+
+    def add_to_archive(self, name: str, entries: list[dict[str, Any]]) -> int:
+        """
+        Add entries to the archived room of that name, ignoring case, or to a new archived room.
+
+        Entries whose start the archived room already has are skipped.
+
+        Args:
+            name: The name of the room the entries belong to.
+            entries: Entries already adopted to the current schema; they get the archived room's ID.
+
+        Returns:
+            How many entries were added.
+
+        """
+        room_id = next(
+            (key for key, archived in self.archive.items() if archived["name"].casefold() == name.casefold()),
+            f"archive_{uuid.uuid4().hex[:12]}",
+        )
+        archived = self.archive.setdefault(room_id, {"name": name, "protocol": [], "heat_total_kwh": 0.0})
+        added = merge_entries(
+            archived["protocol"], [{**entry, "raum": archived["name"], "raum_id": room_id} for entry in entries]
+        )
+        archived["heat_total_kwh"] = round(archived["heat_total_kwh"] + sum(heat_of(entry) for entry in added), 4)
+        self.save()
+        return len(added)
 
     def save(self) -> None:
         """Schedule a save; several changes within a second become one write."""

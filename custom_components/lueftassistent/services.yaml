@@ -1,0 +1,26 @@
+export:
+  fields:
+    room:
+      required: false
+      example: Bad
+      selector:
+        text:
+    since:
+      required: false
+      example: "2026-01-01 00:00:00"
+      selector:
+        datetime:
+    until:
+      required: false
+      example: "2026-12-31 23:59:59"
+      selector:
+        datetime:
+    format:
+      required: false
+      default: csv
+      selector:
+        select:
+          translation_key: export_format
+          options:
+            - csv
+            - jsonl

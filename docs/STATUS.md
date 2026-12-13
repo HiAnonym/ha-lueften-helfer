@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Protokoll nach außen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind ebenfalls zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
+Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Protokoll nach außen) sind zusammengeführt, Etappe 4b (Import und Export) ist in Prüfung, die Beta `0.2.0-beta.1` ist veröffentlicht. Die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind ebenfalls zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -29,13 +29,20 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Jeder Lüftvorgang löst das Ereignis `lueftassistent_protokoll` aus, erscheint im Logbuch („9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“) und wird als eine Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt. Die Kopie lässt sich in den Haus-Einstellungen abschalten, ein Schreibfehler wird nur als Warnung ins Protokoll von Home Assistant geschrieben.
   - Neue Entitäten je Raum: „Wärmeverlust letzter Vorgang“, „Wärmeverlust gesamt“ (läuft weiter, auch wenn alte Einträge herausfallen), „Lüftvorgänge“ (Anzahl, Diagnose), „Letzter Lüftvorgang“ (mit den Kerndaten als Attribute) und der Kalender „Lüftvorgänge“.
   - Die Diagnose enthält die letzten 50 Einträge je Raum (Personennamen geschwärzt) und eine Übersicht der archivierten Räume.
-  - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export in 4b nimmt das Archiv mit.
+  - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export nimmt das Archiv mit.
+
+- **Etappe 4b – Import und Export** (in Prüfung):
+  - Die Haus-Einstellungen haben jetzt ein Menü: „Haus-Einstellungen“ und „Protokoll importieren“. Der Import liest eine JSONL-Datei (Vorschlag `/config/lueften/protokoll.jsonl`), überspringt Zeilen ohne JSON wie die Kopfzeilen der File-Integration und lässt jeden Raumnamen aus der Datei einem Raum zuordnen, als gelöschten Raum aufbewahren oder verwerfen. Vorgänge, die ein Raum schon hat (gleicher Start), werden nicht doppelt eingetragen. Einträge des alten Blueprints (Version 1) bekommen `quelle: blueprint` und die Raum-ID.
+  - Neue Aktion `lueftassistent.export` (nur für Administratoren): Raum, Zeitraum und Format `csv` oder `jsonl` sind wählbar, die Datei liegt in `/config/lueftassistent/export/`, die Antwort nennt Pfad und Anzahl. Die CSV hat Semikolon, Dezimalkomma und UTF-8 mit BOM, damit Excel sie direkt richtig öffnet. Gelöschte Räume sind dabei.
+  - Neuer Knopf „Protokoll exportieren“ am Haus-Gerät: erstellt die CSV und zeigt eine Benachrichtigung mit Download-Link, der 15 Minuten gilt und eine Anmeldung voraussetzt.
+  - Die Integration hängt jetzt von `http` ab (für den Download).
 
 - **Etappe 5 – Lernmodell** (Pull Request offen, noch nicht zusammengeführt):
   - Jeder Raum lernt nach jedem Protokolleintrag zwei Werte (Konzept 10): den Luftaustausch k und die Rückfeuchte r. Sie werden im Speicher des Raums gesichert und überstehen Neustarts. Räume mit vorhandenem Protokoll rechnen sie einmal daraus nach.
   - Das Feuchte-Ziel nutzt das gelernte r (vorher den Startwert des Raumtyps, solange nichts gelernt ist). Die empfohlene Dauer kommt ab 3 gültigen Vorgängen aus k, davor gilt die Faustregel.
   - Neue Entitäten je Raum: Sensor „Luftwechselrate (gelernt)“ (Diagnose, erwartete Rate bei den aktuellen Temperaturen, k als Attribut), Sensor „Rückfeuchte-Anteil (gelernt)“ (Diagnose) und der Knopf „Lernwerte zurücksetzen“. Die Diagnose enthält die Lernwerte.
-  - Der Reset setzt k auf „unbekannt“ und r auf den Startwert zurück und merkt sich den Zeitpunkt. Das Protokoll bleibt. Eine spätere Neuberechnung (`RoomCoordinator.async_relearn()`, dafür ist der Import aus 4b gedacht) berücksichtigt nur Vorgänge, deren Protokolleintrag nach dem Reset geschrieben wurde.
+  - Der Reset setzt k auf „unbekannt“ und r auf den Startwert zurück und merkt sich den Zeitpunkt. Das Protokoll bleibt. Eine spätere Neuberechnung (`RoomCoordinator.async_relearn()`) berücksichtigt nur Vorgänge, deren Protokolleintrag nach dem Reset geschrieben wurde.
+  - Der Import aus 4b rechnet die Lernwerte des Raums sofort aus dem Protokoll neu, sobald Einträge dazugekommen sind. Importierte Vorgänge lehren den Raum also ohne weiteren Schritt.
   - Neues Szenario `bad5` im Zeitraffer-Skript: fünf Lüftvorgänge im Bad hintereinander mit einer Tabelle, wie sich k, r und die empfohlene Dauer entwickeln.
 
 - **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
@@ -56,7 +63,7 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Offen
 
-- **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
+- **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
 ## Installieren und aktualisieren

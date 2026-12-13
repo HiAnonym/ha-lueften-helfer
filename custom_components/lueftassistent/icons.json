@@ -44,12 +44,20 @@
       },
       "reset_learning": {
         "default": "mdi:restore"
+      },
+      "export_protocol": {
+        "default": "mdi:file-export"
       }
     },
     "calendar": {
       "ventilation_calendar": {
         "default": "mdi:calendar-clock"
       }
+    }
+  },
+  "services": {
+    "export": {
+      "service": "mdi:file-export"
     }
   }
 }

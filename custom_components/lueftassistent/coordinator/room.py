@@ -53,13 +53,14 @@ from custom_components.lueftassistent.coordinator.run import (
     MODE_HELPER,
     Run,
 )
-from custom_components.lueftassistent.coordinator.store import MAX_PROTOCOL_ENTRIES
+from custom_components.lueftassistent.coordinator.store import MAX_PROTOCOL_ENTRIES, heat_of, merge_entries
 from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
 from custom_components.lueftassistent.utils.guard import GuardState, guard_alarms
 from custom_components.lueftassistent.utils.learning import expected_rate, recommended_duration_s
 from custom_components.lueftassistent.utils.physics import absolute_humidity, humidity_target
+from custom_components.lueftassistent.utils.protocol_format import adopt
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -226,6 +227,29 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self._learning.reset()
         self._state.save()
         self._refresh()
+
+    @callback
+    def async_import_entries(self, entries: list[dict[str, Any]]) -> int:
+        """
+        Add imported protocol entries to the room, skipping runs it already has.
+
+        Args:
+            entries: Entries read from a file; they are adopted to this room.
+
+        Returns:
+            How many entries were added; the learned values are recomputed from the protocol when there are any.
+
+        """
+        adopted = [adopt(entry, room=self.subentry.title, room_id=self.subentry.subentry_id) for entry in entries]
+        added = merge_entries(self._stored["protocol"], adopted)
+        if added:
+            self._learning.relearn()
+        self._stored["heat_total_kwh"] = round(
+            self._stored["heat_total_kwh"] + sum(heat_of(entry) for entry in added), 4
+        )
+        self._state.save()
+        self._refresh()
+        return len(added)
 
     async def _async_update_data(self) -> RoomData:
         return self._compute()
