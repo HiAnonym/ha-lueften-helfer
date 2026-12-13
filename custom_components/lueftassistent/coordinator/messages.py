@@ -38,15 +38,17 @@ def action_id(room_id: str) -> str:
     return f"{ACTION_PREFIX}{room_id}"
 
 
-def tag(room: str, suffix: str = "") -> str:
+def tag(room_id: str, suffix: str = "") -> str:
     """
-    Return the notification tag of a room: ``<domain>_<room>`` plus a suffix for the other kinds.
+    Return the notification tag of a room: ``<domain>_<room ID>`` plus a suffix for the other kinds.
+
+    The ID, not the name, so that rooms never share a tag and a rename keeps the notification.
 
     Returns:
         The tag.
 
     """
-    return f"{DOMAIN}_{slugify(room)}{suffix}"
+    return f"{DOMAIN}_{slugify(room_id)}{suffix}"
 
 
 def _actions(texts: Texts, room_id: str) -> list[dict[str, str]]:
@@ -61,6 +63,7 @@ def countdown(
     texts: Texts,
     *,
     room: str,
+    room_id: str,
     run: Run,
     ends_at: datetime | None,
     open_values: tuple[str, ...],
@@ -88,7 +91,7 @@ def countdown(
     else:
         message = texts.get("countdown_update", values=_labels(texts, open_values), until=until)
     data: dict[str, Any] = {
-        "tag": tag(room, "_live"),
+        "tag": tag(room_id, "_live"),
         "live_update": True,
         "chronometer": ends_at is not None,
         "alert_once": True,
@@ -106,7 +109,7 @@ def countdown(
     return texts.get("countdown_title", room=room), message.strip(), data
 
 
-def not_opened(texts: Texts, *, room: str) -> Message:
+def not_opened(texts: Texts, *, room: str, room_id: str) -> Message:
     """
     Compose the message for a start where no window was opened in time (specification 5.1).
 
@@ -114,7 +117,7 @@ def not_opened(texts: Texts, *, room: str) -> Message:
         The title, text and notification data.
 
     """
-    return texts.get("no_window_title", room=room), texts.get("no_window_message"), {"tag": tag(room)}
+    return texts.get("no_window_title", room=room), texts.get("no_window_message"), {"tag": tag(room_id)}
 
 
 def _main_text(texts: Texts, run: Run, reason: EndReason, limit: float, minutes: str) -> str:
@@ -171,7 +174,7 @@ def ending(
     if heat_kwh is not None:
         parts.append(texts.get("detail_heat", value=texts.number(heat_kwh, 2)))
 
-    data: dict[str, Any] = {"tag": tag(room), "priority": "high", "ttl": 0}
+    data: dict[str, Any] = {"tag": tag(room_id), "priority": "high", "ttl": 0}
     if not has_contacts:
         data["actions"] = _actions(texts, room_id)
     message = first_line if not parts else f"{first_line}\n{' · '.join(parts)}"
@@ -187,7 +190,7 @@ def alarm(texts: Texts, *, room: str, room_id: str, kind: str, has_contacts: boo
 
     """
     data: dict[str, Any] = {
-        "tag": tag(room, "_alarm"),
+        "tag": tag(room_id, "_alarm"),
         "priority": "high",
         "ttl": 0,
         "channel": ALARM_CHANNEL,

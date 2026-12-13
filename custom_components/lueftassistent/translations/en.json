@@ -163,6 +163,7 @@
         }
       },
       "error": {
+        "name_exists": "A room with this name already exists.",
         "temperature_range": "The lower limit must be below the upper limit."
       },
       "abort": {
