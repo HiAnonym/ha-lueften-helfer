@@ -163,6 +163,7 @@
         }
       },
       "error": {
+        "name_exists": "Ein Raum mit diesem Namen gibt es schon.",
         "temperature_range": "Die untere Grenze muss unter der oberen liegen."
       },
       "abort": {

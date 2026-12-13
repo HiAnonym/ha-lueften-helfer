@@ -167,6 +167,25 @@ async def test_create_room_prefills_targets_from_the_room_type(
     assert device.name == "Schlafzimmer"
 
 
+async def test_room_names_are_unique_ignoring_case(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """A new room may not take the name of another room, whatever its capitals; a room may keep its own name."""
+    result = await hass.config_entries.subentries.async_init(
+        (init_integration.entry_id, SUBENTRY_TYPE_ROOM),
+        context={"source": SOURCE_USER},
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**NEW_ROOM_DEVICES, CONF_ROOM_NAME: " bad "}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_ROOM_NAME: "name_exists"}
+
+    result = await init_integration.start_subentry_reconfigure_flow(hass, "room_bad")
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], _devices(init_integration.subentries["room_bad"].data)
+    )
+    assert result["step_id"] == "targets"
+
+
 async def test_room_targets_are_validated(hass: HomeAssistant, house_entry: MockConfigEntry) -> None:
     """Inconsistent ranges keep the target form open."""
     house_entry.add_to_hass(hass)
