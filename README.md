@@ -29,40 +29,11 @@ Uncomment and customize these badges if you want to use them:
 
 <!-- ha-marketplace:exclude-end -->
 
-## ✨ Features
+## What it does
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
+Lüftassistent helps you ventilate properly, room by room. You start ventilating with a switch, and it watches temperature, humidity and, where available, VOC, particulates and CO₂. When the air is good again it tells you on your phone that the window can be closed, and it estimates the time left. While no ventilation is running it guards open windows and warns when one stays open too long, the room cools down, or everyone has left home. Every ventilation run is logged.
 
-<details>
-<summary><strong>Setup and maintenance features</strong></summary>
-
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Choose when the filter replacement warning turns on
-- **Custom Actions**: Advanced control with built-in actions
-
-</details>
-
-**This integration will set up the following platforms.**
-
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
-
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+Setup happens entirely in the UI: the house once (outdoor sensors, phones, heating limit), then each room as its own sub-entry. Everything is calculated locally, with no cloud. This description gets more detailed with the final release.
 
 ## 🚀 Quick Start
 
@@ -76,7 +47,7 @@ In the Marketplace, open this repository and select **Download**. It loads right
 
 Click the button below to open this repository in the Marketplace:
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=ha-lueften-helfer&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=HiAnonym&repository=ha-lueften-helfer&category=integration)
 
 An installation made through HACS earlier carries over to the Marketplace on its own.
 
@@ -107,11 +78,8 @@ Click the button below to open the configuration dialog:
 
 Follow the setup wizard:
 
-1. Enter your username
-2. Enter your password
-3. Click Submit
-
-That's it! The integration will start loading your data.
+1. Choose the zone and the phones, optionally the outdoor sensors, and set the heating limit
+2. Then add each room with **Add room**
 
 #### Option 2: Manual Configuration
 
