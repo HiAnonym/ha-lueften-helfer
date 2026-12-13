@@ -71,7 +71,8 @@
     "airing_ends": "Lüften endet: {reason}",
     "status_change": "Status: {name}",
     "run_finished": "Vorgang abgeschlossen und protokolliert",
-    "idle": "Ruhe"
+    "idle": "Ruhe",
+    "notification_cleared": "Meldung entfernt"
   },
   "scenarios": {
     "t1": {

@@ -5,7 +5,7 @@ from itertools import pairwise
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.lueftassistent.const import (
     CONF_AREA,
@@ -27,6 +27,7 @@ from custom_components.lueftassistent.utils.room_types import template_values
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import ATTR_ENTITY_ID, EVENT_CALL_SERVICE, STATE_OFF, STATE_ON
 from homeassistant.core import Event, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .scenarios import Action, Keyframe, Scenario
 from .texts import TEXTS, ui
@@ -57,7 +58,18 @@ def setting_line(scenario: Scenario) -> str:
     )
 
 
-def _entry(scenario: Scenario) -> MockConfigEntry:
+def _phone(hass: HomeAssistant) -> str:
+    """Register a phone of the Companion app with its notify service and return its device id."""
+    mobile = MockConfigEntry(domain="mobile_app", data={"device_name": "Handy"})
+    mobile.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=mobile.entry_id, identifiers={("mobile_app", "Handy")}, name="Handy"
+    )
+    async_mock_service(hass, "notify", "mobile_app_handy")
+    return device.id
+
+
+def _entry(scenario: Scenario, phone: str) -> MockConfigEntry:
     room: dict[str, Any] = {
         CONF_ROOM_NAME: "Raum",
         CONF_AREA: "room",
@@ -75,7 +87,7 @@ def _entry(scenario: Scenario) -> MockConfigEntry:
         title="Lüftassistent",
         data={
             CONF_ZONE: "zone.home",
-            CONF_MOBILE_DEVICES: ["device_a"],
+            CONF_MOBILE_DEVICES: [phone],
             CONF_HEATING_LIMIT: 15.0,
             CONF_OUTDOOR_TEMPERATURE: OUT_TEMPERATURE,
             CONF_OUTDOOR_ABSOLUTE_HUMIDITY: OUT_HUMIDITY,
@@ -132,7 +144,11 @@ async def run_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory, scen
     def _record_service(event: Event) -> None:
         if event.data.get("domain") == "notify":
             data = event.data.get("service_data", {})
-            notifications.append(ui("notification", title=data.get("title", ""), message=data.get("message", "")))
+            if data.get("message") == "clear_notification":
+                notifications.append(ui("notification_cleared"))
+                return
+            message = " / ".join(str(data.get("message", "")).splitlines())
+            notifications.append(ui("notification", title=data.get("title", ""), message=message))
 
     hass.bus.async_listen(EVENT_CALL_SERVICE, _record_service)
 
@@ -143,11 +159,12 @@ async def run_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory, scen
     hass.states.async_set(HUMIDITY, humidity)
     if scenario.contact:
         hass.states.async_set(CONTACT, STATE_OFF)
-    entry = _entry(scenario)
+    entry = _entry(scenario, _phone(hass))
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
+    hass.config.language = "de"
     pending = sorted(scenario.actions, key=lambda action: action.minute)
     previous: tuple[str, tuple[str, ...], tuple[str, ...]] = ("idle", (), ())
     last_row = -10_000
