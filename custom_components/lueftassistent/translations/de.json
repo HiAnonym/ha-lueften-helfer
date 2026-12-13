@@ -101,43 +101,40 @@
       "step": {
         "user": {
           "title": "Raum hinzufügen",
-          "description": "Name, Typ und Sensoren des Raums. Nur Temperatur und Feuchte sind Pflicht.",
+          "description": "Wähle den Bereich, aus dem der Raum besteht. Der Raum heißt wie der Bereich, und jeder Bereich kann nur einmal ein Raum sein.",
           "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "room_type": "Raumtyp",
-            "window_contacts": "Fensterkontakte",
-            "temperature": "Temperatur",
-            "humidity": "Feuchte",
-            "voc": "VOC",
-            "pm25": "PM2.5",
-            "pm10": "PM10",
-            "co2": "CO₂",
-            "thermostat": "Thermostat",
-            "volume": "Raumvolumen (m³)"
+            "area": "Bereich"
           },
           "data_description": {
-            "name": "Der Name des Raums.",
-            "area": "Ordnet den Raum einer Etage zu.",
-            "room_type": "Belegt die Zielwerte auf der nächsten Seite vor.",
-            "window_contacts": "Ohne Kontakt gilt der Lüften-Schalter zugleich als Fensterstatus.",
-            "temperature": "Sensor für die Raumtemperatur.",
-            "humidity": "Sensor für die Raumfeuchte.",
-            "voc": "Optionaler Luftqualitätssensor.",
-            "pm25": "Optionaler Feinstaubsensor.",
-            "pm10": "Optionaler Feinstaubsensor.",
-            "co2": "Optionaler Kohlendioxid-Sensor.",
-            "thermostat": "Optionale Klima-Entität des Raums.",
-            "volume": "0 oder leer schaltet die Wärmeverlust-Berechnung ab."
+            "area": "Räume heißen nach ihrem Bereich."
           }
         },
         "reconfigure": {
           "title": "Raum bearbeiten",
-          "description": "Name, Typ und Sensoren des Raums. Nur Temperatur und Feuchte sind Pflicht.",
+          "description": "Wähle den Bereich, aus dem der Raum besteht. Der Raum heißt wie der Bereich, und jeder Bereich kann nur einmal ein Raum sein.",
           "data": {
-            "name": "Name",
-            "area": "Bereich",
+            "area": "Bereich"
+          },
+          "data_description": {
+            "area": "Räume heißen nach ihrem Bereich."
+          }
+        },
+        "type": {
+          "title": "Raumtyp",
+          "description": "Raumtyp und Name für den Bereich {area}. Der Typ wird aus dem Bereichsnamen vorgeschlagen und füllt die Zielwerte vor.",
+          "data": {
             "room_type": "Raumtyp",
+            "name": "Name"
+          },
+          "data_description": {
+            "room_type": "Belegt die Zielwerte auf der nächsten Seite vor.",
+            "name": "Leer lassen, dann gilt der Name des Bereichs. Er steht in Meldungen und im Protokoll."
+          }
+        },
+        "sensors": {
+          "title": "Sensoren",
+          "description": "Vorgeschlagen aus den Geräten im Bereich {area}. Nur Temperatur und Feuchte sind Pflicht.",
+          "data": {
             "window_contacts": "Fensterkontakte",
             "temperature": "Temperatur",
             "humidity": "Feuchte",
@@ -149,9 +146,6 @@
             "volume": "Raumvolumen (m³)"
           },
           "data_description": {
-            "name": "Der Name des Raums.",
-            "area": "Ordnet den Raum einer Etage zu.",
-            "room_type": "Belegt die Zielwerte auf der nächsten Seite vor.",
             "window_contacts": "Ohne Kontakt gilt der Lüften-Schalter zugleich als Fensterstatus.",
             "temperature": "Sensor für die Raumtemperatur.",
             "humidity": "Sensor für die Raumfeuchte.",
@@ -198,7 +192,8 @@
       },
       "error": {
         "name_exists": "Ein Raum mit diesem Namen gibt es schon.",
-        "temperature_range": "Die untere Grenze muss unter der oberen liegen."
+        "temperature_range": "Die untere Grenze muss unter der oberen liegen.",
+        "area_exists": "Dieser Bereich ist schon ein Raum."
       },
       "abort": {
         "reconfigure_successful": "Der Raum wurde aktualisiert."
@@ -222,6 +217,11 @@
         "csv": "CSV (Excel)",
         "jsonl": "JSONL (wieder importierbar)"
       }
+    }
+  },
+  "device": {
+    "ventilation": {
+      "name": "Lüftung"
     }
   },
   "entity": {

@@ -24,6 +24,8 @@ from custom_components.lueftassistent.const import (
 from custom_components.lueftassistent.utils.room_types import template_values
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.util import slugify
 
 HOUSE_DATA: dict[str, Any] = {
     CONF_ZONE: "zone.home",
@@ -33,7 +35,7 @@ HOUSE_DATA: dict[str, Any] = {
 
 ROOM_WITH_CONTACT: dict[str, Any] = {
     CONF_ROOM_NAME: "Bad",
-    CONF_AREA: "bathroom",
+    CONF_AREA: "bad",
     CONF_ROOM_TYPE: "bathroom",
     CONF_WINDOW_CONTACTS: ["binary_sensor.bad_fenster", "binary_sensor.bad_dach"],
     CONF_TEMPERATURE: "sensor.bad_temperature",
@@ -43,7 +45,7 @@ ROOM_WITH_CONTACT: dict[str, Any] = {
 
 ROOM_WITHOUT_CONTACT: dict[str, Any] = {
     CONF_ROOM_NAME: "Büro",
-    CONF_AREA: "office",
+    CONF_AREA: slugify("Büro"),
     CONF_ROOM_TYPE: "office",
     CONF_TEMPERATURE: "sensor.buero_temperature",
     CONF_HUMIDITY: "sensor.buero_humidity",
@@ -72,6 +74,15 @@ def isolated_config_dir(request: pytest.FixtureRequest, tmp_path: Path) -> None:
         hass = request.getfixturevalue("hass")
         hass.config.config_dir = str(tmp_path)
         hass.config.allowlist_external_dirs.add(str(tmp_path))
+
+
+@pytest.fixture(autouse=True)
+def areas(request: pytest.FixtureRequest) -> None:
+    """Create the areas the rooms of the tests are made of; entity IDs start with the area name."""
+    if "hass" in request.fixturenames:
+        registry = ar.async_get(request.getfixturevalue("hass"))
+        for name in ("Bad", "Büro", "Raum"):
+            registry.async_create(name)
 
 
 @pytest.fixture

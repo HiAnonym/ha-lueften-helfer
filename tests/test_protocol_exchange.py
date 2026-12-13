@@ -98,7 +98,7 @@ async def test_t12_import_skips_headers_duplicates_and_assigns_rooms(
     assert protocol[0]["quelle"] == "blueprint"
     assert protocol[0]["raum_id"] == "room_bad"
     assert protocol[0]["version"] == 2
-    assert hass.states.get("sensor.bad_ventilation_runs").state == "2"
+    assert hass.states.get("sensor.bad_ventilation_ventilation_runs").state == "2"
     assert init_integration.runtime_data.state.archive == {}
 
 

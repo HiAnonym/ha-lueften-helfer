@@ -36,17 +36,17 @@ from homeassistant.util import dt as dt_util
 
 TEMPERATURE = "sensor.raum_temperature"
 HUMIDITY = "sensor.raum_humidity"
-SWITCH = "switch.raum_ventilation"
-HEAT_TOTAL = "sensor.raum_heat_loss_total"
-HEAT_LAST = "sensor.raum_heat_loss_of_last_run"
-RUN_COUNT = "sensor.raum_ventilation_runs"
-LAST_RUN = "sensor.raum_last_ventilation"
+SWITCH = "switch.raum_ventilation_airing"
+HEAT_TOTAL = "sensor.raum_ventilation_heat_loss_total"
+HEAT_LAST = "sensor.raum_ventilation_heat_loss_of_last_run"
+RUN_COUNT = "sensor.raum_ventilation_ventilation_runs"
+LAST_RUN = "sensor.raum_ventilation_last_ventilation"
 
 
 def _entry() -> MockConfigEntry:
     room = {
         CONF_ROOM_NAME: "Raum",
-        CONF_AREA: "room",
+        CONF_AREA: "raum",
         CONF_ROOM_TYPE: "other",
         CONF_TEMPERATURE: TEMPERATURE,
         CONF_HUMIDITY: HUMIDITY,
@@ -160,7 +160,7 @@ async def test_an_unwritable_copy_is_logged_and_does_not_disturb(
     await _winter_run(hass, freezer, entry)
 
     assert len(entry.runtime_data.state.room("room_1")["protocol"]) == 1
-    assert hass.states.get("sensor.raum_status").state == "idle"
+    assert hass.states.get("sensor.raum_ventilation_status").state == "idle"
     assert "Could not append to the protocol copy" in caplog.text
 
 
@@ -221,7 +221,7 @@ async def test_the_calendar_lists_runs_as_appointments(
         "calendar",
         "get_events",
         {
-            "entity_id": "calendar.raum_ventilation_runs",
+            "entity_id": "calendar.raum_ventilation_ventilation_runs",
             "start_date_time": started - timedelta(hours=1),
             "end_date_time": started + timedelta(hours=2),
         },
@@ -229,7 +229,7 @@ async def test_the_calendar_lists_runs_as_appointments(
         return_response=True,
     )
 
-    (event,) = response["calendar.raum_ventilation_runs"]["events"]
+    (event,) = response["calendar.raum_ventilation_ventilation_runs"]["events"]
     assert event["summary"].startswith("Raum: 9 min gelüftet")
 
 

@@ -7,7 +7,6 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lueftassistent import async_setup_entry
 from custom_components.lueftassistent.config_flow_handler.config_flow import house_suggestions
-from custom_components.lueftassistent.config_flow_handler.schemas import get_room_devices_schema
 from custom_components.lueftassistent.const import (
     CONF_ALARM_MIN_TEMPERATURE,
     CONF_AREA,
@@ -29,23 +28,34 @@ from custom_components.lueftassistent.utils.room_types import template_values
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
 SETUP_ENTRY = "custom_components.lueftassistent.async_setup_entry"
 
-NEW_ROOM_DEVICES: dict[str, Any] = {
-    CONF_ROOM_NAME: "Schlafzimmer",
-    CONF_AREA: "bedroom",
-    CONF_ROOM_TYPE: "bedroom",
+NEW_ROOM_SENSORS: dict[str, Any] = {
     CONF_TEMPERATURE: "sensor.schlaf_temperature",
     CONF_HUMIDITY: "sensor.schlaf_humidity",
 }
 
 
-def _devices(data: Any) -> dict[str, Any]:
-    """Return only the fields the first room form offers, as the UI would submit them."""
-    fields = {str(key) for key in get_room_devices_schema().schema}
-    return {key: value for key, value in data.items() if key in fields}
+def _room_fields(data: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Split stored room data into what the type form and what the sensors form submit."""
+    type_form = {key: data[key] for key in (CONF_ROOM_TYPE, CONF_ROOM_NAME) if key in data}
+    sensors = {key: value for key, value in data.items() if key in SENSOR_FIELDS}
+    return type_form, sensors
+
+
+SENSOR_FIELDS = {
+    "window_contacts",
+    "temperature",
+    "humidity",
+    "voc",
+    "pm25",
+    "pm10",
+    "co2",
+    "thermostat",
+    "volume",
+}
 
 
 def _suggested(result: dict[str, Any]) -> dict[str, Any]:
@@ -134,22 +144,57 @@ async def test_options_change_the_house_and_reload_once(
     assert setup_entry.call_count == 1
 
 
-async def test_create_room_prefills_targets_from_the_room_type(
-    hass: HomeAssistant,
-    house_entry: MockConfigEntry,
-) -> None:
-    """A new room is created in two steps; the second starts from the room type's template."""
-    house_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(house_entry.entry_id)
-    await hass.async_block_till_done()
-
+async def _start_room_flow(hass: HomeAssistant, entry: MockConfigEntry, area_id: str) -> dict[str, Any]:
     result = await hass.config_entries.subentries.async_init(
-        (house_entry.entry_id, SUBENTRY_TYPE_ROOM),
+        (entry.entry_id, SUBENTRY_TYPE_ROOM),
         context={"source": SOURCE_USER},
     )
     assert result["step_id"] == "user"
+    return await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_AREA: area_id})
 
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], NEW_ROOM_DEVICES)
+
+async def test_create_room_suggests_type_and_sensors_from_the_area(
+    hass: HomeAssistant,
+    house_entry: MockConfigEntry,
+) -> None:
+    """A new room takes its name from the area; type and sensors are suggested and the targets follow the type."""
+    house_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(house_entry.entry_id)
+    await hass.async_block_till_done()
+    area = ar.async_get(hass).async_create("Schlafzimmer")
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=house_entry.entry_id,
+        identifiers={("test", "schlaf")},
+    )
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
+    registry = er.async_get(hass)
+    for domain, entity, device_class in (
+        ("sensor", "schlaf_temperature", "temperature"),
+        ("sensor", "schlaf_humidity", "humidity"),
+        ("binary_sensor", "schlaf_fenster", "window"),
+    ):
+        registry.async_get_or_create(
+            domain,
+            "test",
+            entity,
+            suggested_object_id=entity,
+            device_id=device.id,
+            original_device_class=device_class,
+        )
+
+    result = await _start_room_flow(hass, house_entry, area.id)
+    assert result["step_id"] == "type"
+    assert _suggested(result)[CONF_ROOM_TYPE] == "bedroom"
+
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_ROOM_TYPE: "bedroom"})
+    assert result["step_id"] == "sensors"
+    assert _suggested(result) == {
+        CONF_TEMPERATURE: "sensor.schlaf_temperature",
+        CONF_HUMIDITY: "sensor.schlaf_humidity",
+        "window_contacts": ["binary_sensor.schlaf_fenster"],
+    }
+
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], _suggested(result))
     assert result["step_id"] == "targets"
     assert _suggested(result)[CONF_TEMPERATURE_MAX] == 20
     assert _suggested(result)[CONF_ALARM_MIN_TEMPERATURE] == 15
@@ -161,42 +206,86 @@ async def test_create_room_prefills_targets_from_the_room_type(
     assert result["title"] == "Schlafzimmer"
     (subentry,) = house_entry.subentries.values()
     assert subentry.subentry_type == SUBENTRY_TYPE_ROOM
+    assert subentry.data[CONF_AREA] == area.id
     assert subentry.data[CONF_ROOM_TYPE] == "bedroom"
-    assert subentry.data[CONF_TEMPERATURE] == "sensor.schlaf_temperature"
+    assert CONF_ROOM_NAME not in subentry.data
 
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, subentry.subentry_id), house_entry.entry_id)
     assert device is not None
-    assert device.name == "Schlafzimmer"
+    assert device.name == "Ventilation"
+    assert device.area_id == area.id
+    assert hass.states.get("switch.schlafzimmer_ventilation_airing") is not None
 
 
-async def test_room_names_are_unique_ignoring_case(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
-    """A new room may not take the name of another room, whatever its capitals; a room may keep its own name."""
+async def test_create_room_with_an_own_name(hass: HomeAssistant, house_entry: MockConfigEntry) -> None:
+    """A name entered on the type form replaces the area name as the room's title."""
+    house_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(house_entry.entry_id)
+    area = ar.async_get(hass).async_create("Obergeschoss Bad")
+
+    result = await _start_room_flow(hass, house_entry, area.id)
+    assert _suggested(result)[CONF_ROOM_TYPE] == "bathroom"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {CONF_ROOM_TYPE: "bathroom", CONF_ROOM_NAME: " Gästebad "}
+    )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], NEW_ROOM_SENSORS)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], template_values("bathroom"))
+
+    assert result["title"] == "Gästebad"
+    (subentry,) = house_entry.subentries.values()
+    assert subentry.data[CONF_ROOM_NAME] == "Gästebad"
+
+
+async def test_an_area_can_only_be_a_room_once(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Another room's area is refused, the room's own area is not."""
     result = await hass.config_entries.subentries.async_init(
         (init_integration.entry_id, SUBENTRY_TYPE_ROOM),
         context={"source": SOURCE_USER},
     )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_AREA: "bad"})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_AREA: "area_exists"}
+
+    result = await init_integration.start_subentry_reconfigure_flow(hass, "room_bad")
+    assert _suggested(result)[CONF_AREA] == "bad"
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_AREA: "bad"})
+    assert result["step_id"] == "type"
+    assert _suggested(result)[CONF_ROOM_NAME] == "Bad"
+
+
+async def test_room_names_are_unique_ignoring_case(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """A room may not take the name of another room, whatever its capitals."""
+    area = ar.async_get(hass).async_create("Flur")
+    result = await _start_room_flow(hass, init_integration, area.id)
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {**NEW_ROOM_DEVICES, CONF_ROOM_NAME: " bad "}
+        result["flow_id"], {CONF_ROOM_TYPE: "other", CONF_ROOM_NAME: " bad "}
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_ROOM_NAME: "name_exists"}
 
-    result = await init_integration.start_subentry_reconfigure_flow(hass, "room_bad")
-    result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], _devices(init_integration.subentries["room_bad"].data)
-    )
-    assert result["step_id"] == "targets"
+
+async def _reconfigure_to_sensors(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    stored: dict[str, Any],
+) -> dict[str, Any]:
+    result = await entry.start_subentry_reconfigure_flow(hass, "room_bad")
+    assert result["step_id"] == "reconfigure"
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_AREA: stored[CONF_AREA]})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], _room_fields(stored)[0])
+    assert result["step_id"] == "sensors"
+    assert _suggested(result)[CONF_TEMPERATURE] == stored[CONF_TEMPERATURE]
+    return result
 
 
 async def test_room_targets_are_validated(hass: HomeAssistant, house_entry: MockConfigEntry) -> None:
     """Inconsistent ranges keep the target form open."""
     house_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(house_entry.entry_id)
-    result = await hass.config_entries.subentries.async_init(
-        (house_entry.entry_id, SUBENTRY_TYPE_ROOM),
-        context={"source": SOURCE_USER},
-    )
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], NEW_ROOM_DEVICES)
+    area = ar.async_get(hass).async_create("Schlafzimmer")
+    result = await _start_room_flow(hass, house_entry, area.id)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_ROOM_TYPE: "bedroom"})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], NEW_ROOM_SENSORS)
 
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
@@ -217,11 +306,8 @@ async def test_reconfigure_keeps_stored_targets_for_the_same_type(
     hass.config_entries.async_update_subentry(init_integration, subentry, data=stored)
     await hass.async_block_till_done()
 
-    result = await init_integration.start_subentry_reconfigure_flow(hass, "room_bad")
-    assert result["step_id"] == "reconfigure"
-    assert _suggested(result)[CONF_ROOM_NAME] == "Bad"
-
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], _devices(stored))
+    result = await _reconfigure_to_sensors(hass, init_integration, stored)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], _room_fields(stored)[1])
     assert result["step_id"] == "targets"
     assert _suggested(result)[CONF_TEMPERATURE_MIN] == 21.5
 
@@ -242,12 +328,9 @@ async def test_reconfigure_with_a_new_type_uses_its_template(
     init_integration: MockConfigEntry,
 ) -> None:
     """Changing the room type pre-fills the targets of the new type."""
-    result = await init_integration.start_subentry_reconfigure_flow(hass, "room_bad")
-
-    result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"],
-        {**_devices(init_integration.subentries["room_bad"].data), CONF_ROOM_TYPE: "bedroom"},
-    )
+    stored = dict(init_integration.subentries["room_bad"].data)
+    result = await _reconfigure_to_sensors(hass, init_integration, stored | {CONF_ROOM_TYPE: "bedroom"})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], _room_fields(stored)[1])
 
     assert _suggested(result)[CONF_TEMPERATURE_MAX] == 20
     assert _suggested(result)[CONF_ALARM_MIN_TEMPERATURE] == 15
@@ -264,5 +347,5 @@ async def test_delete_room_removes_its_device_and_entities(
     device_registry = dr.async_get(hass)
     assert device_registry.async_get_device_by_identifier((DOMAIN, "room_bad"), init_integration.entry_id) is None
     assert device_registry.async_get_device_by_identifier((DOMAIN, "room_buero"), init_integration.entry_id) is not None
-    assert hass.states.get("switch.bad_ventilation") is None
-    assert hass.states.get("switch.buro_ventilation") is not None
+    assert hass.states.get("switch.bad_ventilation_airing") is None
+    assert hass.states.get("switch.buro_ventilation_airing") is not None

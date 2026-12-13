@@ -10,6 +10,7 @@ from aiohttp import web
 from custom_components.lueftassistent.const import DOMAIN
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.http.auth import async_sign_path
+from homeassistant.helpers.http import KEY_HASS
 
 from .export import FILE_PREFIX, export_directory
 
@@ -49,7 +50,7 @@ class ExportDownloadView(HomeAssistantView):
         """
         if not NAME_PATTERN.fullmatch(name):
             return web.Response(status=HTTPStatus.NOT_FOUND)
-        hass: HomeAssistant = request.app["hass"]
+        hass = request.app[KEY_HASS]
         path = export_directory(hass) / name
         if not await hass.async_add_executor_job(path.is_file):
             return web.Response(status=HTTPStatus.NOT_FOUND)
