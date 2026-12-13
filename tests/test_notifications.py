@@ -531,3 +531,51 @@ async def test_no_phone_to_notify_is_logged(
     await _turn_on(hass)
 
     assert "No phone to notify for" in caplog.text
+
+
+async def test_guard_state_survives_a_contact_that_drops_out(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A contact that is briefly unavailable neither closes the window nor lets the alarm come again."""
+    device, calls = _phone(hass, "Anna Phone")
+    _outside(hass, 5)
+    _air(hass, 21, 50)
+    hass.states.async_set(CONTACT, STATE_OFF)
+    await _setup(hass, _entry([device], contact=True))
+    hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 16 * 60)
+    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+
+    hass.states.async_set(CONTACT, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.raum_window_open").state == "unknown"
+    await _wait(hass, freezer, 60)
+    hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 16 * 60)
+    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+
+
+async def test_guard_state_survives_a_restart_with_a_late_contact(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A contact that has no state yet when the integration starts does not reset the stored guard."""
+    device, calls = _phone(hass, "Anna Phone")
+    _outside(hass, 5)
+    _air(hass, 21, 50)
+    hass.states.async_set(CONTACT, STATE_OFF)
+    entry = await _setup(hass, _entry([device], contact=True))
+    hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 16 * 60)
+    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_remove(CONTACT)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 16 * 60)
+    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
