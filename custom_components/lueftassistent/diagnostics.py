@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from .data import LueftassistentConfigEntry
 
 TO_REDACT = {CONF_MOBILE_DEVICES}
+PROTOCOL_ENTRIES = 50
+PROTOCOL_REDACT = {"person"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -26,7 +28,7 @@ async def async_get_config_entry_diagnostics(
     Return diagnostics for a config entry.
 
     Returns:
-        The redacted house settings and the configuration and state of each room.
+        The redacted house settings, the configuration, state and last 50 protocol entries of each room, and the archive.
 
     """
     return {
@@ -41,7 +43,14 @@ async def async_get_config_entry_diagnostics(
                 "config": dict(coordinator.subentry.data),
                 "ventilating": coordinator.data.ventilating,
                 "window_open": coordinator.data.window_open,
+                "run_count": coordinator.data.run_count,
+                "heat_total_kwh": coordinator.data.heat_total_kwh,
+                "protocol": async_redact_data(coordinator.protocol[-PROTOCOL_ENTRIES:], PROTOCOL_REDACT),
             }
             for subentry_id, coordinator in entry.runtime_data.rooms.items()
+        },
+        "archive": {
+            room_id: {"name": archived["name"], "entries": len(archived["protocol"])}
+            for room_id, archived in entry.runtime_data.state.archive.items()
         },
     }

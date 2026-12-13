@@ -8,9 +8,11 @@ from custom_components.lueftassistent.const import (
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_RELATIVE_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
+    CONF_PROTOCOL_COPY,
     CONF_WEATHER,
     CONF_ZONE,
     DEFAULT_HEATING_LIMIT,
+    DEFAULT_PROTOCOL_COPY,
 )
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.helpers import selector
@@ -53,6 +55,7 @@ def get_house_schema() -> probatio.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 ),
             ),
+            probatio.Required(CONF_PROTOCOL_COPY, default=DEFAULT_PROTOCOL_COPY): selector.BooleanSelector(),
         },
     )
 

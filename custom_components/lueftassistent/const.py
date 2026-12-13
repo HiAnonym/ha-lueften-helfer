@@ -28,8 +28,10 @@ CONF_WEATHER = "weather"
 CONF_ZONE = "zone"
 CONF_MOBILE_DEVICES = "mobile_devices"
 CONF_HEATING_LIMIT = "heating_limit"
+CONF_PROTOCOL_COPY = "protocol_copy"
 
 DEFAULT_HEATING_LIMIT = 15.0
+DEFAULT_PROTOCOL_COPY = True
 
 # Room settings (subentry data).
 CONF_ROOM_NAME = "name"

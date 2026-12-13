@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Das Werkzeug aus 3c (Zeitraffer und Dev-Räume) ist in Prüfung, die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
+Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Protokoll nach außen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind ebenfalls zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -25,6 +25,12 @@ Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, di
   - Wird ein Wert, der zu Beginn zu hoch war, während des Lüftens unlesbar, zählt er nicht als im Ziel. Das Lüften endet dann nach der empfohlenen Dauer, und die Meldung sagt nicht „im grünen Bereich“.
   - Der Richtwert für T16 im Konzept ist auf etwa 57 % korrigiert.
 
+- **Etappe 4a – Protokoll nach außen** (zusammengeführt):
+  - Jeder Lüftvorgang löst das Ereignis `lueftassistent_protokoll` aus, erscheint im Logbuch („9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“) und wird als eine Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt. Die Kopie lässt sich in den Haus-Einstellungen abschalten, ein Schreibfehler wird nur als Warnung ins Protokoll von Home Assistant geschrieben.
+  - Neue Entitäten je Raum: „Wärmeverlust letzter Vorgang“, „Wärmeverlust gesamt“ (läuft weiter, auch wenn alte Einträge herausfallen), „Lüftvorgänge“ (Anzahl, Diagnose), „Letzter Lüftvorgang“ (mit den Kerndaten als Attribute) und der Kalender „Lüftvorgänge“.
+  - Die Diagnose enthält die letzten 50 Einträge je Raum (Personennamen geschwärzt) und eine Übersicht der archivierten Räume.
+  - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export in 4b nimmt das Archiv mit.
+
 - **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
 
 - **Korrekturen nach der Gesamtdurchsicht** (zusammengeführt, für die nächste Beta gesammelt):
@@ -41,8 +47,7 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Offen
 
-- **Etappe 3c – Werkzeug** ist gebaut (siehe unten) und in Prüfung.
-- **Etappe 4 – Protokoll** (Ereignis, Import, Export und Ansicht), **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
+- **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
 ## Installieren und aktualisieren
@@ -91,4 +96,4 @@ Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 
 ## Nächster Schritt
 
-Pull-Request für das Werkzeug (3c) prüfen und zusammenführen, dann den Test in der Entwicklungsinstanz mit den zwei Räumen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
+Test in der Entwicklungsinstanz mit den zwei Räumen, dann Etappe 4b (Import und Export). Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen.

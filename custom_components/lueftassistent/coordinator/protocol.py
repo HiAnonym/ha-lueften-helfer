@@ -134,3 +134,27 @@ def build_entry(
         "heizung_ende": run.heating_end,
         "ergebnis": _result(run, volume, duration_s, values_after),
     }
+
+
+def summary(entry: dict[str, Any]) -> dict[str, Any]:
+    """
+    Pick the figures of an entry worth showing as attributes of the sensor "Last ventilation".
+
+    Returns:
+        A flat dictionary with the times, the reason, the humidity and temperature before and after, and the heat loss.
+
+    """
+    start, end = entry.get("werte_start", {}), entry.get("werte_ende", {})
+    result = entry.get("ergebnis", {})
+    return {
+        "started": entry["start"],
+        "ended": entry["ende"],  # codespell:ignore ende
+        "duration_minutes": round(entry["dauer_s"] / 60, 1),
+        "reason": entry.get("grund"),
+        "humidity_start": start.get("rh"),
+        "humidity_end": end.get("rh"),
+        "temperature_start": start.get("t"),
+        "temperature_end": end.get("t"),
+        "air_changes": result.get("luftwechsel"),
+        "heat_loss_kwh": result.get("waerme_kwh"),
+    }
