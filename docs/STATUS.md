@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern) ist zusammengeführt, Etappe 3b (Meldungen) ist gebaut und in Prüfung. Das Konzept wurde vereinfacht (siehe unten).
+Stand: Etappe 3a (Lüftlogik, Kern) und Etappe 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Nach einer Gesamtdurchsicht von `main` sind mehrere kleine Korrekturen in Prüfung (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -17,7 +17,7 @@ Stand: Etappe 3a (Lüftlogik, Kern) ist zusammengeführt, Etappe 3b (Meldungen) 
   - Ein laufender Vorgang übersteht Neustart und Neuladen. Das gilt auch für das Ändern eines Raums: Änderungen an den Einstellungen wirken sofort, ohne den Vorgang zu stören. Umbenennen, Raum anlegen oder löschen und Fensterkontakte hinzufügen oder entfernen laden die Entitäten neu, der Vorgang kommt aus dem Speicher zurück.
   - Am Ende jedes Vorgangs entsteht ein Protokolleintrag (Konzept 9.1) im Speicher der Integration, mit Versionsnummer und Migrationsfunktion.
 
-- **Etappe 3b – Meldungen und Fensterwächter** (in Prüfung):
+- **Etappe 3b – Meldungen und Fensterwächter** (zusammengeführt):
   - Meldungen gehen an die Person, die den Schalter eingeschaltet hat (über Benutzer, Person, Geräte-Tracker und die Handys aus der Hauseinrichtung). Klappt das nicht, etwa bei einer Automation, gehen sie an alle Handys. Alarme gehen immer an alle. Die Texte sind auf Deutsch und Englisch, je nach Sprache von Home Assistant.
   - Countdown-Meldung beim Lüften (Live-Update mit Stoppuhr, wird aktualisiert und am Ende entfernt), Ende-Meldung mit Messwerten, Außentemperatur und Wärmeverlust, Meldung „kein Fenster geöffnet“. Ohne Fensterkontakt hat die Ende-Meldung die Aktion „Fenster ist zu“, die wie der Knopf wirkt.
   - Fensterwächter: Alarm bei zu lange offenem Fenster (nur wenn es draußen kälter ist als die Heizgrenze), bei Auskühlen (erneut erst, wenn die Temperatur zwischendurch 0,5 K über der Grenze lag) und wenn alle das Zuhause verlassen. Er übernimmt, sobald kein Lüftvorgang mehr läuft; die Öffnungsdauer zählt ab dieser Übernahme. Ohne Kontakt gibt es eine einmalige Erinnerung, wenn das Schließen nicht bestätigt wurde.
@@ -25,7 +25,15 @@ Stand: Etappe 3a (Lüftlogik, Kern) ist zusammengeführt, Etappe 3b (Meldungen) 
   - Wird ein Wert, der zu Beginn zu hoch war, während des Lüftens unlesbar, zählt er nicht als im Ziel. Das Lüften endet dann nach der empfohlenen Dauer, und die Meldung sagt nicht „im grünen Bereich“.
   - Der Richtwert für T16 im Konzept ist auf etwa 57 % korrigiert.
 
-- **Korrektur – Sichtbarkeit** (in Prüfung): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
+- **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
+
+- **Korrekturen nach der Gesamtdurchsicht** (in Prüfung, als kleine eigene Pull Requests, für die nächste Beta gesammelt):
+  - Der Fensterwächter alarmiert nicht mehr doppelt, wenn ein Fensterkontakt kurz „nicht verfügbar“ ist oder nach einem Neustart spät erscheint. „Fenster offen“ zeigt dann „unbekannt“ statt „zu“.
+  - Die README beschreibt den Lüftassistenten statt der Vorlage, und der Marketplace-Link zeigt auf das richtige Repository.
+  - Eine Meldung ohne erreichbares Handy steht als Warnung im Log. Ein Handy, das nicht antwortet, hält die anderen nicht mehr auf.
+  - Raumnamen sind eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Der Benachrichtigungs-Tag hängt an der Raum-ID statt am Namen.
+  - Texte mit „1 Minute“ im Singular.
+  - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
 
 ## Neues Konzept
 
@@ -58,11 +66,11 @@ Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `
 ## Bekannte Probleme
 
 - Ein Raum ohne Fensterkontakt wartet bis zur Bestätigung („Fenster ist zu“ oder Schalter aus). Die Ende-Meldung hat dafür die Aktion „Fenster ist zu“, zusätzlich gibt es eine Erinnerung nach der maximalen Öffnungsdauer.
-- Kein Handy in der Hauseinrichtung oder kein passender Benachrichtigungsdienst der Companion-App: Dann gehen keine Meldungen raus. Das Lüften selbst läuft unverändert weiter.
+- Kein Handy in der Hauseinrichtung oder kein passender Benachrichtigungsdienst der Companion-App: Dann gehen keine Meldungen raus und im Log steht eine Warnung. Das Lüften selbst läuft unverändert weiter.
 - Meldet ein Raum nach dem Start keinen einzigen Messwert (alle Sensoren fehlen oder sind nicht verfügbar), gilt er nach einer Minute als „fertig“. Das folgt dem Konzept (fehlende Werte werden übersprungen).
 - Anlegen oder Löschen eines Raums lädt die Integration neu. Laufende Vorgänge anderer Räume kommen aus dem Speicher zurück und werden als „fortgesetzt“ markiert.
 - Es gibt noch keine Prüfung in einem laufenden Home Assistant mit echten Sensoren. Alles ist bisher nur mit automatischen Tests geprüft.
 
 ## Nächster Schritt
 
-Freigabe von Etappe 3b abwarten, zusammenführen, dann den Release-Pull-Request für die Beta `0.2.0-beta.1` zusammenführen und im echten Home Assistant testen. Danach Etappe 3c (Werkzeug).
+Die Korrektur-Pull-Requests prüfen und zusammenführen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Danach Etappe 3c (Werkzeug) und Etappe 4 (Protokoll). Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
