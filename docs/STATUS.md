@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a und 3b sind zusammengeführt, Etappe 4a (Protokoll nach außen) ist gebaut und in Prüfung. Das Konzept wurde vereinfacht (siehe unten).
+Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, das Werkzeug aus 3c (Zeitraffer und Dev-Räume) und Etappe 4a (Protokoll nach außen) sind in Prüfung. Das Konzept wurde vereinfacht (siehe unten).
 
 ## Erledigt
 
@@ -17,7 +17,7 @@ Stand: Etappe 3a und 3b sind zusammengeführt, Etappe 4a (Protokoll nach außen)
   - Ein laufender Vorgang übersteht Neustart und Neuladen. Das gilt auch für das Ändern eines Raums: Änderungen an den Einstellungen wirken sofort, ohne den Vorgang zu stören. Umbenennen, Raum anlegen oder löschen und Fensterkontakte hinzufügen oder entfernen laden die Entitäten neu, der Vorgang kommt aus dem Speicher zurück.
   - Am Ende jedes Vorgangs entsteht ein Protokolleintrag (Konzept 9.1) im Speicher der Integration, mit Versionsnummer und Migrationsfunktion.
 
-- **Etappe 3b – Meldungen und Fensterwächter** (in Prüfung):
+- **Etappe 3b – Meldungen und Fensterwächter** (zusammengeführt):
   - Meldungen gehen an die Person, die den Schalter eingeschaltet hat (über Benutzer, Person, Geräte-Tracker und die Handys aus der Hauseinrichtung). Klappt das nicht, etwa bei einer Automation, gehen sie an alle Handys. Alarme gehen immer an alle. Die Texte sind auf Deutsch und Englisch, je nach Sprache von Home Assistant.
   - Countdown-Meldung beim Lüften (Live-Update mit Stoppuhr, wird aktualisiert und am Ende entfernt), Ende-Meldung mit Messwerten, Außentemperatur und Wärmeverlust, Meldung „kein Fenster geöffnet“. Ohne Fensterkontakt hat die Ende-Meldung die Aktion „Fenster ist zu“, die wie der Knopf wirkt.
   - Fensterwächter: Alarm bei zu lange offenem Fenster (nur wenn es draußen kälter ist als die Heizgrenze), bei Auskühlen (erneut erst, wenn die Temperatur zwischendurch 0,5 K über der Grenze lag) und wenn alle das Zuhause verlassen. Er übernimmt, sobald kein Lüftvorgang mehr läuft; die Öffnungsdauer zählt ab dieser Übernahme. Ohne Kontakt gibt es eine einmalige Erinnerung, wenn das Schließen nicht bestätigt wurde.
@@ -31,7 +31,7 @@ Stand: Etappe 3a und 3b sind zusammengeführt, Etappe 4a (Protokoll nach außen)
   - Die Diagnose enthält die letzten 50 Einträge je Raum (Personennamen geschwärzt) und eine Übersicht der archivierten Räume.
   - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export in 4b nimmt das Archiv mit.
 
-- **Korrektur – Sichtbarkeit** (in Prüfung): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
+- **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
 
 ## Neues Konzept
 
@@ -39,7 +39,7 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Offen
 
-- **Etappe 3c – Werkzeug:** Entwicklungs-Konfiguration mit zwei simulierten Räumen und `script/simulate` mit festen Szenarien (Winter mit hoher Feuchte, Frischluft bei 0 °C, Frost, Bad mit Rückfeuchte, Sommer mit feuchter Außenluft). Die Beta-Version ist an Etappe 3b gehängt.
+- **Etappe 3c – Werkzeug** ist gebaut (siehe unten) und in Prüfung.
 - **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
@@ -59,7 +59,25 @@ Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `
 
 ## Zeitraffer-Skript
 
-`script/simulate` entsteht in Etappe 3c. Es spielt simulierte Sensorkurven mit vorgespulter Zeit ab und druckt eine Zeitleiste mit Status, Restzeit und Meldungen. Der genaue Aufruf und die Optionen werden hier eingetragen, sobald das Skript existiert.
+`script/simulate` spielt feste Szenarien mit simulierten Sensorkurven ab und druckt eine Zeitleiste auf Deutsch: Zeit, Status, Restzeit, Temperatur, Feuchte und was passiert. Die Zeit läuft nur in der Testumgebung schneller (30-Sekunden-Schritte, eingefrorene Uhr), der Produktivcode ist unverändert. Meldungen an die Handys erscheinen in der Zeitleiste, sobald ein Benachrichtigungsdienst aufgerufen wird.
+
+```bash
+script/simulate            # alle Szenarien
+script/simulate t16        # eines
+script/simulate --list     # die Namen
+```
+
+Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `frost` (−5 °C, endet mit „zu kalt“), `t16` (Bad mit Rückfeuchte), `t3` (Sommer mit feuchter Außenluft). Sie liegen als Daten in `tests/simulation/scenarios.py` und laufen auch bei `script/test` mit, jeweils mit der erwarteten Endursache.
+
+## Entwicklungs-Konfiguration mit zwei simulierten Räumen
+
+Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
+
+1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular (`sensor.carport_temperature` und `sensor.carport_absolute_luftfeuchtigkeit`).
+2. `script/seed-dev-rooms` registriert ein simuliertes Handy, legt das Haus und die Räume „Sim Bad“ (mit Fensterkontakt) und „Sim Büro“ (ohne) über die Formulare der Integration an. Es ist wiederholbar.
+3. Danach lassen sich Temperatur, Feuchte, Außenwerte und das Fenster im Dashboard mit den Reglern verstellen.
+
+`config/configuration.yaml` bekommt dafür nur eine Zeile (`packages`).
 
 ## Bekannte Probleme
 
@@ -71,4 +89,4 @@ Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `
 
 ## Nächster Schritt
 
-Freigabe von Etappe 4a abwarten, dann Etappe 4b (Import und Export). Es wird vorerst keine weitere Beta veröffentlicht.
+Pull-Request für das Werkzeug (3c) und Etappe 4a prüfen und zusammenführen, dann Etappe 4b (Import und Export). Es wird vorerst keine weitere Beta veröffentlicht.

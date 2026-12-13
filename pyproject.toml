@@ -256,6 +256,9 @@ split-on-trailing-comma = false
     "D",       # Docstrings not required in tests
     "PTH",     # Use pathlib - temporary exemption for tests
 ]
+"tests/simulation/*" = [
+    "TID251", # The simulation helpers import each other relatively, which ruff resolves to the banned `tests`
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 25
