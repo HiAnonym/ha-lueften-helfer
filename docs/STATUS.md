@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, das Werkzeug aus 3c (Zeitraffer und Dev-Räume) und Etappe 4a (Protokoll nach außen) sind in Prüfung. Das Konzept wurde vereinfacht (siehe unten).
+Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Protokoll nach außen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Die kleinen Korrekturen nach einer Gesamtdurchsicht von `main` sind ebenfalls zusammengeführt (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -25,7 +25,7 @@ Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, da
   - Wird ein Wert, der zu Beginn zu hoch war, während des Lüftens unlesbar, zählt er nicht als im Ziel. Das Lüften endet dann nach der empfohlenen Dauer, und die Meldung sagt nicht „im grünen Bereich“.
   - Der Richtwert für T16 im Konzept ist auf etwa 57 % korrigiert.
 
-- **Etappe 4a – Protokoll nach außen** (in Prüfung):
+- **Etappe 4a – Protokoll nach außen** (zusammengeführt):
   - Jeder Lüftvorgang löst das Ereignis `lueftassistent_protokoll` aus, erscheint im Logbuch („9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“) und wird als eine Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt. Die Kopie lässt sich in den Haus-Einstellungen abschalten, ein Schreibfehler wird nur als Warnung ins Protokoll von Home Assistant geschrieben.
   - Neue Entitäten je Raum: „Wärmeverlust letzter Vorgang“, „Wärmeverlust gesamt“ (läuft weiter, auch wenn alte Einträge herausfallen), „Lüftvorgänge“ (Anzahl, Diagnose), „Letzter Lüftvorgang“ (mit den Kerndaten als Attribute) und der Kalender „Lüftvorgänge“.
   - Die Diagnose enthält die letzten 50 Einträge je Raum (Personennamen geschwärzt) und eine Übersicht der archivierten Räume.
@@ -33,13 +33,20 @@ Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, da
 
 - **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
 
+- **Korrekturen nach der Gesamtdurchsicht** (zusammengeführt, für die nächste Beta gesammelt):
+  - Der Fensterwächter alarmiert nicht mehr doppelt, wenn ein Fensterkontakt kurz „nicht verfügbar“ ist oder nach einem Neustart spät erscheint. „Fenster offen“ zeigt dann „unbekannt“ statt „zu“.
+  - Die README beschreibt den Lüftassistenten statt der Vorlage, und der Marketplace-Link zeigt auf das richtige Repository.
+  - Eine Meldung ohne erreichbares Handy steht als Warnung im Log. Ein Handy, das nicht antwortet, hält die anderen nicht mehr auf.
+  - Raumnamen sind eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Der Benachrichtigungs-Tag hängt an der Raum-ID statt am Namen.
+  - Texte mit „1 Minute“ im Singular.
+  - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).
 
 ## Offen
 
-- **Etappe 3c – Werkzeug** ist gebaut (siehe unten) und in Prüfung.
 - **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
@@ -82,11 +89,11 @@ Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 ## Bekannte Probleme
 
 - Ein Raum ohne Fensterkontakt wartet bis zur Bestätigung („Fenster ist zu“ oder Schalter aus). Die Ende-Meldung hat dafür die Aktion „Fenster ist zu“, zusätzlich gibt es eine Erinnerung nach der maximalen Öffnungsdauer.
-- Kein Handy in der Hauseinrichtung oder kein passender Benachrichtigungsdienst der Companion-App: Dann gehen keine Meldungen raus. Das Lüften selbst läuft unverändert weiter.
+- Kein Handy in der Hauseinrichtung oder kein passender Benachrichtigungsdienst der Companion-App: Dann gehen keine Meldungen raus und im Log steht eine Warnung. Das Lüften selbst läuft unverändert weiter.
 - Meldet ein Raum nach dem Start keinen einzigen Messwert (alle Sensoren fehlen oder sind nicht verfügbar), gilt er nach einer Minute als „fertig“. Das folgt dem Konzept (fehlende Werte werden übersprungen).
 - Anlegen oder Löschen eines Raums lädt die Integration neu. Laufende Vorgänge anderer Räume kommen aus dem Speicher zurück und werden als „fortgesetzt“ markiert.
 - Es gibt noch keine Prüfung in einem laufenden Home Assistant mit echten Sensoren. Alles ist bisher nur mit automatischen Tests geprüft.
 
 ## Nächster Schritt
 
-Pull-Request für das Werkzeug (3c) und Etappe 4a prüfen und zusammenführen, dann Etappe 4b (Import und Export). Es wird vorerst keine weitere Beta veröffentlicht.
+Test in der Entwicklungsinstanz mit den zwei Räumen, dann Etappe 4b (Import und Export). Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen.

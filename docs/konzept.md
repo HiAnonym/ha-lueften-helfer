@@ -347,3 +347,4 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Kosten:** Wärmeverlust in Strom und Euro umrechnen (Wärmepumpen-COP, Tarif).
 - **Eigene Ansicht** in der Seitenleiste mit Tabelle und Diagrammen.
 - **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
+- **Faustregel im Sommer begrenzen** bzw. vom Lernmodell ersetzen lassen: Die Faustregel (5 min + 1 min je °C außen) ergibt bei warmer Außenluft schnell die Maximaldauer.
