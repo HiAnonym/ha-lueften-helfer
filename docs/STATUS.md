@@ -40,11 +40,14 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 Das Repository ist privat. Der Marketplace liest nur öffentliche Repositories, deshalb gilt für jede Installation und jedes Update:
 
 1. Repository auf GitHub öffentlich stellen (Settings → General → Danger Zone → Change visibility).
-2. In Home Assistant im Marketplace oben rechts das Menü öffnen, „Benutzerdefinierte Repositories“ (Add from link) wählen, die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ „Integration“ wählen. Danach „Lüftassistent“ herunterladen. Bei einem Update: den Eintrag öffnen und die neue Version herunterladen. Für Beta-Versionen im Eintrag den Schalter „Pre-release“ einschalten, denn Betas sind GitHub-Pre-Releases.
+2. In Home Assistant im Marketplace oben rechts das Menü öffnen, „Benutzerdefinierte Repositories“ (Add from link) wählen, die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ „Integration“ wählen. Den Eintrag „Lüftassistent“ öffnen.
+   - **Solange es nur Beta-Versionen gibt, muss im Eintrag „Pre-release“ eingeschaltet sein, bevor du etwas herunterlädst.** Betas sind GitHub-Pre-Releases. Ohne den Schalter bietet der Marketplace den letzten Commit an, und die Installation scheitert.
+   - Als Version muss ein Release wie `v0.2.0-beta.1` stehen, **kein Commit** (kein Hash wie `54a7f57`). Steht dort ein Commit, ist „Pre-release“ aus: einschalten und die Version neu wählen.
+   - Bei einem Update: den Eintrag öffnen, „Pre-release“ prüfen und die neue Version herunterladen.
 3. Home Assistant neu starten.
 4. Repository wieder privat stellen (gleiche Stelle wie in Schritt 1).
 
-Die erste Beta ist `0.2.0-beta.1`. Sie entsteht aus dem Release-Pull-Request, nachdem Etappe 3b zusammengeführt wurde. Das Release-ZIP hängt dann als Pre-Release an der Version.
+Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `lueftassistent.zip`.
 
 ## Zeitraffer-Skript
 
