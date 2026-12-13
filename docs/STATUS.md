@@ -25,6 +25,8 @@ Stand: Etappe 3a (Lüftlogik, Kern) ist zusammengeführt, Etappe 3b (Meldungen) 
   - Wird ein Wert, der zu Beginn zu hoch war, während des Lüftens unlesbar, zählt er nicht als im Ziel. Das Lüften endet dann nach der empfohlenen Dauer, und die Meldung sagt nicht „im grünen Bereich“.
   - Der Richtwert für T16 im Konzept ist auf etwa 57 % korrigiert.
 
+- **Korrektur – Sichtbarkeit** (in Prüfung): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).
