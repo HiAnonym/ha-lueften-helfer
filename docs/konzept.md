@@ -358,3 +358,4 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Eigene Ansicht** in der Seitenleiste mit Tabelle und Diagrammen.
 - **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
 - **Faustregel im Sommer begrenzen** bzw. vom Lernmodell ersetzen lassen: Die Faustregel (5 min + 1 min je °C außen) ergibt bei warmer Außenluft schnell die Maximaldauer.
+- **Alle-weg-Alarm nach einem Neustart:** Ist beim Start der Zonenzustand noch unbekannt und wird dann sofort 0, fehlt der vorherige Wert und der Alarm bleibt aus, obwohl ein Fenster offen ist. Den Zustand vor dem Neustart sichern oder den ersten bekannten Wert mit offenem Fenster auswerten.
