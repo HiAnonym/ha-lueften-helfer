@@ -163,6 +163,7 @@
         }
       },
       "error": {
+        "name_exists": "Ein Raum mit diesem Namen gibt es schon.",
         "temperature_range": "Die untere Grenze muss unter der oberen liegen."
       },
       "abort": {
@@ -236,14 +237,20 @@
     }
   },
   "exceptions": {
+    "minutes_one": {
+      "message": "{count} Minute"
+    },
+    "minutes_other": {
+      "message": "{count} Minuten"
+    },
     "countdown_title": {
       "message": "🪟 {room}: Lüften läuft"
     },
     "countdown_start": {
-      "message": "Etwa {minutes} Minuten. Ich melde mich, sobald die Raumluft passt."
+      "message": "Etwa {minutes}. Ich melde mich, sobald die Raumluft passt."
     },
     "countdown_start_fresh": {
-      "message": "Frischluft-Lüften, etwa {minutes} Minuten."
+      "message": "Frischluft-Lüften, etwa {minutes}."
     },
     "countdown_update": {
       "message": "Wartet noch auf: {values}.{until}"
@@ -273,7 +280,7 @@
       "message": "Weiteres Lüften bringt gerade nichts – das Fenster kann zu."
     },
     "done_unreadable": {
-      "message": "Ein Messwert war nicht lesbar. Nach {minutes} Minuten ist das Lüften beendet – das Fenster kann zu."
+      "message": "Ein Messwert war nicht lesbar. Nach {minutes} ist das Lüften beendet – das Fenster kann zu."
     },
     "cold_title": {
       "message": "🥶 {room}: Fenster schließen"
@@ -285,7 +292,7 @@
       "message": "⏱️ {room}: Lüftdauer erreicht"
     },
     "timeout_message": {
-      "message": "Nach {minutes} Minuten noch nicht im Zielbereich: {values}. Am besten Fenster schließen und später noch einmal lüften."
+      "message": "Nach {minutes} noch nicht im Zielbereich: {values}. Am besten Fenster schließen und später noch einmal lüften."
     },
     "hint_humidity": {
       "message": "Die Außenluft ist zu feucht, um die Luftfeuchte weiter zu senken."
@@ -351,13 +358,13 @@
       "message": "🪟 {room}: Fenster noch offen?"
     },
     "reminder_message": {
-      "message": "Nach dem Lüften seit über {minutes} Minuten nicht als geschlossen bestätigt. Ist es zu, bitte „Fenster ist zu“ tippen."
+      "message": "Nach dem Lüften seit über {minutes} nicht als geschlossen bestätigt. Ist es zu, bitte „Fenster ist zu“ tippen."
     },
     "too_long_title": {
       "message": "🪟 {room}: Fenster noch offen"
     },
     "too_long_message": {
-      "message": "Seit über {minutes} Minuten offen: {windows}."
+      "message": "Seit über {minutes} offen: {windows}."
     },
     "cooling_title": {
       "message": "🥶 {room} kühlt aus"
