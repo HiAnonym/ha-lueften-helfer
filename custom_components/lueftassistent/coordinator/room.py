@@ -92,7 +92,7 @@ class RoomData:
 
     status: Status
     ventilating: bool
-    window_open: bool
+    window_open: bool | None
     recommended_minutes: int
     ends_at: datetime | None = None
     remaining: timedelta | None = None
@@ -509,7 +509,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             outdoor_temperature=self._outdoor().temperature,
             max_minutes=self.subentry.data[CONF_MAX_DURATION],
         )
-        window_open = self._window_open()
+        window_open = None if self._contacts_unknown() else self._window_open()
         if run is None:
             return RoomData(Status.IDLE, self._helper_open and not self.contacts, window_open, recommended)
 
@@ -586,7 +586,11 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                 self._set_run(None)
 
         run = self._run
-        if not self.contacts or (run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING}):
+        if (
+            not self.contacts
+            or self._contacts_unknown()
+            or (run is not None and run.status in {Status.WAITING_FOR_OPEN, Status.AIRING})
+        ):
             return
         before = self._guard.to_dict()
         data = self.subentry.data
@@ -618,6 +622,21 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             return self._helper_open
         return any(
             (state := self.hass.states.get(entity_id)) is not None and state.state == STATE_ON
+            for entity_id in self.contacts
+        )
+
+    def _contacts_unknown(self) -> bool:
+        """
+        Tell whether no contact reports open and at least one has no usable state.
+
+        Returns:
+            True when the window state of a room with contacts cannot be told.
+
+        """
+        if not self.contacts or self._window_open():
+            return False
+        return any(
+            (state := self.hass.states.get(entity_id)) is None or state.state not in {STATE_ON, STATE_OFF}
             for entity_id in self.contacts
         )
 

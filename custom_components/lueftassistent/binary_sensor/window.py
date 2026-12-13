@@ -20,6 +20,6 @@ class LueftassistentWindowSensor(BinarySensorEntity, LueftassistentEntity):
     """On while at least one window contact of the room is open, or, without contacts, while ventilating."""
 
     @property
-    def is_on(self) -> bool:
-        """Return whether a window of the room counts as open."""
+    def is_on(self) -> bool | None:
+        """Return whether a window of the room counts as open, or None while the contacts are unknown."""
         return self.coordinator.data.window_open

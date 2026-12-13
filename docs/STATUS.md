@@ -2,7 +2,7 @@
 
 Diese Seite sagt in einfachen Worten, wie weit das Projekt ist. Sie wird nach jeder Etappe aktualisiert. Was genau gebaut werden soll, steht in [`konzept.md`](konzept.md).
 
-Stand: Etappe 3a (Lüftlogik, Kern) und Etappe 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Nach einer Gesamtdurchsicht von `main` sind mehrere kleine Korrekturen in Prüfung (siehe unten). Das Konzept wurde vereinfacht.
+Stand: Etappe 3a (Lüftlogik, Kern) und 3b (Meldungen) sind zusammengeführt, die Beta `0.2.0-beta.1` ist veröffentlicht. Das Werkzeug aus 3c (Zeitraffer und Dev-Räume) ist in Prüfung, ebenso mehrere kleine Korrekturen nach einer Gesamtdurchsicht von `main` (siehe unten). Das Konzept wurde vereinfacht.
 
 ## Erledigt
 
@@ -41,7 +41,7 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Offen
 
-- **Etappe 3c – Werkzeug:** Entwicklungs-Konfiguration mit zwei simulierten Räumen und `script/simulate` mit festen Szenarien (Winter mit hoher Feuchte, Frischluft bei 0 °C, Frost, Bad mit Rückfeuchte, Sommer mit feuchter Außenluft). Die Beta-Version ist an Etappe 3b gehängt.
+- **Etappe 3c – Werkzeug** ist gebaut (siehe unten) und in Prüfung.
 - **Etappe 4 – Protokoll** (Ereignis, Import, Export und Ansicht), **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
@@ -61,7 +61,25 @@ Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `
 
 ## Zeitraffer-Skript
 
-`script/simulate` entsteht in Etappe 3c. Es spielt simulierte Sensorkurven mit vorgespulter Zeit ab und druckt eine Zeitleiste mit Status, Restzeit und Meldungen. Der genaue Aufruf und die Optionen werden hier eingetragen, sobald das Skript existiert.
+`script/simulate` spielt feste Szenarien mit simulierten Sensorkurven ab und druckt eine Zeitleiste auf Deutsch: Zeit, Status, Restzeit, Temperatur, Feuchte und was passiert. Die Zeit läuft nur in der Testumgebung schneller (30-Sekunden-Schritte, eingefrorene Uhr), der Produktivcode ist unverändert. Meldungen an die Handys erscheinen in der Zeitleiste, sobald ein Benachrichtigungsdienst aufgerufen wird.
+
+```bash
+script/simulate            # alle Szenarien
+script/simulate t16        # eines
+script/simulate --list     # die Namen
+```
+
+Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `frost` (−5 °C, endet mit „zu kalt“), `t16` (Bad mit Rückfeuchte), `t3` (Sommer mit feuchter Außenluft). Sie liegen als Daten in `tests/simulation/scenarios.py` und laufen auch bei `script/test` mit, jeweils mit der erwarteten Endursache.
+
+## Entwicklungs-Konfiguration mit zwei simulierten Räumen
+
+Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
+
+1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular (`sensor.carport_temperature` und `sensor.carport_absolute_luftfeuchtigkeit`).
+2. `script/seed-dev-rooms` registriert ein simuliertes Handy, legt das Haus und die Räume „Sim Bad“ (mit Fensterkontakt) und „Sim Büro“ (ohne) über die Formulare der Integration an. Es ist wiederholbar.
+3. Danach lassen sich Temperatur, Feuchte, Außenwerte und das Fenster im Dashboard mit den Reglern verstellen.
+
+`config/configuration.yaml` bekommt dafür nur eine Zeile (`packages`).
 
 ## Bekannte Probleme
 
@@ -73,4 +91,4 @@ Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `
 
 ## Nächster Schritt
 
-Die Korrektur-Pull-Requests prüfen und zusammenführen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Danach Etappe 3c (Werkzeug) und Etappe 4 (Protokoll). Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
+Pull-Request für das Werkzeug (3c) und die Korrektur-Pull-Requests prüfen und zusammenführen, dann den Test in der Entwicklungsinstanz mit den zwei Räumen. Eine weitere Beta wird erst veröffentlicht, wenn alle gesammelten Korrekturen drin sind und es ausdrücklich freigegeben ist; der Release-Pull-Request bleibt bis dahin offen. Beim Löschen eines Raums soll in Etappe 4 das Protokoll erhalten bleiben und exportierbar sein, nur der Laufzustand fällt weg.
