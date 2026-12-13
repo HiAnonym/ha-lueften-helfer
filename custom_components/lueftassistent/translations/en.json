@@ -489,6 +489,18 @@
     "contact_unavailable": {
       "title": "Window contact unavailable",
       "description": "The window contact “{contact}” in the room “{room}” has been unavailable for over an hour. Until it is back, Lüftassistent cannot watch the window of this room. Please check the battery, the radio connection or the contact's setup. This notice disappears by itself as soon as the contact is back."
+    },
+    "sensor_missing": {
+      "title": "Sensor of a room is missing",
+      "description": "The sensor “{sensor}” of the room “{room}” has not existed for over an hour; it was probably deleted or renamed. Until it is back, Lüftassistent cannot use this value. Please choose the right sensor in the settings of the room. This notice disappears by itself as soon as the sensor exists again."
+    },
+    "outdoor_sensor_missing": {
+      "title": "Outdoor sensor is missing",
+      "description": "The outdoor sensor “{sensor}” has not existed for over an hour; it was probably deleted or renamed. Until it is back, Lüftassistent cannot use this outdoor value. Please choose the right sensor in the house settings (Configure). This notice disappears by itself as soon as the sensor exists again."
+    },
+    "phone_missing": {
+      "title": "Phone can no longer be notified",
+      "description": "The phone “{phone}” from the house settings has had no notify service for over an hour; the device or the Companion app was probably removed. Lüftassistent cannot send it any notifications. Please check the Companion app on the phone, or remove it from the house settings (Configure). This notice disappears by itself as soon as the phone can be notified again."
     }
   },
   "services": {

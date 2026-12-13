@@ -64,6 +64,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Im CSV-Export stehen Start und Ende jetzt in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie als Datum erkennt. Das JSONL bleibt unverändert.
   - Bewusst so gelassen: Das Haus bekommt keinen Reconfigure-Schritt, weil alle Haus-Einstellungen Optionen sind und über „Konfigurieren“ jederzeit änderbar sind (es gibt keine Verbindungsdaten). Keine Entität ist standardmäßig deaktiviert, weil die gelernten Werte und „Lüftvorgänge“ zentral genutzt werden. Beides gehört später in die `quality_scale.yaml`.
 
+- **Reparaturhinweise für fehlende Sensoren und Handys** (in Prüfung): Gibt es einen eingetragenen Raum- oder Außensensor seit über einer Stunde nicht mehr (gelöscht oder umbenannt), oder hat ein eingetragenes Handy seit über einer Stunde keinen Benachrichtigungsdienst, erscheint ein Reparaturhinweis, der sagt, wo man es behebt. „Nicht verfügbar“ zählt nicht. Die Wartezeit übersteht einen Neustart, der Hinweis verschwindet von selbst. Für Wetter, Zone und Thermostat gibt es keinen Hinweis.
+
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
 ## Neues Konzept

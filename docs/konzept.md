@@ -225,6 +225,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 - Immer, alle weg: Die Zone fällt auf 0 Personen, während ein Fenster offen ist (ohne Kontakt: Schalter an) → Alarm an alle. Läuft mit Kontakt gerade ein Lüftvorgang, endet er ohne Protokoll.
 - Der Wächter übernimmt, sobald kein Lüftvorgang mehr läuft: Die Öffnungsdauer zählt ab dieser Übernahme, nicht ab dem Öffnen des Fensters. Sein Zustand (seit wann offen, welche Alarme schon gesendet sind) übersteht einen Neustart.
 - Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt einen Reparaturhinweis in Home Assistant. Der Zeitpunkt „nicht verfügbar seit“ übersteht einen Neustart; der Hinweis verschwindet, sobald der Kontakt wieder da ist.
+- Ein eingetragener Raumsensor (Temperatur, Feuchte, VOC, PM2.5, PM10, CO₂) oder Außensensor (Temperatur, absolute und relative Feuchte), den es seit über einer Stunde gar nicht mehr gibt (gelöscht oder umbenannt, nicht nur „nicht verfügbar“), erzeugt ebenfalls einen Reparaturhinweis. Dasselbe gilt für ein eingetragenes Handy, das seit über einer Stunde kein Gerät oder keinen `notify`-Dienst mehr hat. Die Stunde übersteht einen Neustart, der Hinweis verschwindet von selbst, und für Wetter, Zone und Thermostat gibt es keinen Hinweis.
 - Texte siehe 7.5.
 
 ## 9. Protokoll
