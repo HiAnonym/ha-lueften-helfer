@@ -278,6 +278,25 @@
       "run_count": {
         "name": "Lüftvorgänge"
       },
+      "exchange_rate": {
+        "name": "Luftwechselrate (gelernt)",
+        "state_attributes": {
+          "k": {
+            "name": "Luftaustausch k"
+          },
+          "entries": {
+            "name": "Gültige Einträge"
+          }
+        }
+      },
+      "return_moisture": {
+        "name": "Rückfeuchte-Anteil (gelernt)",
+        "state_attributes": {
+          "entries": {
+            "name": "Gültige Einträge"
+          }
+        }
+      },
       "last_run": {
         "name": "Letzter Lüftvorgang"
       }
@@ -285,6 +304,9 @@
     "button": {
       "window_closed": {
         "name": "Fenster ist zu"
+      },
+      "reset_learning": {
+        "name": "Lernwerte zurücksetzen"
       },
       "export_protocol": {
         "name": "Protokoll exportieren"
