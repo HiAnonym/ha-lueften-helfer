@@ -5,13 +5,17 @@ For more details about this integration, please refer to:
 https://github.com/HiAnonym/ha-lueften-helfer
 """
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
+from homeassistant.core import Event, callback
 import homeassistant.helpers.config_validation as cv
 
 from .const import CONF_WINDOW_CONTACTS, DOMAIN, SUBENTRY_TYPE_ROOM
 from .coordinator import RoomCoordinator, StateStore
+from .coordinator.contacts import ContactWatch
+from .coordinator.messages import ACTION_PREFIX
 from .data import LueftassistentData, house_settings
 
 if TYPE_CHECKING:
@@ -25,6 +29,8 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+MOBILE_APP_ACTION_EVENT = "mobile_app_notification_action"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -52,9 +58,32 @@ async def async_setup_entry(
     entry.runtime_data = LueftassistentData(rooms=rooms, state=state, house=dict(house_settings(entry)))
     for coordinator in rooms.values():
         entry.async_on_unload(coordinator.async_start())
+    entry.async_on_unload(ContactWatch(hass, entry, state).async_start())
+    entry.async_on_unload(hass.bus.async_listen(MOBILE_APP_ACTION_EVENT, _action_handler(hass, entry, rooms)))
     entry.async_on_unload(entry.add_update_listener(_async_apply_changes))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+def _action_handler(
+    hass: HomeAssistant, entry: LueftassistentConfigEntry, rooms: dict[str, RoomCoordinator]
+) -> Callable[[Event], None]:
+    """
+    Build the listener for taps on a notification action.
+
+    Returns:
+        A callback that confirms the closed window of the room the tapped action belongs to.
+
+    """
+
+    @callback
+    def _handle(event: Event) -> None:
+        action = str(event.data.get("action", ""))
+        if not action.startswith(ACTION_PREFIX) or (room := rooms.get(action[len(ACTION_PREFIX) :])) is None:
+            return
+        entry.async_create_task(hass, room.async_set_ventilating(ventilating=False), f"{DOMAIN} window closed")
+
+    return _handle
 
 
 async def _async_apply_changes(hass: HomeAssistant, entry: LueftassistentConfigEntry) -> None:
@@ -62,7 +91,7 @@ async def _async_apply_changes(hass: HomeAssistant, entry: LueftassistentConfigE
     Apply a change of the entry.
 
     Changing the settings of a room takes effect at once and leaves every run in progress alone. Adding or removing a
-    room, renaming one, adding or removing its last window contact, and the house settings need the entities set up
+    room, renaming one, changing its window contacts, and the house settings need the entities set up
     again; the stored state brings a run back after that.
     """
     data = entry.runtime_data
@@ -75,7 +104,7 @@ async def _async_apply_changes(hass: HomeAssistant, entry: LueftassistentConfigE
         set(rooms) != set(data.rooms)
         or dict(house_settings(entry)) != data.house
         or any(
-            (subentry.title, bool(subentry.data.get(CONF_WINDOW_CONTACTS))) != data.rooms[subentry_id].layout
+            (subentry.title, tuple(subentry.data.get(CONF_WINDOW_CONTACTS, []))) != data.rooms[subentry_id].layout
             for subentry_id, subentry in rooms.items()
         )
     )

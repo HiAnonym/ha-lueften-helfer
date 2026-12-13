@@ -60,21 +60,25 @@ class StateStore:
         """Create the store; call async_load before use."""
         self._store = _VersionedStore(hass, STORE_VERSION, STORAGE_KEY)
         self._rooms: dict[str, dict[str, Any]] = {}
+        self.unavailable: dict[str, str] = {}
 
     async def async_load(self) -> None:
         """Read the stored state; a missing file is an empty state."""
         stored = await self._store.async_load()
         self._rooms = dict(stored.get("rooms", {})) if stored else {}
+        self.unavailable = dict(stored.get("unavailable", {})) if stored else {}
 
     def room(self, room_id: str) -> dict[str, Any]:
         """
         Return the state of one room, created empty on first use.
 
         Returns:
-            The mutable state: "run", "helper_open" and "protocol".
+            The mutable state: "run", "helper_open", "guard" and "protocol".
 
         """
-        return self._rooms.setdefault(room_id, {"run": None, "helper_open": False, "protocol": []})
+        room = self._rooms.setdefault(room_id, {"run": None, "helper_open": False, "protocol": []})
+        room.setdefault("guard", {})
+        return room
 
     def prune(self, room_ids: set[str]) -> None:
         """Forget every room that no longer exists."""
@@ -90,4 +94,4 @@ class StateStore:
         await self._store.async_save(self._snapshot())
 
     def _snapshot(self) -> dict[str, Any]:
-        return {"rooms": self._rooms}
+        return {"rooms": self._rooms, "unavailable": self.unavailable}

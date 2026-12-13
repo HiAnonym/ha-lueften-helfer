@@ -119,6 +119,7 @@ Bewertung bei jeder Zustandsänderung relevanter Sensoren, spätestens alle 30 s
 - Feuchte zählt nur, solange Lüften sie noch senken kann: absolute Innenfeuchte > absolute Außenfeuchte + 0,5 g/m³. Ohne Außenwert zählt sie immer.
 - Die Feuchte-Grenze ist von Anfang an um die Rückfeuchte des Raums korrigiert (10.3): Im Bad wird so lange gelüftet, dass die Feuchte auch nach dem Wiederanstieg unter der Grenze bleibt.
 - T-Obergrenze zählt nur, solange es draußen kühler ist als drinnen. Ohne Außenwert zählt sie immer.
+- Ein Wert, der zu Beginn außerhalb des Zielbereichs lag und während des Lüftens nicht lesbar wird, zählt nicht als im Ziel. Das Lüften endet dann wie beim Frischluft-Lüften nach der empfohlenen Dauer, sobald kein lesbarer Wert mehr zu hoch ist, sonst mit der Maximaldauer. Die Meldung sagt nicht „im grünen Bereich“.
 
 Bei `done`, `cold` oder `timeout`: Ende-Meldung (7.3). Mit Kontakt Schalter aus (der Lüftmodus endet, der Wächter übernimmt). Ohne Kontakt bleibt der Schalter an. Weiter mit `waiting_for_close`.
 
@@ -192,6 +193,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 | Kein Fenster geöffnet (5.1)                          | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
 | `done`                                               | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
 | `done` nach Frischluft-Lüften                        | ✅ {Raum}: Lüften fertig            | Frischluft getankt – das Fenster kann zu.                                                                                    |
+| `done`, weil ein zu hoher Wert nicht mehr lesbar war | ✅ {Raum}: Lüften fertig            | Ein Messwert war nicht lesbar. Nach {Minuten} Minuten ist das Lüften beendet – das Fenster kann zu.                          |
 | `done`, weil Außenluft zu feucht oder draußen wärmer | ✅ {Raum}: Lüften fertig            | Weiteres Lüften bringt gerade nichts – das Fenster kann zu.                                                                  |
 | `cold`                                               | 🥶 {Raum}: Fenster schließen        | Die Temperatur ist unter {T-Untergrenze} °C gefallen – bitte das Fenster schließen.                                          |
 | `timeout`                                            | ⏱️ {Raum}: Lüftdauer erreicht       | Nach {Minuten} Minuten noch nicht im Zielbereich: {offene Werte}. Am besten Fenster schließen und später noch einmal lüften. |
@@ -211,6 +213,8 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 - Mit Kontakt, zu lange offen: Fenster länger als die max. Öffnungsdauer offen und außen kälter als die Heizgrenze (oder kein Außenwert) → Alarm an alle. Einmal je Öffnung.
 - Mit Kontakt, kühlt aus: Fenster offen und Raumtemperatur < Alarm-Mindesttemperatur → Alarm an alle. Einmal je Öffnung; erneut erst, wenn die Temperatur zwischendurch wieder 0,5 K über der Grenze war.
 - Immer, alle weg: Die Zone fällt auf 0 Personen, während ein Fenster offen ist (ohne Kontakt: Schalter an) → Alarm an alle. Läuft mit Kontakt gerade ein Lüftvorgang, endet er ohne Protokoll.
+- Der Wächter übernimmt, sobald kein Lüftvorgang mehr läuft: Die Öffnungsdauer zählt ab dieser Übernahme, nicht ab dem Öffnen des Fensters. Sein Zustand (seit wann offen, welche Alarme schon gesendet sind) übersteht einen Neustart.
+- Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt einen Reparaturhinweis in Home Assistant. Der Zeitpunkt „nicht verfügbar seit“ übersteht einen Neustart; der Hinweis verschwindet, sobald der Kontakt wieder da ist.
 - Texte siehe 7.5.
 
 ## 9. Protokoll
@@ -318,7 +322,7 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 | T13 | Export als CSV und JSONL, danach Re-Import des JSONL in eine leere Installation                                 | CSV öffnet in Excel mit korrekten Umlauten und Zahlen; Re-Import ergibt identische Einträge                                                                              |
 | T14 | Alle Werte beim Öffnen schon im Zielbereich, außen 0 °C, noch keine Lernwerte                                   | Frischluft-Lüften: endet nach 5 min mit „Frischluft getankt“; nicht schon nach der ersten Minute                                                                         |
 | T15 | Drei gültige Vorgänge mit n_h = 12/h bei ΔT = 16 K                                                              | k = 3; bei ΔT = 25 K und Frischluft-Lüften empfohlene Dauer 4 min; ein vierter Vorgang mit k = 4 hebt k auf 3,25 (Gewicht 1/4), ab dem fünften zählt jeder neue mit 20 % |
-| T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 53 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
+| T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 57 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
 
 ## 15. Umgebung des Entwicklers (Hinweise)
 

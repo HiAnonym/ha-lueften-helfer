@@ -467,20 +467,46 @@ async def test_renaming_a_room_keeps_its_run(hass: HomeAssistant, freezer: Froze
     assert hass.states.get(STATUS).state == "airing"
 
 
-async def test_unavailable_room_sensors_do_not_break_a_run(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    """The values of an unavailable sensor are skipped: nothing raises, and a room with no value left counts as done."""
+async def test_values_that_become_unreadable_do_not_count_as_in_range(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A value that was too high and cannot be read any more ends the run after the recommended duration."""
     _outdoor(hass, 2, 4.6)
     _set(hass, 21, 80, voc=200)
-    await _setup(hass, _entry(extra={CONF_HUMIDITY_MAX: 65}))
+    entry = await _setup(hass, _entry(extra={CONF_HUMIDITY_MAX: 65}))
     await _turn(hass, "turn_on")
 
     hass.states.async_set(HUMIDITY, STATE_UNAVAILABLE)
     hass.states.async_set(VOC, STATE_UNAVAILABLE)
     hass.states.async_set(TEMPERATURE, STATE_UNAVAILABLE)
     await _wait(hass, freezer, 5 * 60)
+    assert _status(hass) == "airing"
 
+    await _wait(hass, freezer, 2 * 60)
     assert _status(hass) == "waiting_for_close"
     assert hass.states.get(SWITCH).state == STATE_ON
+    run = entry.runtime_data.state.room("room_1")["run"]
+    assert run["reason"] == "done"
+    assert run["unreadable_at_end"] == ["humidity", "voc"]
+
+
+async def test_values_that_were_fine_and_become_unreadable_end_like_fresh_air(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Sensors that fail during a fresh-air run change nothing: it ends after the recommended duration."""
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 50, voc=20)
+    await _setup(hass, _entry())
+    await _turn(hass, "turn_on")
+
+    hass.states.async_set(HUMIDITY, STATE_UNAVAILABLE)
+    hass.states.async_set(VOC, STATE_UNAVAILABLE)
+    await _wait(hass, freezer, 6 * 60)
+    assert _status(hass) == "airing"
+    await _wait(hass, freezer, 60)
+    assert _status(hass) == "waiting_for_close"
 
 
 async def test_waiting_for_close_with_contact_ends_after_four_hours(

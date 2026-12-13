@@ -48,6 +48,9 @@ class Run:
     values_end: Snapshot = field(default_factory=dict)
     heating_end: dict[str, Any] = field(default_factory=dict)
     over_limit_after_s: int | None = None
+    exceeded_keys_at_start: list[str] = field(default_factory=list)
+    unreadable_at_end: list[str] = field(default_factory=list)
+    reminder_sent: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """
@@ -78,6 +81,9 @@ class Run:
             "values_end": self.values_end,
             "heating_end": self.heating_end,
             "over_limit_after_s": self.over_limit_after_s,
+            "exceeded_keys_at_start": self.exceeded_keys_at_start,
+            "unreadable_at_end": self.unreadable_at_end,
+            "reminder_sent": self.reminder_sent,
         }
 
     @classmethod
@@ -114,6 +120,9 @@ class Run:
                 values_end=dict(data.get("values_end", {})),
                 heating_end=dict(data.get("heating_end", {})),
                 over_limit_after_s=data.get("over_limit_after_s"),
+                exceeded_keys_at_start=list(data.get("exceeded_keys_at_start", [])),
+                unreadable_at_end=list(data.get("unreadable_at_end", [])),
+                reminder_sent=bool(data.get("reminder_sent", False)),
             )
         except KeyError, ValueError, TypeError:
             return None

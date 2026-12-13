@@ -1,5 +1,6 @@
 """Pure evaluation of a ventilation run: which values are still too high and why a run ends (specification 5.2)."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -65,6 +66,7 @@ class Assessment:
     open_values: tuple[str, ...]
     humidity_blocked_by_outdoor: bool
     temperature_blocked_by_outdoor: bool
+    unreadable: tuple[str, ...] = ()
 
 
 def assess(
@@ -74,6 +76,7 @@ def assess(
     *,
     start_ah: float | None,
     return_moisture: float,
+    started_keys: Collection[str] = (),
 ) -> Assessment:
     """
     Compare the room values with the target range.
@@ -89,6 +92,8 @@ def assess(
         outdoor: The outdoor values.
         start_ah: Absolute room humidity when the run started; the current one for a run that has not started yet.
         return_moisture: Share of the removed moisture that returns after closing.
+        started_keys: The values that were out of range when the run started; one that cannot be read now is
+            reported as ``unreadable`` and never counts as being in range.
 
     Returns:
         The assessment.
@@ -132,7 +137,12 @@ def assess(
             exceeded.append(key)
             counting.append(key)
 
-    return Assessment(tuple(exceeded), tuple(counting), humidity_blocked, temperature_blocked)
+    unreadable = tuple(key for key in started_keys if _value(reading, key) is None)
+    return Assessment(tuple(exceeded), tuple(counting), humidity_blocked, temperature_blocked, unreadable)
+
+
+def _value(reading: Reading, key: str) -> float | None:
+    return reading.absolute_humidity if key == "humidity" else getattr(reading, key)
 
 
 def end_reason(
@@ -153,7 +163,9 @@ def end_reason(
         reading: The current room values.
         limits: The room's target values.
         assessment: The current assessment of the room values.
-        started_exceeded: Whether a value was out of range when the run started.
+        started_exceeded: Whether a value was out of range when the run started. When one of those values cannot be
+            read any more, the run ends after the recommended duration, like a fresh-air run, once nothing else is
+            out of range.
         recommended_s: The recommended duration in seconds.
         max_s: The maximum duration in seconds.
 
@@ -165,9 +177,9 @@ def end_reason(
         return None
     if reading.temperature is not None and reading.temperature < limits.temperature_min:
         return EndReason.COLD
-    if started_exceeded and not assessment.open_values:
+    if started_exceeded and not assessment.unreadable and not assessment.open_values:
         return EndReason.DONE
-    if not started_exceeded and elapsed_s >= recommended_s:
+    if elapsed_s >= recommended_s and (not started_exceeded or (not assessment.open_values and assessment.unreadable)):
         return EndReason.DONE
     if elapsed_s >= max_s:
         return EndReason.TIMEOUT

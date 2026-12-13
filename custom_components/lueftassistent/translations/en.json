@@ -234,5 +234,148 @@
         "name": "Window is closed"
       }
     }
+  },
+  "exceptions": {
+    "countdown_title": {
+      "message": "🪟 {room}: Ventilating"
+    },
+    "countdown_start": {
+      "message": "About {minutes} minutes. I will let you know as soon as the air is fine."
+    },
+    "countdown_start_fresh": {
+      "message": "Fresh-air ventilation, about {minutes} minutes."
+    },
+    "countdown_update": {
+      "message": "Still waiting for: {values}.{until}"
+    },
+    "countdown_update_fresh": {
+      "message": "Fresh-air ventilation.{until}"
+    },
+    "countdown_until": {
+      "message": "Done at about {time}."
+    },
+    "no_window_title": {
+      "message": "{room}: Ventilation cancelled"
+    },
+    "no_window_message": {
+      "message": "No window was opened within 2 minutes."
+    },
+    "done_title": {
+      "message": "✅ {room}: Ventilation done"
+    },
+    "done_message": {
+      "message": "The values are back in the green – the window can be closed."
+    },
+    "done_fresh": {
+      "message": "Fresh air taken in – the window can be closed."
+    },
+    "done_pointless": {
+      "message": "Ventilating further achieves nothing right now – the window can be closed."
+    },
+    "done_unreadable": {
+      "message": "A reading was not available. Ventilation ended after {minutes} minutes – the window can be closed."
+    },
+    "cold_title": {
+      "message": "🥶 {room}: Close the window"
+    },
+    "cold_message": {
+      "message": "The temperature fell below {limit} °C – please close the window."
+    },
+    "timeout_title": {
+      "message": "⏱️ {room}: Maximum duration reached"
+    },
+    "timeout_message": {
+      "message": "Still not in the target range after {minutes} minutes: {values}. Best close the window and ventilate again later."
+    },
+    "hint_humidity": {
+      "message": "The outdoor air is too humid to lower the humidity any further."
+    },
+    "hint_temperature": {
+      "message": "It is warmer outside than inside, so ventilating does not cool the room right now."
+    },
+    "hint_helper": {
+      "message": "Afterwards please tap “Window is closed”."
+    },
+    "detail_temperature": {
+      "message": "Temperature {value} °C"
+    },
+    "detail_humidity": {
+      "message": "Humidity {value} %"
+    },
+    "detail_voc": {
+      "message": "VOC {value}"
+    },
+    "detail_pm25": {
+      "message": "PM2.5 {value} µg/m³"
+    },
+    "detail_pm10": {
+      "message": "PM10 {value} µg/m³"
+    },
+    "detail_co2": {
+      "message": "CO₂ {value} ppm"
+    },
+    "detail_outdoor": {
+      "message": "outside {value} °C"
+    },
+    "detail_heat": {
+      "message": "Heat loss ≈ {value} kWh"
+    },
+    "action_window_closed": {
+      "message": "Window is closed"
+    },
+    "label_humidity": {
+      "message": "humidity"
+    },
+    "label_voc": {
+      "message": "VOC"
+    },
+    "label_pm25": {
+      "message": "PM2.5"
+    },
+    "label_pm10": {
+      "message": "PM10"
+    },
+    "label_co2": {
+      "message": "CO₂"
+    },
+    "label_temperature": {
+      "message": "temperature"
+    },
+    "window_unconfirmed": {
+      "message": "window (not confirmed as closed)"
+    },
+    "zone_fallback": {
+      "message": "home"
+    },
+    "reminder_title": {
+      "message": "🪟 {room}: Window still open?"
+    },
+    "reminder_message": {
+      "message": "More than {minutes} minutes after ventilating, the window has not been confirmed as closed. If it is closed, please tap “Window is closed”."
+    },
+    "too_long_title": {
+      "message": "🪟 {room}: Window still open"
+    },
+    "too_long_message": {
+      "message": "Open for more than {minutes} minutes: {windows}."
+    },
+    "cooling_title": {
+      "message": "🥶 {room} is cooling down"
+    },
+    "cooling_message": {
+      "message": "Only {temperature} °C left (limit {limit} °C) – still open: {windows}."
+    },
+    "nobody_title": {
+      "message": "🏠 Window open – nobody home"
+    },
+    "nobody_message": {
+      "message": "Everyone has left {zone}, but in the room “{room}” this is still open: {windows}."
+    }
+  },
+  "issues": {
+    "contact_unavailable": {
+      "title": "Window contact unavailable",
+      "description": "The window contact “{contact}” in the room “{room}” has been unavailable for over an hour. Until it is back, Lüftassistent cannot watch the window of this room. Please check the battery, the radio connection or the contact's setup. This notice disappears by itself as soon as the contact is back."
+    }
   }
 }
