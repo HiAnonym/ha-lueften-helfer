@@ -29,6 +29,7 @@ class RoomAlerts:
         self._notifier = notifier
         self._countdown: tuple[object, ...] | None = None
         self._countdown_user: str | None = None
+        self._shown: tuple[Run, RoomData] | None = None
         self._lock = asyncio.Lock()
 
     def _run_in_background(self, coroutine: Coroutine[object, object, None]) -> None:
@@ -57,8 +58,10 @@ class RoomAlerts:
             and run.started_at is not None
             and self._coordinator.subentry.data.get(CONF_COUNTDOWN_NOTIFICATION, True)
         )
-        if shown and run is not None:
-            key = (data.ends_at, data.open_values, data.fresh_air)
+        if shown and run is not None and run.started_at is not None:
+            elapsed = int((now - run.started_at).total_seconds() // 60) if data.ends_at is not None else None
+            key = (data.ends_at, data.open_values, data.fresh_air, elapsed)
+            self._shown = (run, data)
             if key != self._countdown:
                 first = (
                     self._countdown is None
@@ -68,8 +71,14 @@ class RoomAlerts:
                 self._countdown, self._countdown_user = key, run.user_id
                 self._run_in_background(self._send_countdown(run, data, now, first=first))
         elif self._countdown is not None:
-            user_id, self._countdown = self._countdown_user, None
+            user_id, self._countdown, self._shown = self._countdown_user, None, None
             self._run_in_background(self._clear_countdown(user_id))
+
+    def countdown_cleared(self, now: datetime) -> None:
+        """Send the countdown again at once when it was swiped away while the room is still being ventilated."""
+        if self._countdown is not None and self._shown is not None:
+            run, data = self._shown
+            self._run_in_background(self._send_countdown(run, data, now, first=False))
 
     async def _send_countdown(self, run: Run, data: RoomData, now: datetime, *, first: bool) -> None:
         texts = await self._notifier.async_texts()
@@ -88,7 +97,7 @@ class RoomAlerts:
 
     async def _clear_countdown(self, user_id: str | None) -> None:
         await self._notifier.async_clear(
-            self._notifier.person(user_id), messages.tag(self._coordinator.subentry.subentry_id, "_live")
+            self._notifier.person(user_id), messages.tag(self._coordinator.subentry.subentry_id, messages.LIVE_SUFFIX)
         )
 
     def not_opened(self, run: Run) -> None:

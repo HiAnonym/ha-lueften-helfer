@@ -66,6 +66,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Reparaturhinweise für fehlende Sensoren und Handys** (in Prüfung): Gibt es einen eingetragenen Raum- oder Außensensor seit über einer Stunde nicht mehr (gelöscht oder umbenannt), oder hat ein eingetragenes Handy seit über einer Stunde keinen Benachrichtigungsdienst, erscheint ein Reparaturhinweis, der sagt, wo man es behebt. „Nicht verfügbar“ zählt nicht. Die Wartezeit übersteht einen Neustart, der Hinweis verschwindet von selbst. Für Wetter, Zone und Thermostat gibt es keinen Hinweis.
 
+- **Countdown-Meldung verbessert** (in Prüfung): Der Fortschrittsbalken bewegt sich jetzt, weil die Meldung während des Lüftens einmal pro Minute still aktualisiert wird. Eine weggewischte Meldung kommt sofort wieder, solange gelüftet wird. Nach Ablauf der geschätzten Zeit gibt es keinen negativen Timer mehr, der Balken steht auf voll und der Text sagt „Dauert noch“.
+
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
 ## Neues Konzept
