@@ -68,6 +68,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
 COLUMNS = (*SCALARS, *(f"{group}_{key}" for group, keys in GROUPS.items() for key in keys))
 CSV_ENCODING = "utf-8-sig"
 FORMULA_STARTS = ("=", "+", "-", "@")
+TIME_COLUMNS = frozenset({"start", "ende"})  # codespell:ignore ende
+CSV_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 def start_time(entry: dict[str, Any]) -> datetime | None:
@@ -117,15 +119,25 @@ def _cell(value: Any) -> str:
     return f"'{text}" if isinstance(value, str) and text.startswith(FORMULA_STARTS) else text
 
 
+def _time_cell(value: Any) -> str:
+    parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if parsed is None or parsed.tzinfo is None:
+        return _cell(value)
+    return dt_util.as_local(parsed).strftime(CSV_TIME_FORMAT)
+
+
 def flatten(entry: dict[str, Any]) -> dict[str, str]:
     """
     Flatten an entry to one cell per column, such as ``werte_start_rh``, with a decimal comma.
+
+    Start and end are written in local time without time zone and fractions of a second, the form Excel reads as a
+    date.
 
     Returns:
         The cells by column name; keys the schema does not know are left out.
 
     """
-    row = {key: _cell(entry.get(key)) for key in SCALARS}
+    row = {key: (_time_cell if key in TIME_COLUMNS else _cell)(entry.get(key)) for key in SCALARS}
     for group, keys in GROUPS.items():
         values = entry.get(group)
         values = values if isinstance(values, dict) else {}

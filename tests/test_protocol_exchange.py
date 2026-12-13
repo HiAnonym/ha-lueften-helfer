@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -13,14 +14,16 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.lueftassistent.const import DOMAIN
 from custom_components.lueftassistent.service_actions.download import signed_link
 from custom_components.lueftassistent.service_actions.export import export_directory
-from custom_components.lueftassistent.utils.protocol_format import COLUMNS, CSV_ENCODING, flatten, parse_jsonl
+from custom_components.lueftassistent.utils.protocol_format import COLUMNS, CSV_ENCODING, flatten, parse_jsonl, to_jsonl
 from homeassistant.components.persistent_notification import _async_get_or_create_notifications
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 HEADER_LINES = '"time";"entry"\n"2026-12-01T00:00:00";"file integration header"\n'
 BUTTON = "button.luftassistent_export_protocol"
+OPTIONS_FLOW = "custom_components.lueftassistent.config_flow_handler.options_flow"
+WRITE = "custom_components.lueftassistent.service_actions.export._write"
 
 
 def _v1(room: str, start: str, end: str, **extra: Any) -> dict[str, Any]:
@@ -179,6 +182,33 @@ async def test_the_import_refuses_a_path_outside_the_allowed_folders(
     assert result["errors"] == {"path": "path_not_allowed"}
 
 
+async def test_the_import_reports_a_file_that_cannot_be_read(
+    hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry
+) -> None:
+    """A file that exists but fails to open stays on the form with an error."""
+    path = _file(tmp_path / "p.jsonl", ["{}"])
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "import_protocol"})
+
+    with patch(f"{OPTIONS_FLOW}._read", side_effect=OSError("denied")):
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"path": str(path)})
+
+    assert result["errors"] == {"path": "file_unreadable"}
+
+
+async def test_the_import_aborts_while_the_integration_is_not_loaded(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Without loaded rooms there is nothing to assign the runs to."""
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "import_protocol"})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "not_loaded"
+
+
 async def _add_runs(entry: MockConfigEntry) -> None:
     rooms = entry.runtime_data.rooms
     rooms["room_bad"].async_import_entries(
@@ -195,8 +225,9 @@ async def _export(hass: HomeAssistant, **data: Any) -> dict[str, Any]:
 
 
 async def test_t13_csv_opens_in_excel(hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry) -> None:
-    """T13: the CSV has a byte order mark, semicolons, decimal commas and flat columns."""
+    """T13: the CSV has a byte order mark, semicolons, decimal commas, flat columns and times Excel reads as dates."""
     hass.config.config_dir = str(tmp_path)
+    await hass.config.async_set_time_zone("Europe/Berlin")
     await _add_runs(init_integration)
 
     response = await _export(hass, format="csv")
@@ -209,10 +240,11 @@ async def test_t13_csv_opens_in_excel(hass: HomeAssistant, tmp_path: Path, init_
     rows = list(csv.DictReader(io.StringIO(raw.decode(CSV_ENCODING)), delimiter=";"))
     assert list(rows[0]) == list(COLUMNS)
     assert [row["start"] for row in rows] == [
-        "2026-12-01T08:00:00+01:00",
-        "2026-12-03T10:00:00+01:00",
-        "2026-12-05T08:00:00+01:00",
+        "2026-12-01 08:00:00",
+        "2026-12-03 10:00:00",
+        "2026-12-05 08:00:00",
     ]
+    assert rows[0]["ende"] == "2026-12-01 08:09:00"  # codespell:ignore ende
     assert rows[2]["person"] == "Zoë"
     assert rows[0]["werte_start_rh"] == "82"
     assert rows[0]["ergebnis_waerme_kwh"] == "0,06"
@@ -291,6 +323,28 @@ async def test_the_button_exports_and_leaves_a_notification_with_a_signed_link(
     assert "/api/lueftassistent/export/protokoll-" in notification["message"]
     assert "authSig=" in notification["message"]
     assert len(list(export_directory(hass).glob("protokoll-*.csv"))) == 1
+
+
+@pytest.mark.parametrize("through", ["action", "button"])
+async def test_a_file_that_cannot_be_written_raises_a_translated_error(
+    hass: HomeAssistant, tmp_path: Path, init_integration: MockConfigEntry, through: str
+) -> None:
+    """A full disk or a read-only folder ends the export with an error a user can read, not a bare OSError."""
+    hass.config.config_dir = str(tmp_path)
+    await _add_runs(init_integration)
+
+    call = (
+        _export(hass)
+        if through == "action"
+        else hass.services.async_call("button", "press", {"entity_id": BUTTON}, blocking=True)
+    )
+    with patch(WRITE, side_effect=OSError("disk full")), pytest.raises(HomeAssistantError) as raised:
+        await call
+
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "export_write_failed"
+    assert raised.value.translation_placeholders == {"error": "disk full"}
+    assert "disk full" in str(raised.value)
 
 
 async def test_the_button_says_so_when_there_is_nothing_to_export(
@@ -381,6 +435,23 @@ async def test_imported_runs_cut_by_the_size_limit_are_not_counted(
 
     assert added == 0
     assert coordinator.data.heat_total_kwh == before
+
+
+async def test_csv_times_are_local_without_fractions_and_jsonl_keeps_them(hass: HomeAssistant) -> None:
+    """A stored UTC time with microseconds becomes local wall-clock time in the CSV; JSONL writes it as stored."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    entry = _v1("Bad", "2026-12-13T12:45:45.123456+00:00", "2026-12-13T12:54:45.987654+00:00")
+
+    row = flatten(entry)
+
+    assert row["start"] == "2026-12-13 13:45:45"
+    assert row["ende"] == "2026-12-13 13:54:45"  # codespell:ignore ende
+    assert json.loads(to_jsonl([entry]))["start"] == "2026-12-13T12:45:45.123456+00:00"
+
+
+def test_an_unreadable_time_stays_as_it_is_in_the_csv() -> None:
+    """A start that is no time with a time zone is written unchanged instead of being dropped."""
+    assert flatten({"start": "gestern"})["start"] == "gestern"
 
 
 def test_text_that_looks_like_a_formula_is_defused_in_the_csv() -> None:

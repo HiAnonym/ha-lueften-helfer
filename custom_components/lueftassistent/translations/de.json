@@ -480,6 +480,9 @@
     },
     "import_target_skip": {
       "message": "Verwerfen"
+    },
+    "export_write_failed": {
+      "message": "Die Exportdatei konnte nicht geschrieben werden: {error}"
     }
   },
   "issues": {

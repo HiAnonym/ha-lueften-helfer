@@ -56,6 +56,13 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
   - Nach einem Neustart beendet ein laufendes Lüften nicht mehr sofort, nur weil die Sensoren noch nicht wieder Werte liefern. Nicht lesbare Werte zählen erst, wenn sie nach dem Start 3 Minuten lang ausbleiben.
 
+- **Korrekturen nach der Gold-Durchsicht** (in Prüfung):
+  - Kann beim Export die Datei nicht geschrieben werden (Platte voll, Ordner schreibgeschützt), zeigen Aktion und Knopf jetzt eine verständliche, übersetzte Meldung statt eines allgemeinen Fehlers.
+  - Die Raum-Geräte hängen am Haus-Gerät („erreicht über“). Das Haus-Gerät wird beim Start vor den Räumen angelegt.
+  - Der Optionen-Ablauf (Haus-Einstellungen und Protokoll-Import) ist zu 100 % durch Tests abgedeckt.
+  - Im CSV-Export stehen Start und Ende jetzt in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie als Datum erkennt. Das JSONL bleibt unverändert.
+  - Bewusst so gelassen: Das Haus bekommt keinen Reconfigure-Schritt, weil alle Haus-Einstellungen Optionen sind und über „Konfigurieren“ jederzeit änderbar sind (es gibt keine Verbindungsdaten). Keine Entität ist standardmäßig deaktiviert, weil die gelernten Werte und „Lüftvorgänge“ zentral genutzt werden. Beides gehört später in die `quality_scale.yaml`.
+
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
 ## Neues Konzept
