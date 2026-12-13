@@ -502,7 +502,7 @@ async def test_guard_state_survives_a_contact_that_drops_out(
     hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
     await hass.async_block_till_done()
     await _wait(hass, freezer, 16 * 60)
-    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 1
 
     hass.states.async_set(CONTACT, STATE_UNAVAILABLE)
     await hass.async_block_till_done()
@@ -511,7 +511,7 @@ async def test_guard_state_survives_a_contact_that_drops_out(
     hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
     await hass.async_block_till_done()
     await _wait(hass, freezer, 16 * 60)
-    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 1
 
 
 async def test_guard_state_survives_a_restart_with_a_late_contact(
@@ -526,7 +526,7 @@ async def test_guard_state_survives_a_restart_with_a_late_contact(
     hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
     await hass.async_block_till_done()
     await _wait(hass, freezer, 16 * 60)
-    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 1
 
     await hass.config_entries.async_unload(entry.entry_id)
     hass.states.async_remove(CONTACT)
@@ -535,4 +535,4 @@ async def test_guard_state_survives_a_restart_with_a_late_contact(
     hass.states.async_set(CONTACT, STATE_ON, {"friendly_name": "Fenster Raum"})
     await hass.async_block_till_done()
     await _wait(hass, freezer, 16 * 60)
-    assert len(_by_tag(calls, "lueftassistent_raum_alarm")) == 1
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 1
