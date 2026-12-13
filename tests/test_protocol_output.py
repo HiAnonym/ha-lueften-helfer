@@ -265,10 +265,45 @@ async def test_a_deleted_room_keeps_its_protocol_in_the_archive(hass: HomeAssist
     state.room("empty")
     state.room("b")
 
-    state.prune({"b": "Küche"})
+    state.prune({"b"})
 
     assert state.archive == {
         "a": {"name": "Bad", "protocol": [{"raum": "Bad", "ergebnis": {"waerme_kwh": 0.5}}], "heat_total_kwh": 0.5}
     }
     assert state.room("a")["run"] is None
     assert state.room("a")["protocol"] == []
+
+
+async def test_the_archive_and_the_heat_total_survive_a_save(hass: HomeAssistant) -> None:
+    """The archive is stored, and a room stored without a total gets it from its protocol."""
+    state = StateStore(hass)
+    await state.async_load()
+    state.archive["gone"] = {"name": "Keller", "protocol": [{"n": 1}], "heat_total_kwh": 1.5}
+    await state.async_flush()
+    state.room("old")["protocol"].extend({"ergebnis": {"waerme_kwh": 0.25}} for _ in range(2))
+    del state.room("old")["heat_total_kwh"]
+
+    reloaded = StateStore(hass)
+    await reloaded.async_load()
+    assert reloaded.archive["gone"]["name"] == "Keller"
+    assert state.room("old")["heat_total_kwh"] == pytest.approx(0.5)
+
+
+async def test_an_entry_without_a_result_does_not_break_the_room(hass: HomeAssistant) -> None:
+    """A stored entry lacking its result block is shown without heat loss instead of failing the update."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    coordinator = entry.runtime_data.rooms["room_1"]
+    coordinator.protocol.append(
+        {
+            "start": "2026-01-01T00:00:00+00:00",
+            "ende": "2026-01-01T00:05:00+00:00",  # codespell:ignore ende
+            "dauer_s": 300,
+        }
+    )
+    await coordinator.async_refresh()
+
+    assert hass.states.get(HEAT_LAST).state == "unknown"
+    assert hass.states.get(RUN_COUNT).state == "1"
+    assert hass.states.get(LAST_RUN).state != "unknown"

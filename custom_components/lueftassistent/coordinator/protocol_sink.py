@@ -68,7 +68,7 @@ async def async_publish(hass: HomeAssistant, entry: dict[str, Any], *, write_cop
         write_copy: Whether to append the entry to the JSONL copy.
 
     """
-    hass.bus.async_fire(EVENT_PROTOCOL, entry)
+    hass.bus.async_fire(EVENT_PROTOCOL, dict(entry))
     hass.bus.async_fire(
         LOGBOOK_EVENT,
         {"name": entry["raum"], "message": logbook_message(entry), "domain": DOMAIN},

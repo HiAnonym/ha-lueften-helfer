@@ -523,7 +523,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             self._compute_run(),
             run_count=len(protocol),
             last_run=None if last is None else summary(last),
-            heat_last_kwh=None if last is None else last["ergebnis"].get("waerme_kwh"),
+            heat_last_kwh=None if last is None else last.get("ergebnis", {}).get("waerme_kwh"),
             heat_total_kwh=self._stored["heat_total_kwh"],
         )
 

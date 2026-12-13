@@ -22,7 +22,7 @@
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
-          "protocol_copy": "Appends every run as one line to /config/lueftassistent/protokoll.jsonl."
+          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder."
         }
       }
     },
@@ -53,7 +53,7 @@
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
-          "protocol_copy": "Appends every run as one line to /config/lueftassistent/protokoll.jsonl."
+          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder."
         }
       }
     },

@@ -86,15 +86,15 @@ class StateStore:
             )
         return room
 
-    def prune(self, names: dict[str, str]) -> None:
+    def prune(self, room_ids: set[str]) -> None:
         """
         Drop the running state of every room that no longer exists and keep its protocol in the archive.
 
         Args:
-            names: The current rooms by ID with their names; the name of a removed room is looked up in its last entry.
+            room_ids: The IDs of the rooms that exist; the name of a removed room is taken from its last entry.
 
         """
-        for room_id in set(self._rooms) - set(names):
+        for room_id in set(self._rooms) - room_ids:
             removed = self._rooms.pop(room_id)
             if protocol := removed.get("protocol"):
                 self.archive[room_id] = {

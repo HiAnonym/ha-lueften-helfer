@@ -22,7 +22,7 @@
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
-          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an /config/lueftassistent/protokoll.jsonl an."
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an."
         }
       }
     },
@@ -53,7 +53,7 @@
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
-          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an /config/lueftassistent/protokoll.jsonl an."
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an."
         }
       }
     },

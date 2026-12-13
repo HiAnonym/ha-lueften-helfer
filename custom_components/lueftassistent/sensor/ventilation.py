@@ -50,7 +50,6 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         translation_key="heat_loss_last",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=2,
         value_fn=lambda data: data.heat_last_kwh,
     ),

@@ -15,11 +15,15 @@ if TYPE_CHECKING:
 DESCRIPTION = CalendarEntityDescription(key="ventilation_calendar", translation_key="ventilation_calendar")
 
 
-def _event(entry: dict[str, Any]) -> CalendarEvent:
+def _event(entry: dict[str, Any]) -> CalendarEvent | None:
+    start = dt_util.parse_datetime(entry.get("start", ""))
+    end = dt_util.parse_datetime(entry.get("ende", ""))  # codespell:ignore ende
+    if start is None or end is None or start.tzinfo is None or end.tzinfo is None:
+        return None
     return CalendarEvent(
-        start=dt_util.parse_datetime(entry["start"]) or dt_util.utcnow(),
-        end=dt_util.parse_datetime(entry["ende"]) or dt_util.utcnow(),  # codespell:ignore ende
-        summary=f"{entry['raum']}: {logbook_message(entry)}",
+        start=start,
+        end=end,
+        summary=f"{entry.get('raum', '')}: {logbook_message(entry)}",
         description=logbook_message(entry),
     )
 
@@ -33,9 +37,10 @@ class LueftassistentVentilationCalendar(CalendarEntity, LueftassistentEntity):
 
     @property
     def event(self) -> CalendarEvent | None:
-        """Return the latest run, which the calendar shows as its current or next event."""
+        """Return the latest run while it is still ahead of or within the current time, else nothing."""
         protocol = self.coordinator.protocol
-        return _event(protocol[-1]) if protocol else None
+        event = _event(protocol[-1]) if protocol else None
+        return event if event is not None and event.end > dt_util.utcnow() else None
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
@@ -48,4 +53,4 @@ class LueftassistentVentilationCalendar(CalendarEntity, LueftassistentEntity):
 
         """
         events = (_event(entry) for entry in self.coordinator.protocol)
-        return [event for event in events if event.start < end_date and event.end > start_date]
+        return [event for event in events if event is not None and event.start < end_date and event.end > start_date]
