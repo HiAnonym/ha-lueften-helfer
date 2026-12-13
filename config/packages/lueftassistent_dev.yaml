@@ -10,7 +10,6 @@ input_number:
     max: 35
     step: 0.1
     unit_of_measurement: "°C"
-    initial: 21.5
     icon: mdi:thermometer
   sim_bad_humidity:
     name: Simulation Bad Feuchte
@@ -18,7 +17,6 @@ input_number:
     max: 100
     step: 1
     unit_of_measurement: "%"
-    initial: 70
     icon: mdi:water-percent
   sim_buero_temperature:
     name: Simulation Büro Temperatur
@@ -26,7 +24,6 @@ input_number:
     max: 35
     step: 0.1
     unit_of_measurement: "°C"
-    initial: 21
     icon: mdi:thermometer
   sim_buero_humidity:
     name: Simulation Büro Feuchte
@@ -34,7 +31,6 @@ input_number:
     max: 100
     step: 1
     unit_of_measurement: "%"
-    initial: 45
     icon: mdi:water-percent
   sim_outdoor_temperature:
     name: Simulation Außen Temperatur
@@ -42,7 +38,6 @@ input_number:
     max: 40
     step: 0.5
     unit_of_measurement: "°C"
-    initial: 2
     icon: mdi:thermometer
   sim_outdoor_absolute_humidity:
     name: Simulation Außen absolute Feuchte
@@ -50,7 +45,6 @@ input_number:
     max: 30
     step: 0.1
     unit_of_measurement: "g/m³"
-    initial: 4.6
     icon: mdi:water
 
 input_boolean:
