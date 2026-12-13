@@ -1,5 +1,6 @@
 """Deliver notifications to the phones of the house (specification 7.1)."""
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from custom_components.lueftassistent.const import CONF_MOBILE_DEVICES, DOMAIN, LOGGER
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
 
 MOBILE_APP = "mobile_app"
 CLEAR_NOTIFICATION = "clear_notification"
+SEND_TIMEOUT_S = 20
 
 
 class Texts:
@@ -66,6 +68,7 @@ class Notifier:
         """Remember the house entry that lists the phones."""
         self._hass = hass
         self._entry = entry
+        self._locks: dict[str, asyncio.Lock] = {}
 
     async def async_texts(self) -> Texts:
         """
@@ -129,17 +132,26 @@ class Notifier:
         return service if self._hass.services.has_service("notify", service) else None
 
     async def async_send(self, services: list[str], title: str, message: str, data: dict[str, Any]) -> None:
-        """Send one notification to each service."""
+        """Hand one notification to each service; a phone that does not answer holds back only itself."""
+        if not services:
+            LOGGER.warning("No phone to notify for '%s': none of the house's phones has a notify service", title)
+            return
         for service in services:
-            await self._call(service, {"title": title, "message": message, "data": data})
+            self._deliver(service, {"title": title, "message": message, "data": data})
 
     async def async_clear(self, services: list[str], tag: str) -> None:
         """Remove the notification with this tag from each phone."""
         for service in services:
-            await self._call(service, {"message": CLEAR_NOTIFICATION, "data": {"tag": tag}})
+            self._deliver(service, {"message": CLEAR_NOTIFICATION, "data": {"tag": tag}})
+
+    def _deliver(self, service: str, payload: dict[str, Any]) -> None:
+        self._entry.async_create_task(self._hass, self._call(service, payload), f"{DOMAIN} notify {service}")
 
     async def _call(self, service: str, payload: dict[str, Any]) -> None:
         try:
-            await self._hass.services.async_call("notify", service, payload, blocking=True)
+            async with self._locks.setdefault(service, asyncio.Lock()), asyncio.timeout(SEND_TIMEOUT_S):
+                await self._hass.services.async_call("notify", service, payload, blocking=True)
         except HomeAssistantError as err:
             LOGGER.warning("Notification through notify.%s failed: %s", service, err)
+        except TimeoutError:
+            LOGGER.warning("Notification through notify.%s got no answer within %s seconds", service, SEND_TIMEOUT_S)

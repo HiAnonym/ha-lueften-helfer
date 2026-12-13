@@ -76,6 +76,7 @@ class RoomAlerts:
         title, message, payload = messages.countdown(
             texts,
             room=self._room,
+            room_id=self._coordinator.subentry.subentry_id,
             run=run,
             ends_at=data.ends_at,
             open_values=data.open_values,
@@ -86,7 +87,9 @@ class RoomAlerts:
         await self._notifier.async_send(self._notifier.person(run.user_id), title, message, payload)
 
     async def _clear_countdown(self, user_id: str | None) -> None:
-        await self._notifier.async_clear(self._notifier.person(user_id), messages.tag(self._room, "_live"))
+        await self._notifier.async_clear(
+            self._notifier.person(user_id), messages.tag(self._coordinator.subentry.subentry_id, "_live")
+        )
 
     def not_opened(self, run: Run) -> None:
         """Tell that no window was opened after the start."""
@@ -94,7 +97,9 @@ class RoomAlerts:
 
     async def _send_not_opened(self, user_id: str | None) -> None:
         texts = await self._notifier.async_texts()
-        title, message, payload = messages.not_opened(texts, room=self._room)
+        title, message, payload = messages.not_opened(
+            texts, room=self._room, room_id=self._coordinator.subentry.subentry_id
+        )
         await self._notifier.async_send(self._notifier.person(user_id), title, message, payload)
 
     def ended(self, run: Run, reason: EndReason, *, reading: Reading, outdoor: Outdoor, limits: Limits) -> None:
