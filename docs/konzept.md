@@ -432,6 +432,7 @@ python3 script/auswertung/modelle_vergleichen.py export.jsonl [--room Bad] [--wi
 ```
 
 - Ausgabe je Raum: Zahl gültiger Vorgänge, je Modell Zahl der Vorhersagen, mittlerer Fehler in 1/h, Fehler von A auf denselben Vorgängen, Verbesserung, Median des relativen Fehlers, und die Auswahl nach 17.4.
+- Das Skript wählt aus dem Stand am Ende des Exports. Die Ruhe-Regel (17.4, Punkt 5) braucht den bisherigen Zustand und wird dort nicht nachgebildet.
 - Kopfzeilen der File-Integration und Zeilen ohne JSON werden übersprungen (9.2).
 - Testdaten: `script/auswertung/testdaten_erzeugen.py` erzeugt `beispieldaten.jsonl` mit vier erfundenen Räumen, deren Ursache bekannt ist (Schlafzimmer: A, Bad: B, Wohnzimmer: C, Gästezimmer: zu wenig Daten). Der Test `tests/test_model_comparison.py` prüft, dass jeder Raum das erwartete Modell wählt.
 - Das Skript steht vor jedem Bau von B oder C: Erst ein echter Export zeigt, ob sie sich im Haus lohnen. Ist der Gewinn gegenüber A bei echten Daten klein, bleibt es bei A, und nur das Ziel wird gebaut.
