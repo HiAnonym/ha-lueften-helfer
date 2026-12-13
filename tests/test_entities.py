@@ -53,6 +53,9 @@ async def test_each_room_has_both_entities(
         "heat_loss_last",
         "heat_loss_total",
         "run_count",
+        "exchange_rate",
+        "return_moisture",
+        "reset_learning",
         "last_run",
         "ventilation_calendar",
     }

@@ -42,6 +42,7 @@ from custom_components.lueftassistent.const import (
     Status,
 )
 from custom_components.lueftassistent.coordinator.alerts import RoomAlerts
+from custom_components.lueftassistent.coordinator.learning_state import RoomLearning
 from custom_components.lueftassistent.coordinator.notifier import Notifier
 from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot, summary
 from custom_components.lueftassistent.coordinator.protocol_sink import async_publish
@@ -57,8 +58,8 @@ from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
 from custom_components.lueftassistent.utils.guard import GuardState, guard_alarms
-from custom_components.lueftassistent.utils.physics import absolute_humidity
-from custom_components.lueftassistent.utils.room_types import return_moisture_start
+from custom_components.lueftassistent.utils.learning import expected_rate, recommended_duration_s
+from custom_components.lueftassistent.utils.physics import absolute_humidity, humidity_target
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -107,6 +108,11 @@ class RoomData:
     last_run: dict[str, Any] | None = None
     heat_last_kwh: float | None = None
     heat_total_kwh: float = 0.0
+    exchange_k: float | None = None
+    exchange_rate: float | None = None
+    exchange_count: int = 0
+    return_moisture: float = 0.0
+    return_moisture_count: int = 0
 
 
 class RoomCoordinator(DataUpdateCoordinator[RoomData]):
@@ -134,6 +140,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self.layout = self._layout_of(subentry)
         self._state = state
         self._stored = state.room(subentry.subentry_id)
+        self._learning = RoomLearning(self._stored, subentry.data[CONF_ROOM_TYPE])
         self._run: Run | None = None
         self._helper_open = bool(self._stored.get("helper_open", False))
         self._guard = GuardState.from_dict(self._stored["guard"])
@@ -146,6 +153,11 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
     @staticmethod
     def _layout_of(subentry: ConfigSubentry) -> tuple[str, tuple[str, ...]]:
         return subentry.title, tuple(subentry.data.get(CONF_WINDOW_CONTACTS, []))
+
+    @property
+    def learned(self) -> dict[str, Any]:
+        """The stored learned values of the room: k, r, their counts and the time of the last reset."""
+        return self._stored["learned"]
 
     @property
     def contacts(self) -> list[str]:
@@ -181,6 +193,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
     def async_update_subentry(self, subentry: ConfigSubentry) -> None:
         """Apply changed settings of the room without touching a run in progress."""
         self.subentry = subentry
+        self._learning.room_type = subentry.data[CONF_ROOM_TYPE]
         self._unlisten()
         self._listen()
         self._refresh()
@@ -200,6 +213,18 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             self._start(now, user_id, person)
         else:
             self._stop(now)
+        self._refresh()
+
+    async def async_relearn(self) -> None:
+        """Recompute the learned values from the protocol, for example after an import added entries."""
+        self._learning.relearn()
+        self._state.save()
+        self._refresh()
+
+    async def async_reset_learning(self) -> None:
+        """Reset the learned values to their start values; only protocol entries finished from now on count again."""
+        self._learning.reset()
+        self._state.save()
         self._refresh()
 
     async def _async_update_data(self) -> RoomData:
@@ -380,7 +405,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             limits,
             outdoor,
             start_ah=run.start_ah,
-            return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+            return_moisture=self._learning.values.return_moisture,
             started_keys=run.exceeded_keys_at_start,
         )
         reason = end_reason(
@@ -454,7 +479,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             self._limits(),
             outdoor,
             start_ah=reading.absolute_humidity,
-            return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+            return_moisture=self._learning.values.return_moisture,
         )
         run.exceeded_keys_at_start = list(assessment.exceeded)
         run.status = Status.AIRING
@@ -462,13 +487,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         run.start_ah = reading.absolute_humidity
         run.values_start = snapshot(reading)
         run.exceeded_at_start = bool(assessment.exceeded)
-        run.recommended_s = (
-            recommended_minutes(
-                outdoor_temperature=outdoor.temperature,
-                max_minutes=self.subentry.data[CONF_MAX_DURATION],
-            )
-            * 60
-        )
+        run.recommended_s = self._recommended_minutes(reading, outdoor) * 60
         run.environment = self._environment(now, outdoor)
         self._persist()
 
@@ -501,6 +520,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         protocol = self._stored["protocol"]
         protocol.append(entry)
         del protocol[:-MAX_PROTOCOL_ENTRIES]
+        self._learning.learn(entry)
         if (heat := entry["ergebnis"].get("waerme_kwh")) is not None:
             self._stored["heat_total_kwh"] = round(self._stored["heat_total_kwh"] + heat, 4)
         self._set_run(None)
@@ -508,6 +528,42 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self.config_entry.async_create_task(
             self.hass, async_publish(self.hass, entry, write_copy=write_copy), f"{DOMAIN} protocol"
         )
+
+    def _recommended_minutes(self, reading: Reading, outdoor: Outdoor) -> int:
+        """
+        Return the recommended duration in whole minutes: from the learned values once there are enough, else the rule of thumb.
+
+        Returns:
+            Minutes, at least 1 and at most the room's maximum duration.
+
+        """
+        max_minutes = self.subentry.data[CONF_MAX_DURATION]
+        if reading.temperature is not None:
+            humidity_start: float | None = None
+            target: float | None = None
+            start_ah = reading.absolute_humidity
+            if start_ah is not None and reading.humidity is not None:
+                limit_ah = absolute_humidity(reading.temperature, self._limits().humidity_max)
+                if start_ah > limit_ah:
+                    humidity_start = start_ah
+                    _, target = humidity_target(
+                        limit_ah=limit_ah,
+                        start_ah=start_ah,
+                        return_moisture=self._learning.values.return_moisture,
+                        outdoor_ah=outdoor.absolute_humidity,
+                    )
+            learned = recommended_duration_s(
+                self._learning.values,
+                room_temperature=reading.temperature,
+                outdoor_temperature=outdoor.temperature,
+                max_duration_s=max_minutes * 60,
+                humidity_start=humidity_start,
+                humidity_target=target,
+                humidity_outdoor=outdoor.absolute_humidity,
+            )
+            if learned is not None:
+                return max(round(learned / 60), 1)
+        return recommended_minutes(outdoor_temperature=outdoor.temperature, max_minutes=max_minutes)
 
     def _compute(self) -> RoomData:
         """
@@ -519,12 +575,24 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         """
         protocol = self._stored["protocol"]
         last = protocol[-1] if protocol else None
+        learned = self._learning.values
+        reading, outdoor = self._reading(), self._outdoor()
+        rate = (
+            None
+            if reading.temperature is None or outdoor.temperature is None
+            else expected_rate(learned, room_temperature=reading.temperature, outdoor_temperature=outdoor.temperature)
+        )
         return replace(
             self._compute_run(),
             run_count=len(protocol),
             last_run=None if last is None else summary(last),
             heat_last_kwh=None if last is None else last.get("ergebnis", {}).get("waerme_kwh"),
             heat_total_kwh=self._stored["heat_total_kwh"],
+            exchange_k=learned.exchange,
+            exchange_rate=None if rate is None else round(rate, 2),
+            exchange_count=learned.exchange_count,
+            return_moisture=learned.return_moisture,
+            return_moisture_count=learned.return_moisture_count,
         )
 
     def _compute_run(self) -> RoomData:
@@ -536,10 +604,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
         """
         run = self._run
-        recommended = recommended_minutes(
-            outdoor_temperature=self._outdoor().temperature,
-            max_minutes=self.subentry.data[CONF_MAX_DURATION],
-        )
+        recommended = self._recommended_minutes(self._reading(), self._outdoor())
         window_open = None if self._contacts_unknown() else self._window_open()
         if run is None:
             return RoomData(Status.IDLE, self._helper_open and not self.contacts, window_open, recommended)
@@ -558,7 +623,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                 self._limits(),
                 self._outdoor(),
                 start_ah=run.start_ah,
-                return_moisture=return_moisture_start(self.subentry.data[CONF_ROOM_TYPE]),
+                return_moisture=self._learning.values.return_moisture,
                 started_keys=run.exceeded_keys_at_start,
             ).open_values
         return RoomData(

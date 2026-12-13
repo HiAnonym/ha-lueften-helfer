@@ -31,6 +31,13 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Die Diagnose enthält die letzten 50 Einträge je Raum (Personennamen geschwärzt) und eine Übersicht der archivierten Räume.
   - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export in 4b nimmt das Archiv mit.
 
+- **Etappe 5 – Lernmodell** (Pull Request offen, noch nicht zusammengeführt):
+  - Jeder Raum lernt nach jedem Protokolleintrag zwei Werte (Konzept 10): den Luftaustausch k und die Rückfeuchte r. Sie werden im Speicher des Raums gesichert und überstehen Neustarts. Räume mit vorhandenem Protokoll rechnen sie einmal daraus nach.
+  - Das Feuchte-Ziel nutzt das gelernte r (vorher den Startwert des Raumtyps, solange nichts gelernt ist). Die empfohlene Dauer kommt ab 3 gültigen Vorgängen aus k, davor gilt die Faustregel.
+  - Neue Entitäten je Raum: Sensor „Luftwechselrate (gelernt)“ (Diagnose, erwartete Rate bei den aktuellen Temperaturen, k als Attribut), Sensor „Rückfeuchte-Anteil (gelernt)“ (Diagnose) und der Knopf „Lernwerte zurücksetzen“. Die Diagnose enthält die Lernwerte.
+  - Der Reset setzt k auf „unbekannt“ und r auf den Startwert zurück und merkt sich den Zeitpunkt. Das Protokoll bleibt. Eine spätere Neuberechnung (`RoomCoordinator.async_relearn()`, dafür ist der Import aus 4b gedacht) berücksichtigt nur Vorgänge, deren Protokolleintrag nach dem Reset geschrieben wurde.
+  - Neues Szenario `bad5` im Zeitraffer-Skript: fünf Lüftvorgänge im Bad hintereinander mit einer Tabelle, wie sich k, r und die empfohlene Dauer entwickeln.
+
 - **Korrektur – Sichtbarkeit** (zusammengeführt): Die Integration erscheint jetzt unter „Integrationen“ statt nur unter „Helfer“ (`integration_type` ist `hub`). Haus-Einstellungen und „Raum hinzufügen“ sind dort direkt erreichbar. Home Assistant muss nach dem Update neu gestartet werden.
 
 - **Korrekturen nach der Gesamtdurchsicht** (zusammengeführt, für die nächste Beta gesammelt):
@@ -47,7 +54,7 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Offen
 
-- **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 5 – Lernmodell** (zwei Werte je Raum), **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
+- **Etappe 4b – Import und Export:** JSONL-Import im Options Flow, Aktion `lueftassistent.export`, Knopf „Protokoll exportieren“. **Etappe 6 – Ausbau nach Merkliste** (einzeln, nur bei Bedarf), **Etappe 7 – Abschluss** (Release, Kurzanleitung zur Installation, Hinweis im README).
 - README und die Anleitungen unter `docs/user/` beschreiben noch die Vorlage. Das folgt in Etappe 7.
 
 ## Installieren und aktualisieren
@@ -74,7 +81,7 @@ script/simulate t16        # eines
 script/simulate --list     # die Namen
 ```
 
-Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `frost` (−5 °C, endet mit „zu kalt“), `t16` (Bad mit Rückfeuchte), `t3` (Sommer mit feuchter Außenluft). Sie liegen als Daten in `tests/simulation/scenarios.py` und laufen auch bei `script/test` mit, jeweils mit der erwarteten Endursache.
+Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `frost` (−5 °C, endet mit „zu kalt“), `t16` (Bad mit Rückfeuchte), `t3` (Sommer mit feuchter Außenluft). Dazu die Serie `bad5`: fünf Lüftvorgänge im Bad hintereinander, am Ende eine Tabelle mit n pro Stunde, k, r und der empfohlenen Dauer je Vorgang. Sie liegen als Daten in `tests/simulation/scenarios.py` und laufen auch bei `script/test` mit, jeweils mit der erwarteten Endursache.
 
 ## Entwicklungs-Konfiguration mit zwei simulierten Räumen
 

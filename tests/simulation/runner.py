@@ -125,9 +125,36 @@ async def _act(hass: HomeAssistant, action: Action) -> str:
     return ui("window_open" if action.kind == "window_open" else "window_close")
 
 
+async def set_up_room(hass: HomeAssistant, scenario: Scenario) -> MockConfigEntry:
+    """
+    Set up the integration with the scenario's room and its first sensor values.
+
+    Returns:
+        The loaded config entry.
+
+    """
+    _set_sensors(hass, scenario)
+    entry = _entry(scenario, _phone(hass))
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.config.language = "de"
+    return entry
+
+
+def _set_sensors(hass: HomeAssistant, scenario: Scenario) -> None:
+    hass.states.async_set(OUT_TEMPERATURE, scenario.outdoor_temperature)
+    hass.states.async_set(OUT_HUMIDITY, scenario.outdoor_absolute_humidity)
+    temperature, humidity = _interpolate(scenario.curve, 0)
+    hass.states.async_set(TEMPERATURE, temperature)
+    hass.states.async_set(HUMIDITY, humidity)
+    if scenario.contact:
+        hass.states.async_set(CONTACT, STATE_OFF)
+
+
 async def run_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory, scenario: Scenario) -> Timeline:
     """
-    Play one scenario with the clock moved on in steps of 30 seconds, as the room's own timer would fire.
+    Set up the room and play one scenario.
 
     Args:
         hass: The test Home Assistant instance.
@@ -136,6 +163,26 @@ async def run_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory, scen
 
     Returns:
         The recorded timeline.
+
+    """
+    entry = await set_up_room(hass, scenario)
+    return await play_scenario(hass, freezer, scenario, entry)
+
+
+async def play_scenario(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, scenario: Scenario, entry: MockConfigEntry
+) -> Timeline:
+    """
+    Play one scenario in an already set up room, with the clock moved on in steps of 30 seconds.
+
+    Args:
+        hass: The test Home Assistant instance.
+        freezer: The frozen clock; only the test environment's time is moved.
+        scenario: What to play.
+        entry: The loaded config entry of the room.
+
+    Returns:
+        The recorded timeline; its protocol holds the whole protocol of the room so far.
 
     """
     timeline = Timeline()
@@ -152,19 +199,9 @@ async def run_scenario(hass: HomeAssistant, freezer: FrozenDateTimeFactory, scen
 
     hass.bus.async_listen(EVENT_CALL_SERVICE, _record_service)
 
-    hass.states.async_set(OUT_TEMPERATURE, scenario.outdoor_temperature)
-    hass.states.async_set(OUT_HUMIDITY, scenario.outdoor_absolute_humidity)
-    temperature, humidity = _interpolate(scenario.curve, 0)
-    hass.states.async_set(TEMPERATURE, temperature)
-    hass.states.async_set(HUMIDITY, humidity)
-    if scenario.contact:
-        hass.states.async_set(CONTACT, STATE_OFF)
-    entry = _entry(scenario, _phone(hass))
-    entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
+    _set_sensors(hass, scenario)
     await hass.async_block_till_done()
 
-    hass.config.language = "de"
     pending = sorted(scenario.actions, key=lambda action: action.minute)
     previous: tuple[str, tuple[str, ...], tuple[str, ...]] = ("idle", (), ())
     last_row = -10_000

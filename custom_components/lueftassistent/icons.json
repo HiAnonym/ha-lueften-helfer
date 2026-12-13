@@ -30,11 +30,20 @@
       },
       "last_run": {
         "default": "mdi:history"
+      },
+      "exchange_rate": {
+        "default": "mdi:air-filter"
+      },
+      "return_moisture": {
+        "default": "mdi:water-percent"
       }
     },
     "button": {
       "window_closed": {
         "default": "mdi:window-closed"
+      },
+      "reset_learning": {
+        "default": "mdi:restore"
       }
     },
     "calendar": {

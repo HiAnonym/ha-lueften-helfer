@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from custom_components.lueftassistent.const import DOMAIN
 from homeassistant.helpers import entity_registry as er
 
+from .reset_learning import ENTITY_DESCRIPTIONS as RESET_DESCRIPTIONS, LueftassistentResetLearningButton
 from .window_closed import ENTITY_DESCRIPTIONS, LueftassistentWindowClosedButton
 
 PARALLEL_UPDATES = 0
@@ -20,9 +21,13 @@ async def async_setup_entry(
     entry: LueftassistentConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the confirmation button of every room that has no window contact."""
+    """Set up the reset button of every room and the confirmation button of every room without window contact."""
     entity_registry = er.async_get(hass)
     for subentry_id, coordinator in entry.runtime_data.rooms.items():
+        async_add_entities(
+            (LueftassistentResetLearningButton(coordinator, description) for description in RESET_DESCRIPTIONS),
+            config_subentry_id=subentry_id,
+        )
         if coordinator.contacts:
             if stale := entity_registry.async_get_entity_id("button", DOMAIN, f"{subentry_id}_window_closed"):
                 entity_registry.async_remove(stale)
