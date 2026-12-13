@@ -326,6 +326,29 @@ async def test_window_open_too_long_alarms_everyone_once(hass: HomeAssistant, fr
     assert len(calls) == 1
 
 
+async def test_the_guard_counts_the_open_time_from_the_end_of_a_run(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A window opened before the run is alarmed about only after the open time that follows the run."""
+    device, calls = _phone(hass, "Anna Phone")
+    _outside(hass, 5)
+    _air(hass, 21, 50)
+    hass.states.async_set(CONTACT, STATE_OFF)
+    await _setup(hass, _entry([device], contact=True))
+
+    hass.states.async_set(CONTACT, STATE_ON)
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 2 * 60)
+    await _turn_on(hass)
+    await _wait(hass, freezer, 10 * 60)
+    assert hass.states.get("sensor.raum_ventilation_status").state == "waiting_for_close"
+
+    await _wait(hass, freezer, 6 * 60)
+    assert _by_tag(calls, "lueftassistent_room_1_alarm") == []
+    await _wait(hass, freezer, 10 * 60)
+    assert len(_by_tag(calls, "lueftassistent_room_1_alarm")) == 1
+
+
 async def test_no_alarm_when_it_is_warm_outside(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Above the heating limit an open window costs nothing, so it raises no alarm."""
     device, calls = _phone(hass, "Anna Phone")
