@@ -128,6 +128,8 @@ async def test_options_change_the_house_and_reload_once(
     """New house settings take effect through one reload."""
     with patch(SETUP_ENTRY, wraps=async_setup_entry) as setup_entry:
         result = await hass.config_entries.options.async_init(init_integration.entry_id)
+        assert result["type"] is FlowResultType.MENU
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "house"})
         assert _suggested(result)[CONF_HEATING_LIMIT] == 15.0
 
         result = await hass.config_entries.options.async_configure(

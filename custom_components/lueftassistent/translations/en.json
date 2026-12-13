@@ -33,6 +33,14 @@
   "options": {
     "step": {
       "init": {
+        "title": "Lüftassistent",
+        "description": "What do you want to change?",
+        "menu_options": {
+          "house": "House settings",
+          "import_protocol": "Import protocol"
+        }
+      },
+      "house": {
         "title": "House",
         "description": "Settings that apply to the whole house. Outdoor sensors and the weather are optional.",
         "data": {
@@ -55,10 +63,32 @@
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
           "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder."
         }
+      },
+      "import_protocol": {
+        "title": "Import protocol",
+        "description": "Reads a JSONL file: an export of this integration or the log of the old blueprint. Lines that are no entry, such as the header lines of the file integration, are skipped.",
+        "data": {
+          "path": "Path of the file"
+        },
+        "data_description": {
+          "path": "The file must be in the configuration folder or in a folder Home Assistant allows."
+        }
+      },
+      "import_rooms": {
+        "title": "Assign rooms",
+        "description": "Found {total} runs for these room names: {rooms}. Choose a room for each name. Runs a room already has are not added twice."
       }
     },
     "error": {
-      "no_mobile_devices": "Select at least one phone."
+      "no_mobile_devices": "Select at least one phone.",
+      "path_not_allowed": "Home Assistant does not allow this folder.",
+      "file_not_found": "There is no file at this path.",
+      "file_unreadable": "The file cannot be read.",
+      "no_entries": "The file holds no usable entries."
+    },
+    "abort": {
+      "not_loaded": "The integration is not loaded.",
+      "import_done": "Added {added} runs, skipped {duplicates} that were already there."
     }
   },
   "config_subentries": {
@@ -181,6 +211,12 @@
         "bathroom": "Bathroom",
         "other": "Other"
       }
+    },
+    "export_format": {
+      "options": {
+        "csv": "CSV (Excel)",
+        "jsonl": "JSONL (re-importable)"
+      }
     }
   },
   "device": {
@@ -249,6 +285,9 @@
     "button": {
       "window_closed": {
         "name": "Window is closed"
+      },
+      "export_protocol": {
+        "name": "Export protocol"
       }
     },
     "calendar": {
@@ -398,12 +437,57 @@
     },
     "nobody_message": {
       "message": "Everyone has left {zone}, but in the room “{room}” this is still open: {windows}."
+    },
+    "export_title": {
+      "message": "Protocol exported"
+    },
+    "export_done": {
+      "message": "{count} ventilation runs were exported. [Download the file]({link}) (the link works for 15 minutes and needs you to be logged in). The file is also at {path}."
+    },
+    "export_empty": {
+      "message": "There is nothing to export yet: no ventilation run has been recorded."
+    },
+    "export_period": {
+      "message": "The start of the period is after its end."
+    },
+    "export_not_loaded": {
+      "message": "The integration is not loaded."
+    },
+    "import_target_archive": {
+      "message": "Keep as a deleted room"
+    },
+    "import_target_skip": {
+      "message": "Discard"
     }
   },
   "issues": {
     "contact_unavailable": {
       "title": "Window contact unavailable",
       "description": "The window contact “{contact}” in the room “{room}” has been unavailable for over an hour. Until it is back, Lüftassistent cannot watch the window of this room. Please check the battery, the radio connection or the contact's setup. This notice disappears by itself as soon as the contact is back."
+    }
+  },
+  "services": {
+    "export": {
+      "name": "Export protocol",
+      "description": "Writes the protocol of the ventilation runs to a CSV or JSONL file in the folder lueftassistent/export of the configuration folder.",
+      "fields": {
+        "room": {
+          "name": "Room",
+          "description": "Only this room, by name. Empty for all rooms, including deleted ones."
+        },
+        "since": {
+          "name": "From",
+          "description": "Only runs that started at or after this time."
+        },
+        "until": {
+          "name": "Until",
+          "description": "Only runs that started at or before this time."
+        },
+        "format": {
+          "name": "Format",
+          "description": "CSV opens in Excel; JSONL can be imported again."
+        }
+      }
     }
   }
 }

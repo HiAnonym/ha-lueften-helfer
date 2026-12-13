@@ -35,12 +35,20 @@
     "button": {
       "window_closed": {
         "default": "mdi:window-closed"
+      },
+      "export_protocol": {
+        "default": "mdi:file-export"
       }
     },
     "calendar": {
       "ventilation_calendar": {
         "default": "mdi:calendar-clock"
       }
+    }
+  },
+  "services": {
+    "export": {
+      "service": "mdi:file-export"
     }
   }
 }

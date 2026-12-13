@@ -21,11 +21,11 @@ async def test_each_room_is_one_device_owned_by_its_subentry(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
 ) -> None:
-    """A room is a single device of the house entry and of its own subentry."""
+    """A room is a single device of the house entry and of its own subentry; the house has a device of its own."""
     device_registry = dr.async_get(hass)
     devices = dr.async_entries_for_config_entry(device_registry, init_integration.entry_id)
 
-    assert {device.name for device in devices} == {"Ventilation"}
+    assert {device.name for device in devices} == {"Ventilation", "Lüftassistent"}
     for subentry_id in ("room_bad", "room_buero"):
         device = device_registry.async_get_device_by_identifier((DOMAIN, subentry_id), init_integration.entry_id)
         assert device is not None
@@ -58,6 +58,7 @@ async def test_each_room_has_both_entities(
     }
     assert unique_ids == {f"room_bad_{key}" for key in per_room} | {f"room_buero_{key}" for key in per_room} | {
         "room_buero_window_closed",
+        f"{init_integration.entry_id}_export_protocol",
     }
 
 

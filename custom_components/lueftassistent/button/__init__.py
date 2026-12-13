@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from custom_components.lueftassistent.const import DOMAIN
 from homeassistant.helpers import entity_registry as er
 
+from .export import LueftassistentExportButton
 from .window_closed import ENTITY_DESCRIPTIONS, LueftassistentWindowClosedButton
 
 PARALLEL_UPDATES = 0
@@ -20,7 +21,8 @@ async def async_setup_entry(
     entry: LueftassistentConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the confirmation button of every room that has no window contact."""
+    """Set up the export button of the house and the confirmation button of every room that has no window contact."""
+    async_add_entities([LueftassistentExportButton(hass, entry)])
     entity_registry = er.async_get(hass)
     for subentry_id, coordinator in entry.runtime_data.rooms.items():
         if coordinator.contacts:
