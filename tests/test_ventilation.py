@@ -617,3 +617,56 @@ async def test_a_contact_that_is_not_there_yet_after_a_restart_keeps_the_run(
     hass.states.async_set(CONTACT, STATE_ON)
     await hass.async_block_till_done()
     assert _status(hass) == "airing"
+
+
+async def test_a_restart_waits_for_sensors_that_are_not_back_yet(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """After a restart the sensors are unavailable for a while; the run must not end on that, only on lasting silence."""
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 88)
+    entry = await _setup(hass, _entry(room_type="bathroom", contact=True))
+    hass.states.async_set(CONTACT, STATE_ON)
+    await _turn(hass, "turn_on")
+    await _wait(hass, freezer, 6 * 60)
+    assert _status(hass) == "airing"
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    for entity_id in (TEMPERATURE, HUMIDITY, OUT_TEMPERATURE, OUT_HUMIDITY):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    freezer.tick(timedelta(minutes=2))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _status(hass) == "airing"
+
+    await _wait(hass, freezer, 90)
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 80)
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 60)
+    assert _status(hass) == "airing"
+
+
+async def test_sensors_that_stay_silent_after_a_restart_end_the_run(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Values that stay unreadable for the grace period after a restart count as unreadable again."""
+    _outdoor(hass, 2, 4.6)
+    _set(hass, 21, 88)
+    entry = await _setup(hass, _entry(room_type="bathroom", contact=True))
+    hass.states.async_set(CONTACT, STATE_ON)
+    await _turn(hass, "turn_on")
+    await _wait(hass, freezer, 6 * 60)
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    for entity_id in (TEMPERATURE, HUMIDITY):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    freezer.tick(timedelta(minutes=2))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _status(hass) == "airing"
+
+    await _wait(hass, freezer, 4 * 60)
+    assert _status(hass) == "waiting_for_close"
