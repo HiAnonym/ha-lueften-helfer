@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+# script/seed-dev-rooms: Set up the development instance with two simulated rooms
+#
+# Registers a simulated phone, creates the house entry and the rooms "Sim Bad" (with window contact) and
+# "Sim Büro" (without) through the integration's own forms. They read the simulated sensors from
+# config/packages/lueftassistent_dev.yaml. Safe to run again: what exists is left alone.
+#
+# Needs a running instance: start it with ./script/develop first.
+#
+# Usage:
+#   ./script/seed-dev-rooms
+#
+# Examples:
+#   ./script/seed-dev-rooms
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# shellcheck source=script/.lib/output.sh
+source "$SCRIPT_DIR/.lib/output.sh"
+
+activate_venv
+
+PYTHONPATH="$SCRIPT_DIR/.lib${PYTHONPATH:+:$PYTHONPATH}" python3 -I -c "import sys; sys.path.insert(0, '$SCRIPT_DIR/.lib'); import seed_dev_rooms; sys.exit(seed_dev_rooms.main())"

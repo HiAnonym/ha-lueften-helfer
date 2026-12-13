@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../../schemas/yaml/configuration_schema.yaml
+# Simulated sensors for the development instance: two rooms and the outdoor air, each a slider with a template sensor
+# on top, so the room form finds them by device class. The room "Sim Bad" has a window contact, "Sim Büro" has none.
+# Set the rooms up with script/seed-dev-rooms.
+
+input_number:
+  sim_bad_temperature:
+    name: Simulation Bad Temperatur
+    min: 5
+    max: 35
+    step: 0.1
+    unit_of_measurement: "°C"
+    initial: 21.5
+    icon: mdi:thermometer
+  sim_bad_humidity:
+    name: Simulation Bad Feuchte
+    min: 10
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    initial: 70
+    icon: mdi:water-percent
+  sim_buero_temperature:
+    name: Simulation Büro Temperatur
+    min: 5
+    max: 35
+    step: 0.1
+    unit_of_measurement: "°C"
+    initial: 21
+    icon: mdi:thermometer
+  sim_buero_humidity:
+    name: Simulation Büro Feuchte
+    min: 10
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    initial: 45
+    icon: mdi:water-percent
+  sim_outdoor_temperature:
+    name: Simulation Außen Temperatur
+    min: -20
+    max: 40
+    step: 0.5
+    unit_of_measurement: "°C"
+    initial: 2
+    icon: mdi:thermometer
+  sim_outdoor_absolute_humidity:
+    name: Simulation Außen absolute Feuchte
+    min: 0
+    max: 30
+    step: 0.1
+    unit_of_measurement: "g/m³"
+    initial: 4.6
+    icon: mdi:water
+
+input_boolean:
+  sim_bad_window:
+    name: Simulation Bad Fenster offen
+    icon: mdi:window-open-variant
+
+template:
+  - sensor:
+      - name: Simulation Bad Temperatur
+        unique_id: lueftassistent_dev_sim_bad_temperature
+        state: "{{ states('input_number.sim_bad_temperature') | float(none) }}"
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+      - name: Simulation Bad Feuchte
+        unique_id: lueftassistent_dev_sim_bad_humidity
+        state: "{{ states('input_number.sim_bad_humidity') | float(none) }}"
+        device_class: humidity
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: Simulation Büro Temperatur
+        unique_id: lueftassistent_dev_sim_buero_temperature
+        state: "{{ states('input_number.sim_buero_temperature') | float(none) }}"
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+      - name: Simulation Büro Feuchte
+        unique_id: lueftassistent_dev_sim_buero_humidity
+        state: "{{ states('input_number.sim_buero_humidity') | float(none) }}"
+        device_class: humidity
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: Carport Temperature
+        unique_id: lueftassistent_dev_outdoor_temperature
+        state: "{{ states('input_number.sim_outdoor_temperature') | float(none) }}"
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+      - name: Carport absolute Luftfeuchtigkeit
+        unique_id: lueftassistent_dev_outdoor_absolute_humidity
+        state: "{{ states('input_number.sim_outdoor_absolute_humidity') | float(none) }}"
+        unit_of_measurement: "g/m³"
+        state_class: measurement
+  - binary_sensor:
+      - name: Simulation Bad Fenster
+        unique_id: lueftassistent_dev_sim_bad_window
+        state: "{{ is_state('input_boolean.sim_bad_window', 'on') }}"
+        device_class: window
+
+mobile_app:
