@@ -35,18 +35,18 @@ TEMPERATURE = "sensor.raum_temperature"
 HUMIDITY = "sensor.raum_humidity"
 OUT_TEMPERATURE = "sensor.out_temperature"
 OUT_HUMIDITY = "sensor.out_absolute_humidity"
-SWITCH = "switch.raum_ventilation"
-RECOMMENDED = "sensor.raum_recommended_duration"
-RATE = "sensor.raum_learned_air_exchange_rate"
-RETURN_MOISTURE = "sensor.raum_learned_return_moisture_share"
-RESET = "button.raum_reset_learned_values"
+SWITCH = "switch.raum_ventilation_airing"
+RECOMMENDED = "sensor.raum_ventilation_recommended_duration"
+RATE = "sensor.raum_ventilation_learned_air_exchange_rate"
+RETURN_MOISTURE = "sensor.raum_ventilation_learned_return_moisture_share"
+RESET = "button.raum_ventilation_reset_learned_values"
 ROOM_ID = "room_1"
 
 
 def _entry(room_type: str = "office") -> MockConfigEntry:
     room = {
         CONF_ROOM_NAME: "Raum",
-        CONF_AREA: "room",
+        CONF_AREA: "raum",
         CONF_ROOM_TYPE: room_type,
         CONF_TEMPERATURE: TEMPERATURE,
         CONF_HUMIDITY: HUMIDITY,
