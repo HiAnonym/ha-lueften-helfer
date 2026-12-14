@@ -175,7 +175,7 @@ Einfach gehalten (eine Schätzung aus der Messkurve steht auf der Merkliste):
 
 ### 7.2 Countdown (optional)
 
-Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Ist das Ende unbekannt (6), ohne `chronometer` und ohne Uhrzeit. Am Ende mit `clear_notification` entfernen.
+Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Während des Lüftens wird die Meldung einmal pro Minute still mit neuem `progress` aktualisiert (gleicher Tag, `alert_once` bleibt), damit sich der Balken bewegt; öfter nicht, wegen des Push-Limits der Companion-App von 500 Meldungen pro Tag und Gerät. Ist die geschätzte Zeit abgelaufen und das Lüften läuft weiter, gibt es keinen `chronometer` und kein `when` mehr (also keinen negativen Timer), der Balken steht auf voll (`progress` = `progress_max`), und der Text lautet „Dauert noch“; danach wird nur noch bei geänderten offenen Werten aktualisiert. Wischt jemand die Meldung weg (Ereignis `mobile_app_notification_cleared` mit diesem Tag), wird sie sofort neu gesendet, solange der Raum lüftet, an dieselben Handys wie der Countdown. Am Ende mit `clear_notification` entfernen.
 
 ### 7.3 Ende-Meldung
 
@@ -200,6 +200,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 | Countdown beim Start, Frischluft-Lüften              | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften, etwa {Minuten} Minuten.                                                                                   |
 | Countdown-Update, Werte zu hoch                      | 🪟 {Raum}: Lüften läuft             | Wartet noch auf: {offene Werte}. Fertig ca. {HH:MM} Uhr. (Uhrzeit entfällt, wenn das Ende unbekannt ist)                     |
 | Countdown-Update, Frischluft-Lüften                  | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften. Fertig ca. {HH:MM} Uhr.                                                                                   |
+| Countdown nach Ablauf der Schätzung                  | 🪟 {Raum}: Lüften läuft             | Dauert noch. Wartet noch auf: {offene Werte}. (ohne offene Werte nur „Dauert noch.“)                                         |
 | Kein Fenster geöffnet (5.1)                          | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
 | `done`                                               | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
 | `done` nach Frischluft-Lüften                        | ✅ {Raum}: Lüften fertig            | Frischluft getankt – das Fenster kann zu.                                                                                    |

@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util, slugify
 
 ACTION_PREFIX = f"{DOMAIN.upper()}_WINDOW_CLOSED_"
 COUNTDOWN_ICON = "mdi:window-open-variant"
+LIVE_SUFFIX = "_live"
 ALARM_CHANNEL = "Fensteralarm"
 
 type Message = tuple[str, str, dict[str, Any]]
@@ -79,6 +80,7 @@ def countdown(
 
     """
     minutes = texts.minutes(run.recommended_s / 60)
+    overdue = ends_at is None and run.started_at is not None
     until = ""
     if ends_at is not None:
         until = f" {texts.get('countdown_until', time=dt_util.as_local(ends_at).strftime('%H:%M'))}"
@@ -86,12 +88,16 @@ def countdown(
         message = texts.get("countdown_start_fresh", minutes=minutes)
     elif first:
         message = texts.get("countdown_start", minutes=minutes)
+    elif overdue and open_values:
+        message = texts.get("countdown_overdue", values=_labels(texts, open_values))
+    elif overdue:
+        message = texts.get("countdown_overdue_plain")
     elif fresh_air:
         message = texts.get("countdown_update_fresh", until=until)
     else:
         message = texts.get("countdown_update", values=_labels(texts, open_values), until=until)
     data: dict[str, Any] = {
-        "tag": tag(room_id, "_live"),
+        "tag": tag(room_id, LIVE_SUFFIX),
         "live_update": True,
         "chronometer": ends_at is not None,
         "alert_once": True,
@@ -103,9 +109,11 @@ def countdown(
         data |= {
             "when": int(ends_at.timestamp()),
             "when_relative": False,
-            "progress": max(int((now - run.started_at).total_seconds()), 0),
+            "progress": min(max(int((now - run.started_at).total_seconds()), 0), run.recommended_s),
             "progress_max": run.recommended_s,
         }
+    elif overdue:
+        data |= {"progress": run.recommended_s, "progress_max": run.recommended_s}
     return texts.get("countdown_title", room=room), message.strip(), data
 
 

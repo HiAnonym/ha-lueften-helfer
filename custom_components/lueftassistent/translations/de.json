@@ -340,6 +340,12 @@
     "countdown_update_fresh": {
       "message": "Frischluft-Lüften.{until}"
     },
+    "countdown_overdue": {
+      "message": "Dauert noch. Wartet noch auf: {values}."
+    },
+    "countdown_overdue_plain": {
+      "message": "Dauert noch."
+    },
     "countdown_until": {
       "message": "Fertig ca. {time} Uhr."
     },

@@ -340,6 +340,12 @@
     "countdown_update_fresh": {
       "message": "Fresh-air ventilation.{until}"
     },
+    "countdown_overdue": {
+      "message": "Taking a little longer. Still waiting for: {values}."
+    },
+    "countdown_overdue_plain": {
+      "message": "Taking a little longer."
+    },
     "countdown_until": {
       "message": "Done at about {time}."
     },
