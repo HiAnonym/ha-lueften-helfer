@@ -261,7 +261,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 ### 9.4 Export und Ansicht
 
 - **Sicherung:** Der Store liegt unter `/config/.storage` und ist damit Teil jeder HA-Sicherung. Zusätzlich (Option, Standard an) wird jeder Eintrag als JSON-Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt: eine lesbare Kopie, unabhängig vom Store-Format.
-- **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma und UTF-8 mit BOM, damit Excel sie direkt richtig öffnet.
+- **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma, UTF-8 mit BOM und Start und Ende in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie direkt richtig öffnet und die Zeiten als Datum erkennt. Das JSONL behält die gespeicherten Zeiten unverändert.
 - **Download ohne Dateizugriff:** Ein Button „Protokoll exportieren“ am Haus-Gerät erstellt die CSV und zeigt eine dauerhafte Benachrichtigung mit zeitlich begrenztem Download-Link, der eine Anmeldung voraussetzt (z. B. signierter Pfad). Nichts unter `/config/www` ablegen, weil das ohne Anmeldung abrufbar ist.
 - **Ansicht in HA:**
   - Logbuch-Eintrag je Lüftvorgang, z. B. „Bad: 9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“.

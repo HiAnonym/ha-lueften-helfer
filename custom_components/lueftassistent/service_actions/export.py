@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.lueftassistent.const import DOMAIN
 from custom_components.lueftassistent.utils.protocol_format import CSV_ENCODING, start_time, to_csv, to_jsonl
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
@@ -110,6 +111,9 @@ async def async_export(
     Returns:
         The path of the file and the number of entries in it.
 
+    Raises:
+        HomeAssistantError: The file could not be written.
+
     """
     entries = collect(entry, room=room, since=since, until=until)
     if file_format == "csv":
@@ -117,5 +121,12 @@ async def async_export(
     else:
         text, encoding = to_jsonl(entries), "utf-8"
     name = f"{FILE_PREFIX}{dt_util.utcnow():%Y%m%d-%H%M%S}.{file_format}"
-    path = await hass.async_add_executor_job(_write, export_directory(hass), name, text, encoding)
+    try:
+        path = await hass.async_add_executor_job(_write, export_directory(hass), name, text, encoding)
+    except OSError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="export_write_failed",
+            translation_placeholders={"error": str(err)},
+        ) from err
     return ExportResult(path, len(entries))

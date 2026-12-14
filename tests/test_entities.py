@@ -23,6 +23,10 @@ async def test_each_room_is_one_device_owned_by_its_subentry(
 ) -> None:
     """A room is a single device of the house entry and of its own subentry; the house has a device of its own."""
     device_registry = dr.async_get(hass)
+    house = device_registry.async_get_device_by_identifier(
+        (DOMAIN, init_integration.entry_id), init_integration.entry_id
+    )
+    assert house is not None
     devices = dr.async_entries_for_config_entry(device_registry, init_integration.entry_id)
 
     assert {device.name for device in devices} == {"Ventilation", "Lüftassistent"}
@@ -31,6 +35,27 @@ async def test_each_room_is_one_device_owned_by_its_subentry(
         assert device is not None
         assert device.config_entry_id == init_integration.entry_id
         assert device.config_subentry_id == subentry_id
+        assert device.via_device_id == house.id
+
+
+async def test_the_house_device_exists_before_the_room_devices_point_at_it(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The house device carries no parent itself and both rooms are reached through it."""
+    device_registry = dr.async_get(hass)
+    house = device_registry.async_get_device_by_identifier(
+        (DOMAIN, init_integration.entry_id), init_integration.entry_id
+    )
+
+    assert house is not None
+    assert house.via_device_id is None
+    rooms = [
+        device
+        for device in dr.async_entries_for_config_entry(device_registry, init_integration.entry_id)
+        if device.id != house.id
+    ]
+    assert {device.via_device_id for device in rooms} == {house.id}
 
 
 async def test_each_room_has_both_entities(
