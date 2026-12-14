@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-14)
+
+
+### 🎉 What's new
+
+* **repairs:** report room and outdoor sensors and phones that no longer exist ([#40](https://github.com/HiAnonym/ha-lueften-helfer/issues/40)) ([50507f6](https://github.com/HiAnonym/ha-lueften-helfer/commit/50507f64cdefd2145e1fca03f57e40b813035b0f))
+
+
+### 🐛 Fixed
+
+* **service-actions:** translated export errors, Excel times and rooms reached through the house ([#34](https://github.com/HiAnonym/ha-lueften-helfer/issues/34)) ([b2fcd8d](https://github.com/HiAnonym/ha-lueften-helfer/commit/b2fcd8d03ce57acac1c6b1b9a81656290c3edb6e))
+
 ## [0.3.0-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.2.1-beta.1...v0.3.0-beta.1) (2026-12-13)
 
 
