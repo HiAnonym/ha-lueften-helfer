@@ -340,6 +340,12 @@
     "countdown_update_fresh": {
       "message": "Frischluft-Lüften.{until}"
     },
+    "countdown_overdue": {
+      "message": "Dauert noch. Wartet noch auf: {values}."
+    },
+    "countdown_overdue_plain": {
+      "message": "Dauert noch."
+    },
     "countdown_until": {
       "message": "Fertig ca. {time} Uhr."
     },
@@ -489,6 +495,18 @@
     "contact_unavailable": {
       "title": "Fensterkontakt nicht verfügbar",
       "description": "Der Fensterkontakt „{contact}“ im Raum „{room}“ ist seit über einer Stunde nicht verfügbar. Solange das so ist, kann der Lüftassistent das Fenster dieses Raums nicht überwachen. Bitte Batterie, Funkverbindung oder die Einrichtung des Kontakts prüfen. Dieser Hinweis verschwindet von selbst, sobald der Kontakt wieder da ist."
+    },
+    "sensor_missing": {
+      "title": "Sensor eines Raums fehlt",
+      "description": "Den Sensor „{sensor}“ des Raums „{room}“ gibt es seit über einer Stunde nicht mehr, vermutlich wurde er gelöscht oder umbenannt. Solange er fehlt, kann der Lüftassistent diesen Wert nicht nutzen. Bitte in den Einstellungen des Raums den richtigen Sensor wählen. Dieser Hinweis verschwindet von selbst, sobald es den Sensor wieder gibt."
+    },
+    "outdoor_sensor_missing": {
+      "title": "Außensensor fehlt",
+      "description": "Den Außensensor „{sensor}“ gibt es seit über einer Stunde nicht mehr, vermutlich wurde er gelöscht oder umbenannt. Solange er fehlt, kann der Lüftassistent diesen Außenwert nicht nutzen. Bitte in den Haus-Einstellungen (Konfigurieren) den richtigen Sensor wählen. Dieser Hinweis verschwindet von selbst, sobald es den Sensor wieder gibt."
+    },
+    "phone_missing": {
+      "title": "Handy ist nicht mehr erreichbar",
+      "description": "Das Handy „{phone}“ aus den Haus-Einstellungen hat seit über einer Stunde keinen Benachrichtigungsdienst mehr, vermutlich wurde das Gerät oder die Companion-App entfernt. Der Lüftassistent kann ihm keine Meldungen schicken. Bitte die Companion-App auf dem Handy prüfen oder das Handy in den Haus-Einstellungen (Konfigurieren) entfernen. Dieser Hinweis verschwindet von selbst, sobald das Handy wieder erreichbar ist."
     }
   },
   "services": {

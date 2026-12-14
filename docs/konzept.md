@@ -175,7 +175,7 @@ Einfach gehalten (eine Schätzung aus der Messkurve steht auf der Merkliste):
 
 ### 7.2 Countdown (optional)
 
-Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Ist das Ende unbekannt (6), ohne `chronometer` und ohne Uhrzeit. Am Ende mit `clear_notification` entfernen.
+Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Während des Lüftens wird die Meldung einmal pro Minute still mit neuem `progress` aktualisiert (gleicher Tag, `alert_once` bleibt), damit sich der Balken bewegt; öfter nicht, wegen des Push-Limits der Companion-App von 500 Meldungen pro Tag und Gerät. Ist die geschätzte Zeit abgelaufen und das Lüften läuft weiter, gibt es keinen `chronometer` und kein `when` mehr (also keinen negativen Timer), der Balken steht auf voll (`progress` = `progress_max`), und der Text lautet „Dauert noch“; danach wird nur noch bei geänderten offenen Werten aktualisiert. Wischt jemand die Meldung weg (Ereignis `mobile_app_notification_cleared` mit diesem Tag), wird sie sofort neu gesendet, solange der Raum lüftet, an dieselben Handys wie der Countdown. Am Ende mit `clear_notification` entfernen.
 
 ### 7.3 Ende-Meldung
 
@@ -200,6 +200,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 | Countdown beim Start, Frischluft-Lüften              | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften, etwa {Minuten} Minuten.                                                                                   |
 | Countdown-Update, Werte zu hoch                      | 🪟 {Raum}: Lüften läuft             | Wartet noch auf: {offene Werte}. Fertig ca. {HH:MM} Uhr. (Uhrzeit entfällt, wenn das Ende unbekannt ist)                     |
 | Countdown-Update, Frischluft-Lüften                  | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften. Fertig ca. {HH:MM} Uhr.                                                                                   |
+| Countdown nach Ablauf der Schätzung                  | 🪟 {Raum}: Lüften läuft             | Dauert noch. Wartet noch auf: {offene Werte}. (ohne offene Werte nur „Dauert noch.“)                                         |
 | Kein Fenster geöffnet (5.1)                          | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
 | `done`                                               | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
 | `done` nach Frischluft-Lüften                        | ✅ {Raum}: Lüften fertig            | Frischluft getankt – das Fenster kann zu.                                                                                    |
@@ -225,6 +226,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 - Immer, alle weg: Die Zone fällt auf 0 Personen, während ein Fenster offen ist (ohne Kontakt: Schalter an) → Alarm an alle. Läuft mit Kontakt gerade ein Lüftvorgang, endet er ohne Protokoll.
 - Der Wächter übernimmt, sobald kein Lüftvorgang mehr läuft: Die Öffnungsdauer zählt ab dieser Übernahme, nicht ab dem Öffnen des Fensters. Sein Zustand (seit wann offen, welche Alarme schon gesendet sind) übersteht einen Neustart.
 - Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt einen Reparaturhinweis in Home Assistant. Der Zeitpunkt „nicht verfügbar seit“ übersteht einen Neustart; der Hinweis verschwindet, sobald der Kontakt wieder da ist.
+- Ein eingetragener Raumsensor (Temperatur, Feuchte, VOC, PM2.5, PM10, CO₂) oder Außensensor (Temperatur, absolute und relative Feuchte), den es seit über einer Stunde gar nicht mehr gibt (gelöscht oder umbenannt, nicht nur „nicht verfügbar“), erzeugt ebenfalls einen Reparaturhinweis. Dasselbe gilt für ein eingetragenes Handy, das seit über einer Stunde kein Gerät oder keinen `notify`-Dienst mehr hat. Die Stunde übersteht einen Neustart, der Hinweis verschwindet von selbst, und für Wetter, Zone und Thermostat gibt es keinen Hinweis.
 - Texte siehe 7.5.
 
 ## 9. Protokoll
