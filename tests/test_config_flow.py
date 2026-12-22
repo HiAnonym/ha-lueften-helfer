@@ -109,11 +109,11 @@ async def test_suggestions_only_for_existing_entities(hass: HomeAssistant) -> No
     """A suggested entity is pre-filled only when it exists in this installation."""
     assert house_suggestions(hass) == {}
 
-    hass.states.async_set("sensor.carport_temperature", "4")
+    hass.states.async_set("sensor.outdoor_temperature", "4")
     hass.states.async_set("zone.home", "0")
 
     assert house_suggestions(hass) == {
-        CONF_OUTDOOR_TEMPERATURE: "sensor.carport_temperature",
+        CONF_OUTDOOR_TEMPERATURE: "sensor.outdoor_temperature",
         CONF_ZONE: "zone.home",
     }
 

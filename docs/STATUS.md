@@ -72,6 +72,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Konzept ohne Haus-Details** (in Prüfung): Die Entitäts-IDs in den Vorschlägen von Kapitel 3.1 und die Beschreibung der Umgebung in Kapitel 15 sind neutral formuliert (Außensensor, Zigbee-Sensoren, Thermostat-Integration), damit das Repository öffentlich werden kann. Nur Dokumentation; die Vorschlagswerte im Code (`const.py`) und die Tests sind unverändert.
 
+- **Neutrale Vorschlags-IDs im Code** (in Prüfung): Die Vorschläge im Haus-Formular (`sensor.outdoor_temperature` und weitere), die Tests und die Entwicklungs-Konfiguration nutzen dieselben neutralen Entitäts-IDs wie das Konzept. Die Vorschläge greifen weiter nur, wenn die Entität existiert. In einer bestehenden Entwicklungsinstanz behalten die Vorlagen-Sensoren ihre alten IDs; dort einmal die Entitäts-IDs im Register umbenennen oder die Instanz zurücksetzen.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).
