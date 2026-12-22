@@ -70,6 +70,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
 
+- **Konzept ohne Haus-Details** (in Prüfung): Die Entitäts-IDs in den Vorschlägen von Kapitel 3.1 und die Beschreibung der Umgebung in Kapitel 15 sind neutral formuliert (Außensensor, Zigbee-Sensoren, Thermostat-Integration), damit das Repository öffentlich werden kann. Nur Dokumentation; die Vorschlagswerte im Code (`const.py`) und die Tests sind unverändert.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).
@@ -109,7 +111,7 @@ Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `f
 
 Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 
-1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular (`sensor.carport_temperature` und `sensor.carport_absolute_luftfeuchtigkeit`).
+1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular.
 2. `script/seed-dev-rooms` registriert ein simuliertes Handy, legt das Haus und die Räume „Sim Bad“ (mit Fensterkontakt) und „Sim Büro“ (ohne) über die Formulare der Integration an. Es ist wiederholbar.
 3. Danach lassen sich Temperatur, Feuchte, Außenwerte und das Fenster im Dashboard mit den Reglern verstellen.
 
