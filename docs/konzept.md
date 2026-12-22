@@ -27,10 +27,10 @@ Pro Raum:
 
 | Feld                                         | Pflicht | Vorschlag                                                                                                               |
 | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Außentemperatur                              | nein    | `sensor.carport_temperature`                                                                                            |
-| Absolute Außenfeuchte (g/m³)                 | nein    | `sensor.carport_absolute_luftfeuchtigkeit`                                                                              |
-| Relative Außenfeuchte                        | nein    | `sensor.carport_humidity` – Ersatz: Fehlt die absolute Feuchte, wird sie aus Temperatur und relativer Feuchte berechnet |
-| Wetter-Entität                               | nein    | `weather.forecast_home` – liefert Wind, Böen, Windrichtung, Bewölkung, Zustand                                          |
+| Außentemperatur                              | nein    | `sensor.outdoor_temperature`                                                                                            |
+| Absolute Außenfeuchte (g/m³)                 | nein    | `sensor.outdoor_absolute_humidity`                                                                                      |
+| Relative Außenfeuchte                        | nein    | `sensor.outdoor_humidity` – Ersatz: Fehlt die absolute Feuchte, wird sie aus Temperatur und relativer Feuchte berechnet |
+| Wetter-Entität                               | nein    | `weather.home` – liefert Wind, Böen, Windrichtung, Bewölkung, Zustand                                                   |
 | Zone                                         | ja      | `zone.home`                                                                                                             |
 | Handys (Geräte der Integration `mobile_app`) | ja      | –                                                                                                                       |
 | Heizgrenze                                   | ja      | 15 °C                                                                                                                   |
@@ -248,7 +248,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 
 - Im HA-Store der Integration, je Raum höchstens 1000 Einträge (die ältesten fallen heraus).
 - Zusätzlich das HA-Ereignis `<domain>_protokoll` mit demselben Inhalt.
-- Import im Options Flow: JSONL-Datei, Vorschlag `/config/lueften/protokoll.jsonl`. Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
+- Import im Options Flow: JSONL-Datei, Vorschlag `/config/<ordner>/protokoll.jsonl`. Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
 - Diagnose-Download: Konfiguration, Lernwerte und die letzten 50 Einträge.
 
 ### 9.3 Formeln
@@ -336,12 +336,12 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 | T15 | Drei gültige Vorgänge mit n_h = 12/h bei ΔT = 16 K                                                              | k = 3; bei ΔT = 25 K und Frischluft-Lüften empfohlene Dauer 4 min; ein vierter Vorgang mit k = 4 hebt k auf 3,25 (Gewicht 1/4), ab dem fünften zählt jeder neue mit 20 % |
 | T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 57 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
 
-## 15. Umgebung des Entwicklers (Hinweise)
+## 15. Referenzumgebung (Hinweise)
 
-- Außenluft vom Carport-Sensor; Wind nur aus der Wetter-Integration.
-- Noch kein CO₂-Sensor im Haus; die meisten Räume haben Aqara-Sensoren (Stufen, verzögert).
-- Wohnzimmer und eigenes Zimmer: Fußbodenheizung über die HACS-Integration Smart Thermostat (PID).
-- Eine File-Integration schreibt das bisherige Blueprint-Protokoll nach `/config/lueften/protokoll.jsonl`.
+- Außenluft von einem Außensensor; Wind nur aus der Wetter-Integration.
+- Noch kein CO₂-Sensor im Haus; die meisten Räume haben Zigbee-Sensoren, die Werte in Stufen und verzögert melden.
+- Einzelne Räume: Fußbodenheizung, geregelt über eine Thermostat-Integration (PID).
+- Eine File-Integration schreibt das bisherige Blueprint-Protokoll in eine JSONL-Datei im Konfigurationsordner.
 
 ## 16. Merkliste: später genauer machen
 
