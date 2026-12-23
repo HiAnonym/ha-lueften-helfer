@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.1-beta.1...v0.3.2-beta.1) (2026-12-23)
+
+
+### 🐛 Fixed
+
+* **config-flow:** suggest the readable protocol copy for the import ([#50](https://github.com/HiAnonym/ha-lueften-helfer/issues/50)) ([20b0f4c](https://github.com/HiAnonym/ha-lueften-helfer/commit/20b0f4c82982cca12987cf185241917b021b5b30))
+
 ## [0.3.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-14)
 
 
