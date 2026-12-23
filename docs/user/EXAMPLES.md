@@ -1,159 +1,225 @@
-# Examples
+# Beispiele
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Lüftassistent custom integration.
+Fertige Beispiele für das Dashboard, ein Skript und Automationen. Die Entitäts-IDs sind Beispiele: Deine heißen je nach Bereich und Sprache anders. Die genauen IDs stehen unter **Einstellungen** > **Geräte & Dienste** > **Entitäten**. Ersetze sie überall, wo sie vorkommen.
 
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Verwendet werden diese Beispiel-IDs:
 
-## Automations
+| Entität                              | Beispiel-ID                                |
+| ------------------------------------ | ------------------------------------------ |
+| Schalter **Lüften** im Bad           | `switch.bad_lueftung_lueften`              |
+| Schalter **Lüften** im Wohnzimmer    | `switch.wohnzimmer_lueftung_lueften`       |
+| Schalter **Lüften** im Schlafzimmer  | `switch.schlafzimmer_lueftung_lueften`     |
+| Sensor **Status** im Bad             | `sensor.bad_lueftung_status`               |
+| Sensor **Restzeit** im Bad           | `sensor.bad_lueftung_restzeit`             |
+| Sensor **Fertig um** im Bad          | `sensor.bad_lueftung_fertig_um`            |
+| Binärsensor **Fenster offen** im Bad | `binary_sensor.bad_lueftung_fenster_offen` |
+| Luftfeuchte-Sensor im Bad (eigener)  | `sensor.bad_luftfeuchte`                   |
 
-### Notify when a sensor exceeds a threshold
+## Dashboard: Doppeltipp auf ein Fenster-Symbol
 
-```yaml
-automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
-      - action: notify.notify
-        data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
-```
-
-### Turn on a switch when connectivity is lost
+Eine Kachel mit Fenster-Symbol. Ein einfacher Tipp zeigt Details, erst der Doppeltipp schaltet **Lüften** um. So startet niemand versehentlich einen Vorgang.
 
 ```yaml
-automation:
-  - alias: "React to connectivity loss"
-    trigger:
-      - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
+type: tile
+entity: switch.bad_lueftung_lueften
+name: Bad lüften
+icon: mdi:window-open-variant
+tap_action:
+  action: more-info
+double_tap_action:
+  action: toggle
+hold_action:
+  action: more-info
 ```
 
-### Call a service action on schedule
+Mehrere Räume nebeneinander, jeweils mit Doppeltipp:
 
 ```yaml
-automation:
-  - alias: "Refresh the data every morning"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    action:
-      - action: lueftassistent.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+type: grid
+columns: 3
+square: false
+cards:
+  - type: tile
+    entity: switch.bad_lueftung_lueften
+    name: Bad
+    icon: mdi:window-open-variant
+    tap_action:
+      action: more-info
+    double_tap_action:
+      action: toggle
+  - type: tile
+    entity: switch.wohnzimmer_lueftung_lueften
+    name: Wohnzimmer
+    icon: mdi:window-open-variant
+    tap_action:
+      action: more-info
+    double_tap_action:
+      action: toggle
+  - type: tile
+    entity: switch.schlafzimmer_lueftung_lueften
+    name: Schlafzimmer
+    icon: mdi:window-open-variant
+    tap_action:
+      action: more-info
+    double_tap_action:
+      action: toggle
 ```
 
-### Use a blueprint for threshold alerts
-
-Save this as a blueprint file and import it in Home Assistant:
+Soll das Symbol zeigen, ob das Fenster offen ist, nimm statt des Schalters den Sensor **Fenster offen** für die Anzeige und rufe den Schalter über die Aktion auf:
 
 ```yaml
-blueprint:
-  name: Lüftassistent — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: lueftassistent
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
-    data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
+type: tile
+entity: binary_sensor.bad_lueftung_fenster_offen
+name: Bad
+tap_action:
+  action: more-info
+double_tap_action:
+  action: perform-action
+  perform_action: switch.toggle
+  target:
+    entity_id: switch.bad_lueftung_lueften
 ```
 
-## Dashboard Cards
+Der Doppeltipp ist eine Funktion der Karte, nicht der Integration. Für Räume ohne Fensterkontakt bedeutet er während des Lüftens „Fenster ist zu“.
 
-### Sensor value card
+## Dashboard: Restzeit nur während des Lüftens
 
-```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
-```
-
-### Device summary — entities card
+Eine Entities-Karte mit dem Schalter und dem Status. „Fertig um“ (als Uhrzeit) und „Restzeit“ erscheinen nur, solange der Status `airing` („Lüftet“) ist.
 
 ```yaml
 type: entities
-title: My Device
+title: Bad
 entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+  - entity: switch.bad_lueftung_lueften
+    name: Lüften
+  - entity: sensor.bad_lueftung_status
+    name: Status
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.bad_lueftung_status
+        state: airing
+    row:
+      entity: sensor.bad_lueftung_fertig_um
+      name: Fertig um
+      format: time
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.bad_lueftung_status
+        state: airing
+    row:
+      entity: sensor.bad_lueftung_restzeit
+      name: Restzeit
 ```
 
-### Status badge — multiple entities
+Ist das Ende unbekannt (die empfohlene Dauer ist um, die Werte sind aber noch nicht im Ziel), zeigen beide Zeilen „Unbekannt“.
+
+## Skript: Alle Räume lüften
+
+Schaltet **Lüften** in allen Räumen ein. In Räumen mit Fensterkontakt wartet der Assistent 2 Minuten darauf, dass du das Fenster öffnest, sonst bricht er dort ab. Da das Skript die Vorgänge startet, gehen die Meldungen an alle Handys aus der Hauseinrichtung.
 
 ```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
+script:
+  alle_raeume_lueften:
+    alias: Alle Räume lüften
+    icon: mdi:window-open-variant
+    mode: single
+    sequence:
+      - action: switch.turn_on
+        target:
+          entity_id:
+            - switch.bad_lueftung_lueften
+            - switch.wohnzimmer_lueftung_lueften
+            - switch.schlafzimmer_lueftung_lueften
 ```
 
-### History graph
+Das Skript lässt sich unter **Einstellungen** > **Automatisierungen & Szenen** > **Skripte** auch in der Oberfläche anlegen. Eine Kachel dafür:
 
 ```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
+type: tile
+entity: script.alle_raeume_lueften
+name: Alle lüften
+tap_action:
+  action: toggle
 ```
 
-## Related Documentation
+## Automationen
 
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/HiAnonym/ha-lueften-helfer/issues) - Report problems
+### Bad lüften, wenn es zu feucht ist
+
+Startet **Lüften** im Bad, sobald die Feuchte fünf Minuten über 75 % liegt (zum Beispiel nach dem Duschen) und gerade nicht gelüftet wird. Der Assistent meldet dann aufs Handy, wann das Fenster wieder zu kann. Ohne Fensterkontakt bleibt es dabei, dass du das Schließen bestätigst.
+
+```yaml
+automation:
+  - alias: "Bad lüften bei hoher Feuchte"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.bad_luftfeuchte
+        above: 75
+        for:
+          minutes: 5
+    conditions:
+      - condition: state
+        entity_id: sensor.bad_lueftung_status
+        state: idle
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bad_lueftung_lueften
+```
+
+Der Zustand `idle` ist die technische Entsprechung von „Ruhe“. Der Sensor **Status** zeigt in der Oberfläche den deutschen Namen, in Automationen gilt der Wert `idle`.
+
+### Morgens ans Lüften erinnern
+
+Schickt jeden Morgen um 7:30 Uhr eine Erinnerung, wenn jemand zu Hause ist und es draußen nicht frostig ist.
+
+```yaml
+automation:
+  - alias: "Morgens ans Lüften erinnern"
+    triggers:
+      - trigger: time
+        at: "07:30:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: numeric_state
+        entity_id: sensor.outdoor_temperature
+        above: -5
+    actions:
+      - action: notify.notify
+        data:
+          title: "🪟 Zeit zum Lüften"
+          message: "Schlafzimmer und Bad durchlüften? Doppeltipp auf das Fenster-Symbol im Dashboard."
+```
+
+Passe `sensor.outdoor_temperature` und `notify.notify` an deine Außentemperatur und deinen Benachrichtigungsdienst an.
+
+### Melden, wenn ein Lüftvorgang die Maximaldauer erreicht hat
+
+Reagiert auf das Ereignis, das jeder Vorgang auslöst. Endet das Lüften mit `timeout`, kamen die Werte nicht in den Zielbereich. Die Automation legt dafür eine Mitteilung im Benachrichtigungsbereich von Home Assistant an.
+
+```yaml
+automation:
+  - alias: "Lüften hat nicht gereicht"
+    triggers:
+      - trigger: event
+        event_type: lueftassistent_protokoll
+        event_data:
+          grund: timeout
+    actions:
+      - action: persistent_notification.create
+        data:
+          title: "Lüften im Raum {{ trigger.event.data.raum }} hat nicht gereicht"
+          message: >-
+            Nach {{ (trigger.event.data.dauer_s / 60) | round(0) }} Minuten
+            waren die Werte noch nicht im Zielbereich. Vielleicht
+            später noch einmal lüften.
+```
+
+## Weiterführende Seiten
+
+- [Erste Schritte](GETTING_STARTED.md): Installation, Einrichtung, Bedienung, Fehlersuche
+- [Einstellungen](CONFIGURATION.md): Alle Felder, Voreinstellungen und Aktionen

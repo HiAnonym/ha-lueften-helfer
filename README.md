@@ -1,455 +1,274 @@
 # Lüftassistent
 
 > [!WARNING]
-> **Persönliches Projekt, KI-generiert, ohne Gewähr und ohne Support.** Die Nutzung erfolgt auf eigenes Risiko. Die Integration kommt nicht in den Standard-Katalog (HACS/Marketplace).
+> **Personal project, AI-generated, no warranty and no support.** This integration was written almost entirely by an AI coding agent for one household. Use it at your own risk. Issues and pull requests may go unanswered.
 
 <!-- ha-marketplace:exclude-start -->
 
 [![GitHub Release][releases-shield]][releases]
-[![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
-
-![Project Maintenance][maintenance-shield]
 [![Checks][checks-shield]][checks]
 
 <!-- ha-marketplace:exclude-end -->
 
-<!--
-Uncomment and customize these badges if you want to use them:
+Lüftassistent is a Home Assistant custom integration that helps you air your rooms properly: long enough to get the air back into range, short enough not to waste heat. You start airing a room with a switch, and Lüftassistent watches the room's sensors, tells your phone when the window can be closed, guards windows that stay open, and logs every run.
 
-[![BuyMeCoffee][buymecoffeebadge]][buymecoffee]
-[![Discord][discord-shield]][discord]
--->
+## Why
 
-<!-- ha-marketplace:exclude-start -->
+Fixed rules such as "air for 10 minutes" fit no room well. A small bathroom with wet tiles behaves differently from a large living room, and both behave differently at −5 °C than at 15 °C. Lüftassistent therefore starts every room with a simple rule of thumb and then learns from each run how quickly that room's air is exchanged and how much moisture comes back after the window is closed. The recommended duration follows from what the room has learned, not from a fixed table.
 
-**✨ Develop in the cloud:** Want to contribute or customize this integration? Open it directly in GitHub Codespaces - no local setup required!
+The learning model is deliberately simple: each room learns exactly two numbers. The log keeps all measurements, so finer models could be added later and learn from past runs.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/HiAnonym/ha-lueften-helfer?quickstart=1)
+## Use cases
 
-<!-- ha-marketplace:exclude-end -->
+- **Bathroom after a shower:** humidity is high and comes back from wet tiles and towels. Lüftassistent airs until the humidity stays below the limit even after the return, and learns how much comes back in this bathroom.
+- **Kitchen after cooking:** humidity, VOC or particulates are too high; airing ends as soon as they are back in range.
+- **Bedroom in the morning:** the air is often fine already. Lüftassistent then does a short fresh-air airing that exchanges the room's air once, and warns if the window is forgotten and the room cools down.
+- **Leaving the house:** if everyone leaves with a window still open, all phones get an alarm.
+- **Rooms without window contacts:** the switch stands in for the contact; a notification action confirms closing.
 
 ## What it does
 
-Lüftassistent helps you ventilate properly, room by room. You start ventilating with a switch, and it watches temperature, humidity and, where available, VOC, particulates and CO₂. When the air is good again it tells you on your phone that the window can be closed, and it estimates the time left. While no ventilation is running it guards open windows and warns when one stays open too long, the room cools down, or everyone has left home. Every ventilation run is logged.
+- **Airing with a switch.** Turn on the room's **Airing** switch, for example with a double tap on a dashboard tile. With a window contact, Lüftassistent waits up to 2 minutes for a window to open; otherwise it cancels and tells you.
+- **Knows when the window can close.** While airing, it checks temperature and humidity and, where available, VOC, PM2.5, PM10 and CO₂ against the room's target values. Airing ends when all values are in range, when the room gets too cold, when the recommended duration is over (if the air was already fine at the start), or when the maximum duration is reached.
+- **Takes the outside air into account.** Humidity only counts while airing can still lower it, and the upper temperature limit only counts while it is cooler outside than inside. In rooms where moisture returns after closing, such as bathrooms and kitchens, the humidity target is lowered by the learned share, so the room stays below the limit afterwards.
+- **Countdown and end notification on your phone**, sent to the person who started airing.
+- **Window guard.** While no airing runs, it alerts everyone when a window stays open too long while it is cold outside, when the room cools below an alarm temperature, or when everyone has left home with a window still open.
+- **Observation after closing.** For 30 minutes after the window closes, it records how temperature and humidity recover. That is what the room learns from.
+- **Log, calendar and export** of every run, including an estimate of the heat lost with the exchanged air.
+- **Survives restarts.** A running airing, the observation, the window guard, the log and the learned values continue after a restart or reload.
 
-Setup happens entirely in the UI: the house once (outdoor sensors, phones, heating limit), then each room as its own sub-entry. Everything is calculated locally, with no cloud. This description gets more detailed with the final release.
+Rooms without a window contact are supported. The **Airing** switch then also stands for "window open", and you confirm closing with the **Window is closed** button or the action in the notification.
 
-## 🚀 Quick Start
+## Requirements
 
-### Step 1: Install the Integration
+- Home Assistant 2026.12 or newer, which has the Marketplace built in.
+- Per room: a temperature sensor and a humidity sensor. VOC, PM2.5, PM10 and CO₂ sensors, window contacts (binary sensors with the device class window, door or opening), a thermostat and the room volume are optional.
+- The Home Assistant Companion app on the phones that should get notifications. They are picked as devices of the Mobile App integration.
+- A zone that counts as home, usually `zone.home`.
+- Optional, strongly recommended: an outdoor temperature sensor and an outdoor humidity sensor, either absolute in g/m³ or relative, from which the absolute humidity is calculated. Without an outdoor temperature, airing always runs to the maximum duration and the outdoor-based checks are skipped.
+- Optional: a weather entity. Wind, gusts, wind direction, cloud cover and condition are stored in the log only; they do not change the airing.
+- Areas in Home Assistant. A room is exactly one area, and its sensors are suggested from the devices in that area.
 
-**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
+## Installation
 
-In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
+The integration is installed as a custom repository in the Marketplace. It is not part of any default catalog.
 
 <!-- ha-marketplace:exclude-start -->
-
-Click the button below to open this repository in the Marketplace:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=HiAnonym&repository=ha-lueften-helfer&category=integration)
 
-An installation made through HACS earlier carries over to the Marketplace on its own.
+The button opens this repository in the Marketplace of your Home Assistant. Without it, go to **Settings** > **Marketplace**, open the menu in the top right, select **Custom repositories**, enter `https://github.com/HiAnonym/ha-lueften-helfer` and pick the type **Integration**.
 
-> [!NOTE]
-> The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
-
-<details>
-<summary><strong>Manual Installation (Advanced)</strong></summary>
-
-If you prefer not to use the Marketplace:
-
-1. Download `lueftassistent.zip` from the [latest release][releases]
-2. Unpack it into a new folder `custom_components/lueftassistent/` in your Home Assistant configuration directory; its files are at the root of the archive
-3. Restart Home Assistant
-
-</details>
 <!-- ha-marketplace:exclude-end -->
 
-### Step 2: Add and Configure the Integration
-
-**Important:** Install the integration first (see Step 1).
-
-#### Option 1: One-Click Setup (Quick)
-
-Click the button below to open the configuration dialog:
-
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=lueftassistent)
-
-Follow the setup wizard:
-
-1. Choose the zone and the phones, optionally the outdoor sensors, and set the heating limit
-2. Then add each room with **Add room**
-
-#### Option 2: Manual Configuration
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **"+ Add Integration"**
-3. Search for "Lüftassistent"
-4. Follow the same setup steps as Option 1
-
-### Step 3: Adjust Settings (Optional)
-
-After setup, you can adjust options:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Lüftassistent**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
-
-You can also **Reconfigure** your credentials anytime without removing the integration.
-
-### Step 4: Start Using!
-
-The integration creates several entities for your air purifier:
-
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
-
-Find all entities in **Settings** → **Devices & Services** → **Lüftassistent** → click on the device.
-
-## Available Entities
-
-### Sensors
-
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
-
-### Binary Sensors
-
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
-
-### Switches
-
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
-
-### Select
-
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Actions
-
-The integration provides actions for advanced automation:
-
-### `lueftassistent.your_action_name`
-
-Perform a custom action (customize this for your needs).
-
-<details>
-<summary><strong>Example</strong></summary>
-
-```yaml
-action: lueftassistent.your_action_name
-data:
-  # Add your parameters here
-```
-
-</details>
-
-### `lueftassistent.refresh_data`
-
-Manually refresh data from the API without waiting for the update interval.
-
-<details>
-<summary><strong>Example</strong></summary>
-
-```yaml
-action: lueftassistent.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # your config entry; the action editor lets you pick it
-```
-
-</details>
-
-Use these actions in automations or scripts for more control.
-
-## Configuration Options
-
-### During Setup
-
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
-
-### After Setup (Options)
-
-You can change these anytime by clicking **Configure**:
-
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
-
-## Troubleshooting
-
-### Authentication Issues
-
-#### Reauthentication
-
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
-
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
-
-The integration will automatically resume normal operation with the new credentials.
-
-#### Manual Credential Update
-
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Lüftassistent**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
-
-### Enable Debug Logging
-
-To enable debug logging for this integration, add a `logger` entry to your `configuration.yaml`:
-
-<details>
-<summary><strong>Debug logging configuration</strong></summary>
-
-```yaml
-logger:
-  default: info
-  logs:
-    custom_components.lueftassistent: debug
-```
-
-</details>
-
-<details>
-<summary><strong>Download diagnostics</strong></summary>
-
-1. Go to **Settings** → **Devices & Services** → **Lüftassistent**
-2. Open the **3 dots menu** and select **Download diagnostics**
-
-</details>
-
-### Common Issues
-
-#### Authentication Errors
-
-If you receive authentication errors:
-
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
-
-#### Device Not Responding
-
-If your device is not responding:
-
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (see **Download diagnostics** above)
+1. Open **Lüftassistent** in the Marketplace.
+2. While only beta versions exist, turn on **Pre-release** before you download. Betas are GitHub pre-releases; without the switch, the Marketplace offers the latest commit instead of a release, and the installation fails. The version shown must be a release such as `v0.3.1-beta.1`, not a commit hash.
+3. Select **Download**, then restart Home Assistant.
+
+Updates work the same way: open the entry, check **Pre-release**, download the new version and restart.
 
 <!-- ha-marketplace:exclude-start -->
 
-## 🤝 Contributing
-
-Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements.
-
-You have three options to set up a development environment — expand below for full details.
-
 <details>
-<summary><strong>Development Setup</strong></summary>
+<summary><strong>Manual installation</strong></summary>
 
-Options 1 and 2 provide the same fully-configured dev container with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools; they differ only in where it runs. Option 3 sets up the checkout without a container.
-
-### Option 1: GitHub Codespaces (Recommended) ☁️
-
-Develop directly in your browser without installing anything locally!
-
-1. Click the green **"Code"** button in this repository
-2. Switch to the **"Codespaces"** tab
-3. Click **"Create codespace on main"**
-4. **Wait for setup** (2-3 minutes first time) — everything installs automatically
-5. **Create a branch** before you change anything, because the codespace starts on `main`: `git switch -c fix/short-description`
-
-> [!TIP]
-> Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically.
-
-### Option 2: Local Development with VS Code 💻
-
-#### Prerequisites
-
-You'll need these installed locally:
-
-- **A Docker-compatible container engine** — see options by platform:
-
-  | Option                                                                                                                   | 🍎 macOS | 🐧 Linux | 🪟 Windows | Notes                                                                                                                                                                                                                                     |
-  | ------------------------------------------------------------------------------------------------------------------------ | :------: | :------: | :--------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | [Docker Desktop](https://www.docker.com/products/docker-desktop/)                                                        |    ✅    |    ✅    |     ✅     | **Easiest starting point for all platforms.** GUI-based, well-documented, one installer. Uses WSL2 as default backend on Windows (Hyper-V also available). Installation requires admin rights; daily use does not. Free for personal use. |
-  | [OrbStack](https://orbstack.dev/) ⭐                                                                                     |    ✅    |    —     |     —      | **Recommended for macOS** once Docker Desktop feels slow. Starts in ~2s, much lighter on RAM/CPU, full Docker API compatibility. Free for personal use.                                                                                   |
-  | [Docker CE](https://docs.docker.com/engine/install/) (native) ⭐                                                         |    —     |    ✅    |     —      | **Recommended for Linux.** Install directly via your package manager — no VM, no GUI, no overhead. Free.                                                                                                                                  |
-  | [WSL2](https://learn.microsoft.com/windows/wsl/install) + [Docker CE](https://docs.docker.com/engine/install/ubuntu/) ⭐ |    —     |    —     |     ✅     | **Recommended for Windows** once you're comfortable with WSL2. Docker runs natively inside WSL2 — no GUI overhead. Requires one-time WSL2 setup. Free.                                                                                    |
-  | [Rancher Desktop](https://rancherdesktop.io/)                                                                            |    ✅    |    ✅    |     ✅     | Open source by SUSE. GUI-based, uses WSL2 on Windows. Good alternative to Docker Desktop. Free.                                                                                                                                           |
-  | [Colima](https://github.com/abiosoft/colima)                                                                             |    ✅    |    ✅    |     —      | CLI-only, very lightweight. Good for terminal-focused workflows. Free.                                                                                                                                                                    |
-
-- **VS Code** with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-- **Git** — macOS and Linux usually have it already; see below if not, or to get a newer version:
-  - **🍎 macOS:** The system Git (`xcode-select --install`) works fine. Recommended: `brew install git` ([Homebrew](https://brew.sh/)) for a current version.
-  - **🐧 Linux:** Usually pre-installed. If not: `sudo apt install git` (or your distro's equivalent).
-  - **🪟 Windows + WSL2 ⭐:** Install Git _inside WSL2_ with `sudo apt install git`. Git on Windows itself is not needed — VS Code clones and operates entirely within WSL2.
-  - **🪟 Windows + Docker Desktop:** Install via `winget install Git.Git` or download [Git for Windows](https://git-scm.com/download/win).
-- **Hardware** — the devcontainer runs a full Home Assistant instance including Python tooling:
-
-  |          | Minimum    | Recommended                           |
-  | -------- | ---------- | ------------------------------------- |
-  | **RAM**  | 8 GB       | 16 GB or more                         |
-  | **CPU**  | 4 cores    | 8 cores or more                       |
-  | **Disk** | 10 GB free | 20 GB free (SSD strongly recommended) |
-
-> [!TIP]
-> **Not sure which Docker option to pick?** Start with [Docker Desktop](https://www.docker.com/products/docker-desktop/) — it works on all platforms, has a GUI, and needs no extra setup. The ⭐ options are faster alternatives once you're comfortable. macOS and Linux offer the best devcontainer experience — containers run with no extra VM layer and file I/O is fast. Windows works well too; this integration uses named container volumes (files live inside WSL2, not on the Windows drive) to keep performance acceptable.
-
-> [!NOTE]
-> **New to Dev Containers?** See the [VS Code Dev Containers documentation](https://code.visualstudio.com/docs/devcontainers/containers#_system-requirements) for system requirements and how to install the extension. **Once the extension is installed, you're done** — this repository already ships a complete devcontainer configuration. You don't need to follow the rest of the VS Code guide; the setup steps below are all that's needed.
-
-#### Setup Steps
-
-1. **Clone in a Dev Container:**
-
-   **🍎 macOS / 🐧 Linux:** Clone the repository and open the folder in VS Code → click **"Reopen in Container"** when prompted (or `F1` → **"Dev Containers: Reopen in Container"**).
-
-   **🪟 Windows:** In VS Code, press `F1` → **"Dev Containers: Clone Repository in Named Container Volume..."** and enter the repository URL. This keeps files inside WSL2 for best I/O performance.
-
-2. Wait for the container to build (2-3 minutes first time)
-
-3. **Create a branch** for your change: `git switch -c fix/short-description`
-
-4. **Start developing**:
-
-   ```bash
-   script/develop  # Home Assistant runs at http://localhost:8123
-   ```
-
-### Option 3: Without a Dev Container 🧑‍💻
-
-Claude Code, Codex, OpenCode or GitHub Copilot can work on the repository directly — on your machine or in their
-cloud environments. When a session starts, the agent's hook prepares the checkout: in a Claude Code cloud session it
-installs everything by itself, and Codex cloud picks up the install command from `AGENTS.md`. Nothing has to be
-configured in the cloud environment.
-
-On your own machine, the scripts need bash 4.4 or newer (on macOS: `brew install bash`). Install
-[mise](https://mise.jdx.dev/getting-started.html), which provides [uv](https://docs.astral.sh/uv/) and the other tools in
-their pinned versions; without mise you have to install them yourself, and the setup stops when uv is missing. Then run:
-
-```bash
-script/setup/bootstrap  # Python, the tools from mise.toml, Home Assistant and the test dependencies
-script/develop          # Home Assistant runs at http://localhost:8123
-```
+1. Download `lueftassistent.zip` from the [latest release][releases].
+2. Unpack it into a new folder `custom_components/lueftassistent/` in your Home Assistant configuration directory. Its files are at the root of the archive.
+3. Restart Home Assistant.
 
 </details>
+
 <!-- ha-marketplace:exclude-end -->
 
----
+## Setup
 
-## 🤖 AI-Assisted Development
+Everything is set up in the UI; there is no YAML configuration.
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=lueftassistent)
+
+Or go to **Settings** > **Devices & services** > **Add integration** and search for "Lüftassistent".
+
+### The house, once
+
+| Field                                    | Required | Description                                                                     |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------- |
+| **Outdoor temperature**                  | no       | Sensor for the temperature outside                                              |
+| **Outdoor absolute humidity (g/m³)**     | no       | Sensor for the absolute humidity outside                                        |
+| **Outdoor relative humidity**            | no       | Used to calculate the absolute humidity when no absolute sensor is set          |
+| **Weather**                              | no       | Weather entity; its values go into the log                                      |
+| **Zone**                                 | yes      | The zone that counts as home                                                    |
+| **Phones**                               | yes      | Mobile App devices that receive notifications; at least one                     |
+| **Heating limit (°C)**                   | yes      | Below this outdoor temperature an open window is a problem; default 15 °C       |
+| **Keep a readable copy of the protocol** | yes      | Appends each run as one line to `lueftassistent/protokoll.jsonl`; on by default |
+
+Change these later under **Settings** > **Devices & services** > **Lüftassistent** > **Configure** > **House settings**.
+
+### Rooms, one per area
+
+Select **Add room** on the integration's page. The dialog has four pages:
+
+1. **Area.** A room is exactly one area and takes its name. Each area can be a room only once.
+2. **Room type and name.** The type is suggested from the area's name (bathroom, kitchen, otherwise other) and pre-fills the target values. An optional different name is used in notifications, the log and repair issues.
+3. **Sensors.** Pre-filled from the area: a sensor belongs to it if the sensor or its device is assigned to the area. Disabled and hidden entities are left out. All window contacts of the area are suggested. Only temperature and humidity are required.
+4. **Target values and behavior.** Pre-filled from the room type and editable.
+
+| Room type       | Lower temp. | Upper temp. | Humidity max | CO₂ max  | Alarm temp. | Max. open | Return moisture (start) |
+| --------------- | ----------- | ----------- | ------------ | -------- | ----------- | --------- | ----------------------- |
+| Living room     | 19 °C       | 24 °C       | 55 %         | 800 ppm  | 17 °C       | 15 min    | 0                       |
+| Bedroom         | 16 °C       | 20 °C       | 55 %         | 700 ppm  | 15 °C       | 15 min    | 0                       |
+| Children's room | 19 °C       | 23 °C       | 55 %         | 700 ppm  | 17 °C       | 10 min    | 0                       |
+| Office          | 19 °C       | 24 °C       | 55 %         | 800 ppm  | 17 °C       | 15 min    | 0                       |
+| Kitchen         | 17 °C       | 25 °C       | 60 %         | 1000 ppm | 16 °C       | 20 min    | 0.1                     |
+| Bathroom        | 20 °C       | 26 °C       | 65 %         | 1000 ppm | 18 °C       | 15 min    | 0.3                     |
+| Other           | 19 °C       | 24 °C       | 55 %         | 800 ppm  | 16 °C       | 15 min    | 0                       |
+
+All room types also use VOC max 150 (in the sensor's unit), PM2.5 max 15 µg/m³, PM10 max 45 µg/m³, a maximum duration of 30 minutes and an observation of 30 minutes. The return moisture is not a setting; it is where learning starts.
+
+Edit or delete a room from the menu next to it. Changes to target values apply at once, without disturbing a running airing.
+
+## Entities
+
+Each room gets one device named **Ventilation** (German: "Lüftung"). Home Assistant puts the area in front of entity IDs, so they look like `switch.bathroom_ventilation_airing`. Names follow the language of Home Assistant; the integration ships English and German.
+
+| Entity                            | Type                           | Meaning                                                                                                                                                |
+| --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Airing**                        | switch                         | On while a run is active. Without a window contact it also stands for "window open" until closing is confirmed.                                        |
+| **Status**                        | sensor (enum)                  | Idle, Waiting for window, Ventilating, Waiting for window to close, Observing. Attributes: values still too high, end reason, hints, fresh-air airing. |
+| **Done at**                       | sensor (timestamp)             | Expected end of airing; empty when not airing or when the end is unknown                                                                               |
+| **Remaining time**                | sensor (min)                   | The same as a countdown in minutes                                                                                                                     |
+| **Recommended duration**          | sensor (min)                   | Duration for the current weather, also while idle                                                                                                      |
+| **Window open**                   | binary sensor (window)         | On if at least one contact is open; without a contact, the switch state; unknown while a contact is unavailable                                        |
+| **Window is closed**              | button                         | Only in rooms without a window contact; confirms closing                                                                                               |
+| **Heat loss of last run**         | sensor (kWh)                   | Estimated heat lost with the exchanged air; needs the room volume                                                                                      |
+| **Heat loss total**               | sensor (kWh, total increasing) | Sum of all runs; keeps counting when old log entries drop out                                                                                          |
+| **Ventilation runs**              | sensor (diagnostic)            | Number of logged runs                                                                                                                                  |
+| **Last ventilation**              | sensor (timestamp)             | End of the last run, its key data as attributes                                                                                                        |
+| **Ventilation runs**              | calendar                       | Each run as an event from start to end, key data in the description                                                                                    |
+| **Learned air exchange rate**     | sensor (1/h, diagnostic)       | Expected rate at the current temperatures; the learned factor k as an attribute                                                                        |
+| **Learned return moisture share** | sensor (%, diagnostic)         | Share of the removed moisture that comes back after closing                                                                                            |
+| **Reset learned values**          | button (configuration)         | Resets the learned values to their start values; the log is kept                                                                                       |
+
+The house gets a device of its own, named like the entry; the room devices are connected through it. It has one more button, **Export protocol**.
+
+### How the duration is learned
+
+Until a room has 3 valid runs, the recommended duration is the rule of thumb: 5 minutes plus 1 minute per °C outside, at least 1 minute, at most the maximum duration. After that it is calculated from the room's learned air exchange factor and the current difference between indoor and outdoor temperature. Each new valid run moves the learned values as a running mean; after the first few runs each new run counts 20 %, so the room follows the seasons. Runs resumed after a restart do not count, and runs in rooms without a contact count half, because their closing time is less precise.
+
+### How data is updated
+
+Lüftassistent does not poll anything. It reacts to state changes of the sensors set up for a room and, while airing, evaluates at least every 30 seconds. The recommended duration follows the current outdoor temperature. Learned values change only at the end of a run, after the observation.
+
+## Notifications
+
+Notifications go to the Companion app on the phones chosen in the house setup.
+
+- **Who gets them:** airing notifications go to the person who turned on the switch (user, then person, then their device trackers, then their phones). If that does not resolve, for example when an automation started the run, they go to all phones. Alarms always go to all phones.
+- **Countdown** while airing, optional per room: a live update with a chronometer and a progress bar, silently updated once a minute and removed at the end. If it is swiped away, it comes back right away while the room is airing. Once the estimate has run out, it shows a full bar and "Taking a little longer" instead of a negative timer.
+- **End notification** with the reason (done, too cold, maximum duration reached), current values, outdoor temperature and heat loss so far. Without a window contact it carries the action **Window is closed**.
+- **Cancelled:** no window was opened within 2 minutes.
+- **Alarms** from the window guard: open too long, room cooling down, everyone left home. Without a contact there is a one-time reminder when closing was not confirmed.
+- **Repair issues** in Home Assistant when a window contact has been unavailable for more than an hour, when a room or outdoor sensor has not existed for more than an hour (deleted or renamed), or when a phone from the house setup has had no notify service for more than an hour. They clear themselves when the cause is gone. There are none for the weather entity, the zone or the thermostat.
+
+Texts are in German or English, following the language of Home Assistant.
+
+## Log and export
+
+- Every run is stored in the integration's storage, at most 1000 entries per room. It is part of every Home Assistant backup.
+- Every run fires the event `lueftassistent_protokoll` with the full entry, adds a logbook entry and appears in the room's calendar.
+- Optionally, every run is appended as a JSON line to `lueftassistent/protokoll.jsonl` in the configuration directory, as a readable copy.
+- The action `lueftassistent.export`, for administrators only, writes the log as CSV or JSONL to `lueftassistent/export/` in the configuration directory, filtered by room and period. The CSV uses semicolons, decimal commas, UTF-8 with BOM and local times without microseconds, so spreadsheet programs open it correctly. If the file cannot be written, the action and the button show a translated error. Deleted rooms are included.
+- The **Export protocol** button creates the CSV and shows a notification with a download link that is valid for 15 minutes and requires login.
+- **Import** under **Configure** > **Import protocol** reads a JSONL file: an export of this integration or the log of the automation blueprint this integration replaces. Duplicates are skipped, and the room's learned values are recalculated right away.
+- **Diagnostics** contain the configuration, the learned values and the last 50 entries.
+
+```yaml
+action: lueftassistent.export
+data:
+  room: Bathroom
+  format: csv
+```
+
+## Data and privacy
+
+- All calculation happens locally in Home Assistant. The integration talks to no cloud service and to no device of its own; it only reads existing entities and provides its own.
+- Notifications are sent through the notify services of the Companion app, the same way as any other Home Assistant notification. They contain the room name and measured values.
+- The log stays in Home Assistant's storage and, if enabled, in the readable copy in the configuration directory. Diagnostics contain the configuration, the learned values and recent log entries; review them before sharing.
+
+## Known limitations
+
+- Rooms without a window contact wait until closing is confirmed. After 6 hours without confirmation the run ends without a log entry.
+- With a window contact, waiting for the window to close ends after 4 hours without a log entry.
+- If a room reports no reading at all after the start, it counts as done after one minute, because missing values are skipped.
+- Without a phone in the house setup, or without a working notify service of the Companion app, no notifications are sent; a warning is logged and airing continues.
+- The heat loss only covers the heat in the air. In bathrooms it is too low, because wet surfaces keep evaporating.
+- The thermostat and the weather entity are only recorded in the log. The integration does not pause the heating and does not use wind or weather.
+- Until a room has learned its own values, the rule of thumb reaches the maximum duration quickly in warm weather.
+- Adding or deleting a room reloads the integration. Airings running in other rooms resume from storage and are marked as resumed.
+- One house setup per Home Assistant instance. A room is exactly one area, and each area can be one room only.
+- Notifications only reach phones with the Companion app (`notify.mobile_app_*` services) that are chosen in the house setup.
+- The learned duration needs 3 valid runs per room; until then the rule of thumb applies.
+- The log copy and the exports are written to the configuration directory.
+- No control of windows or fans, and no dashboard card of its own.
+- So far tested with automated tests and time-lapse simulations only, not yet with real sensors.
+
+Planned, not built: a remaining-time estimate from the measured curve, pausing the heating while airing, cross ventilation and wind in the model, converting heat loss into costs, and a dedicated panel. They are collected in [`docs/konzept.md`](docs/konzept.md) (German) and built only when needed.
+
+## Troubleshooting
+
+- **The Marketplace offers a commit instead of a version:** turn on **Pre-release** in the entry and pick the version again.
+- **No notifications:** check that the phone is listed under **Phones** in the house settings and that its `notify.mobile_app_…` service works under **Developer tools** > **Actions**. A warning in the Home Assistant log names the problem.
+- **Nothing happens after turning on Airing:** with a window contact, Lüftassistent waits 2 minutes for a window to open and then cancels. Check that **Window open** turns on.
+- **Airing ends after about a minute:** the room reported no readings. Check its temperature and humidity sensors.
+- **Airing always runs to the maximum duration:** no outdoor temperature is set up, or the room has not learned enough yet.
+- **Learned values stay empty:** a run only counts if it was not resumed after a restart, the air exchange could be measured, and the indoor-outdoor difference was at least 2 K. Return moisture also needs an uninterrupted observation of at least 20 minutes.
+- **Window open shows unknown:** a window contact is unavailable. After an hour a repair issue appears.
+- **A repair issue reports a missing sensor or phone:** pick the right sensor in the room (**Edit room**) or in the house settings (**Configure**), or check the Companion app on the phone. The issue clears itself.
+- **More detail:** download the diagnostics from the integration's three-dot menu, or turn on debug logging with **Enable debug logging** on the integration's page.
+
+## Removal
+
+1. Go to **Settings** > **Devices & services** > **Lüftassistent**.
+2. To remove a single room, delete it from the menu next to it. To remove everything, open the three-dot menu of the entry and select **Delete**.
+3. To uninstall the code, open **Lüftassistent** in the Marketplace, select **Remove** and restart Home Assistant. After a manual installation, delete `custom_components/lueftassistent/` and restart.
+4. If you no longer need them, delete the folder `lueftassistent/` in the configuration directory. It holds the readable copy of the log and the exports; the integration does not remove it.
+
+What happens to the data:
+
+- **Deleting a room** removes its device, entities and learned values. Its log is kept as a deleted room and stays in the export.
+- **Deleting the integration** leaves its stored log in Home Assistant's storage. If you set it up again later, the old rooms show up as deleted rooms in the export.
+
+## Further documentation
+
+- User guides in German: [getting started](docs/user/GETTING_STARTED.md), [settings](docs/user/CONFIGURATION.md), [examples](docs/user/EXAMPLES.md)
+- [Specification](docs/konzept.md) and [project status](docs/STATUS.md), in German
+
+<!-- ha-marketplace:exclude-start -->
+
+## Development
+
+Development notes are in [`CONTRIBUTING.md`](CONTRIBUTING.md), the rules for AI agents in [`AGENTS.md`](AGENTS.md) and the architecture in [`docs/development/ARCHITECTURE.md`](docs/development/ARCHITECTURE.md).
+
+<!-- ha-marketplace:exclude-end -->
+
+## AI-assisted development
 
 > [!NOTE]
-> **Transparency Notice:** This integration was developed with assistance from AI coding agents (GitHub Copilot,
-> Claude, and others). AI assistance by itself neither guarantees nor rules out software quality. To make an informed
-> installation decision, review the project's stated maturity, known limitations, automated test coverage, real-device
-> testing, and the extent of human review. The maintainer should replace the fields below with accurate project-specific
-> details rather than implying checks that were not performed. See the blueprint's [`AI_POLICY.md`](AI_POLICY.md) for
-> guidance.
+> **Transparency notice:** This integration was written almost entirely by an AI coding agent (Claude). AI assistance by itself neither guarantees nor rules out software quality. The fields below say what was checked and what was not. See [`AI_POLICY.md`](AI_POLICY.md).
 >
-> - **AI assistance:** limited / substantial / predominant
-> - **Human review:** complete / partial / spot-checked / not performed
-> - **Automated tests:** [describe or state "not performed"]
-> - **Real-device or service testing:** [describe or state "not performed"]
-> - **Work behind it:** [devices or accounts tested, how long it has been maintained, or state "not stated"]
-> - **Maturity and known limitations:** [describe]
->
-> If you encounter unexpected behavior, please [open an issue](../../issues) on GitHub.
->
-> _This section can be removed or modified if AI assistance was not used in your integration's development._
+> - **AI assistance:** predominant
+> - **Human review:** changes go through pull requests that the maintainer merges; no complete line-by-line review
+> - **Automated tests:** unit, flow and configuration tests, plus time-lapse scenarios of the specification's test cases; coverage is not published
+> - **Real-device testing:** not yet with real sensors, according to [`docs/STATUS.md`](docs/STATUS.md)
+> - **Work behind it:** a personal project for a single household, young, with no long operating history
+> - **Maturity and known limitations:** beta, see above
 
----
+## License and credits
 
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-**Made with ❤️ by [@HiAnonym][user_profile]**
-
----
+MIT License, see [LICENSE](LICENSE). Based on [ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint).
 
 [checks]: https://github.com/HiAnonym/ha-lueften-helfer/actions/workflows/lint.yml
 [checks-shield]: https://img.shields.io/github/actions/workflow/status/HiAnonym/ha-lueften-helfer/lint.yml?branch=main&label=checks&style=for-the-badge
-[commits-shield]: https://img.shields.io/github/commit-activity/y/HiAnonym/ha-lueften-helfer.svg?style=for-the-badge
-[commits]: https://github.com/HiAnonym/ha-lueften-helfer/commits/main
 [license-shield]: https://img.shields.io/github/license/HiAnonym/ha-lueften-helfer.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-%40HiAnonym-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/HiAnonym/ha-lueften-helfer.svg?style=for-the-badge
 [releases]: https://github.com/HiAnonym/ha-lueften-helfer/releases
-[user_profile]: https://github.com/jpawlowski
-
-<!-- Optional badge definitions - uncomment if needed:
-[buymecoffee]: https://www.buymeacoffee.com/jpawlowski
-[buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
-[discord]: https://discord.gg/Qa5fW2R
-[discord-shield]: https://img.shields.io/discord/330944238910963714.svg?style=for-the-badge
--->
