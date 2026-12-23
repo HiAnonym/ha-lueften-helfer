@@ -182,7 +182,7 @@ Das Gerät heißt „Lüftung“ und Home Assistant setzt den Bereich vor die ID
 - Das Protokoll liegt im Speicher der Integration unter `/config/.storage` und ist damit Teil jeder Home-Assistant-Sicherung. Je Raum bleiben höchstens 1000 Einträge.
 - Die Aktion `lueftassistent.export` schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Die Aktion ist nur für Administratoren. Raum, Zeitraum und Format (`csv` oder `jsonl`) sind wählbar. Die CSV öffnet sich in Excel mit richtigen Umlauten, Zahlen und Zeiten (Ortszeit ohne Mikrosekunden). Kann die Datei nicht geschrieben werden, etwa weil die Platte voll ist, zeigt Home Assistant eine verständliche Fehlermeldung.
 - Der Knopf **Protokoll exportieren** am Gerät des Hauses erstellt die CSV und zeigt eine Benachrichtigung mit Download-Link. Der Link gilt 15 Minuten und verlangt eine Anmeldung.
-- Import: **Konfigurieren** > **Protokoll importieren**, Pfad der JSONL-Datei angeben und die Raumnamen den Räumen zuordnen. Das geht mit einem Export dieser Integration und mit dem Protokoll des alten Blueprints. Doppelte Vorgänge werden übersprungen, die Lernwerte des Raums werden sofort neu berechnet.
+- Import: **Konfigurieren** > **Protokoll importieren**, Pfad der JSONL-Datei angeben (vorgeschlagen ist die lesbare Kopie `/config/lueftassistent/protokoll.jsonl`) und die Raumnamen den Räumen zuordnen. Das geht mit einem Export dieser Integration und mit dem Protokoll des alten Blueprints. Doppelte Vorgänge werden übersprungen, die Lernwerte des Raums werden sofort neu berechnet.
 
 ## Entfernen
 

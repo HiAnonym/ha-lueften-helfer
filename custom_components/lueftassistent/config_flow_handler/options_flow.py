@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 import probatio
 
 from custom_components.lueftassistent.coordinator.notifier import Notifier, Texts
+from custom_components.lueftassistent.coordinator.protocol_sink import copy_path
 from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.protocol_format import adopt, parse_jsonl
 from homeassistant import config_entries
@@ -89,7 +90,7 @@ class LueftassistentOptionsFlow(config_entries.OptionsFlow):
         if self.config_entry.state is not config_entries.ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
         errors: dict[str, str] = {}
-        default = self.hass.config.path("lueften", "protokoll.jsonl")
+        default = str(copy_path(self.hass))
         if user_input is not None:
             default = user_input[CONF_PATH]
             path = Path(default)
