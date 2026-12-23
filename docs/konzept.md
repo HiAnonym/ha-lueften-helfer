@@ -248,7 +248,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 
 - Im HA-Store der Integration, je Raum höchstens 1000 Einträge (die ältesten fallen heraus).
 - Zusätzlich das HA-Ereignis `<domain>_protokoll` mit demselben Inhalt.
-- Import im Options Flow: JSONL-Datei, Vorschlag `/config/<ordner>/protokoll.jsonl`. Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
+- Import im Options Flow: JSONL-Datei, Vorschlag `/config/lueftassistent/protokoll.jsonl` (die lesbare Kopie aus 9.4). Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
 - Diagnose-Download: Konfiguration, Lernwerte und die letzten 50 Einträge.
 
 ### 9.3 Formeln

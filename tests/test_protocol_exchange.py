@@ -82,7 +82,7 @@ async def test_t12_import_skips_headers_duplicates_and_assigns_rooms(
     first = _v1("Bad", "2026-12-01T08:00:00+01:00", "2026-12-01T08:09:00+01:00")
     second = _v1("Bad", "2026-12-02T08:00:00+01:00", "2026-12-02T08:09:00+01:00")
     path = _file(
-        tmp_path / "lueften" / "protokoll.jsonl",
+        tmp_path / "blueprint" / "protokoll.jsonl",
         [
             *HEADER_LINES.splitlines(),
             *_lines(first, second, first),
@@ -168,6 +168,15 @@ async def test_the_import_reports_a_missing_or_empty_file(
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"path": str(path)})
 
     assert result["errors"] == {"path": error}
+
+
+async def test_the_import_suggests_the_readable_copy(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The path field starts with the integration's own readable copy of the protocol."""
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "import_protocol"})
+
+    (key,) = result["data_schema"].schema
+    assert key.description == {"suggested_value": hass.config.path("lueftassistent", "protokoll.jsonl")}
 
 
 async def test_the_import_refuses_a_path_outside_the_allowed_folders(
