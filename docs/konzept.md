@@ -27,10 +27,10 @@ Pro Raum:
 
 | Feld                                         | Pflicht | Vorschlag                                                                                                               |
 | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Außentemperatur                              | nein    | `sensor.carport_temperature`                                                                                            |
-| Absolute Außenfeuchte (g/m³)                 | nein    | `sensor.carport_absolute_luftfeuchtigkeit`                                                                              |
-| Relative Außenfeuchte                        | nein    | `sensor.carport_humidity` – Ersatz: Fehlt die absolute Feuchte, wird sie aus Temperatur und relativer Feuchte berechnet |
-| Wetter-Entität                               | nein    | `weather.forecast_home` – liefert Wind, Böen, Windrichtung, Bewölkung, Zustand                                          |
+| Außentemperatur                              | nein    | `sensor.outdoor_temperature`                                                                                            |
+| Absolute Außenfeuchte (g/m³)                 | nein    | `sensor.outdoor_absolute_humidity`                                                                                      |
+| Relative Außenfeuchte                        | nein    | `sensor.outdoor_humidity` – Ersatz: Fehlt die absolute Feuchte, wird sie aus Temperatur und relativer Feuchte berechnet |
+| Wetter-Entität                               | nein    | `weather.home` – liefert Wind, Böen, Windrichtung, Bewölkung, Zustand                                                   |
 | Zone                                         | ja      | `zone.home`                                                                                                             |
 | Handys (Geräte der Integration `mobile_app`) | ja      | –                                                                                                                       |
 | Heizgrenze                                   | ja      | 15 °C                                                                                                                   |
@@ -175,7 +175,7 @@ Einfach gehalten (eine Schätzung aus der Messkurve steht auf der Merkliste):
 
 ### 7.2 Countdown (optional)
 
-Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Ist das Ende unbekannt (6), ohne `chronometer` und ohne Uhrzeit. Am Ende mit `clear_notification` entfernen.
+Tag `<domain>_<raum>_live`. Daten: `live_update: true`, `chronometer: true`, `when` (Unix-Zeit des Endes, `when_relative: false`), `progress` und `progress_max` in Sekunden, `alert_once: true`, `silent: true`, `push.interruption-level: passive`, Icon `mdi:window-open-variant`. Texte siehe 7.5. Während des Lüftens wird die Meldung einmal pro Minute still mit neuem `progress` aktualisiert (gleicher Tag, `alert_once` bleibt), damit sich der Balken bewegt; öfter nicht, wegen des Push-Limits der Companion-App von 500 Meldungen pro Tag und Gerät. Ist die geschätzte Zeit abgelaufen und das Lüften läuft weiter, gibt es keinen `chronometer` und kein `when` mehr (also keinen negativen Timer), der Balken steht auf voll (`progress` = `progress_max`), und der Text lautet „Dauert noch“; danach wird nur noch bei geänderten offenen Werten aktualisiert. Wischt jemand die Meldung weg (Ereignis `mobile_app_notification_cleared` mit diesem Tag), wird sie sofort neu gesendet, solange der Raum lüftet, an dieselben Handys wie der Countdown. Am Ende mit `clear_notification` entfernen.
 
 ### 7.3 Ende-Meldung
 
@@ -200,6 +200,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 | Countdown beim Start, Frischluft-Lüften              | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften, etwa {Minuten} Minuten.                                                                                   |
 | Countdown-Update, Werte zu hoch                      | 🪟 {Raum}: Lüften läuft             | Wartet noch auf: {offene Werte}. Fertig ca. {HH:MM} Uhr. (Uhrzeit entfällt, wenn das Ende unbekannt ist)                     |
 | Countdown-Update, Frischluft-Lüften                  | 🪟 {Raum}: Lüften läuft             | Frischluft-Lüften. Fertig ca. {HH:MM} Uhr.                                                                                   |
+| Countdown nach Ablauf der Schätzung                  | 🪟 {Raum}: Lüften läuft             | Dauert noch. Wartet noch auf: {offene Werte}. (ohne offene Werte nur „Dauert noch.“)                                         |
 | Kein Fenster geöffnet (5.1)                          | {Raum}: Lüften abgebrochen          | Innerhalb von 2 Minuten wurde kein Fenster geöffnet.                                                                         |
 | `done`                                               | ✅ {Raum}: Lüften fertig            | Die Werte sind wieder im grünen Bereich – das Fenster kann zu.                                                               |
 | `done` nach Frischluft-Lüften                        | ✅ {Raum}: Lüften fertig            | Frischluft getankt – das Fenster kann zu.                                                                                    |
@@ -225,6 +226,7 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 - Immer, alle weg: Die Zone fällt auf 0 Personen, während ein Fenster offen ist (ohne Kontakt: Schalter an) → Alarm an alle. Läuft mit Kontakt gerade ein Lüftvorgang, endet er ohne Protokoll.
 - Der Wächter übernimmt, sobald kein Lüftvorgang mehr läuft: Die Öffnungsdauer zählt ab dieser Übernahme, nicht ab dem Öffnen des Fensters. Sein Zustand (seit wann offen, welche Alarme schon gesendet sind) übersteht einen Neustart.
 - Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt einen Reparaturhinweis in Home Assistant. Der Zeitpunkt „nicht verfügbar seit“ übersteht einen Neustart; der Hinweis verschwindet, sobald der Kontakt wieder da ist.
+- Ein eingetragener Raumsensor (Temperatur, Feuchte, VOC, PM2.5, PM10, CO₂) oder Außensensor (Temperatur, absolute und relative Feuchte), den es seit über einer Stunde gar nicht mehr gibt (gelöscht oder umbenannt, nicht nur „nicht verfügbar“), erzeugt ebenfalls einen Reparaturhinweis. Dasselbe gilt für ein eingetragenes Handy, das seit über einer Stunde kein Gerät oder keinen `notify`-Dienst mehr hat. Die Stunde übersteht einen Neustart, der Hinweis verschwindet von selbst, und für Wetter, Zone und Thermostat gibt es keinen Hinweis.
 - Texte siehe 7.5.
 
 ## 9. Protokoll
@@ -246,7 +248,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 
 - Im HA-Store der Integration, je Raum höchstens 1000 Einträge (die ältesten fallen heraus).
 - Zusätzlich das HA-Ereignis `<domain>_protokoll` mit demselben Inhalt.
-- Import im Options Flow: JSONL-Datei, Vorschlag `/config/lueften/protokoll.jsonl`. Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
+- Import im Options Flow: JSONL-Datei, Vorschlag `/config/<ordner>/protokoll.jsonl`. Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
 - Diagnose-Download: Konfiguration, Lernwerte und die letzten 50 Einträge.
 
 ### 9.3 Formeln
@@ -261,7 +263,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 ### 9.4 Export und Ansicht
 
 - **Sicherung:** Der Store liegt unter `/config/.storage` und ist damit Teil jeder HA-Sicherung. Zusätzlich (Option, Standard an) wird jeder Eintrag als JSON-Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt: eine lesbare Kopie, unabhängig vom Store-Format.
-- **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma und UTF-8 mit BOM, damit Excel sie direkt richtig öffnet.
+- **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma, UTF-8 mit BOM und Start und Ende in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie direkt richtig öffnet und die Zeiten als Datum erkennt. Das JSONL behält die gespeicherten Zeiten unverändert.
 - **Download ohne Dateizugriff:** Ein Button „Protokoll exportieren“ am Haus-Gerät erstellt die CSV und zeigt eine dauerhafte Benachrichtigung mit zeitlich begrenztem Download-Link, der eine Anmeldung voraussetzt (z. B. signierter Pfad). Nichts unter `/config/www` ablegen, weil das ohne Anmeldung abrufbar ist.
 - **Ansicht in HA:**
   - Logbuch-Eintrag je Lüftvorgang, z. B. „Bad: 9 min gelüftet – fertig · Feuchte 82 → 64 % · ≈ 0,06 kWh“.
@@ -334,12 +336,12 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 | T15 | Drei gültige Vorgänge mit n_h = 12/h bei ΔT = 16 K                                                              | k = 3; bei ΔT = 25 K und Frischluft-Lüften empfohlene Dauer 4 min; ein vierter Vorgang mit k = 4 hebt k auf 3,25 (Gewicht 1/4), ab dem fünften zählt jeder neue mit 20 % |
 | T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 57 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
 
-## 15. Umgebung des Entwicklers (Hinweise)
+## 15. Referenzumgebung (Hinweise)
 
-- Außenluft vom Carport-Sensor; Wind nur aus der Wetter-Integration.
-- Noch kein CO₂-Sensor im Haus; die meisten Räume haben Aqara-Sensoren (Stufen, verzögert).
-- Wohnzimmer und eigenes Zimmer: Fußbodenheizung über die HACS-Integration Smart Thermostat (PID).
-- Eine File-Integration schreibt das bisherige Blueprint-Protokoll nach `/config/lueften/protokoll.jsonl`.
+- Außenluft von einem Außensensor; Wind nur aus der Wetter-Integration.
+- Noch kein CO₂-Sensor im Haus; die meisten Räume haben Zigbee-Sensoren, die Werte in Stufen und verzögert melden.
+- Einzelne Räume: Fußbodenheizung, geregelt über eine Thermostat-Integration (PID).
+- Eine File-Integration schreibt das bisherige Blueprint-Protokoll in eine JSONL-Datei im Konfigurationsordner.
 
 ## 16. Merkliste: später genauer machen
 
@@ -349,6 +351,7 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Temperaturschutz über den Abfall:** zusätzlich `cold`, wenn die Raumtemperatur mehr als z. B. 2 K unter den Startwert fällt.
 - **Fensterzahl und Querlüften:** Luftaustausch getrennt für ein Fenster und mehrere Fenster lernen, offene Fenster derselben Etage berücksichtigen.
 - **Wind und Wetter** als Einflussgrößen im Modell.
+  - **Wind je Raum lernen:** Jeder Raum lernt aus dem Protokoll, ob Wind den Luftaustausch verstärkt und aus welcher Richtung. Stufen: zuerst ein Windfaktor je Raum, dann die Richtung relativ zur Fensterseite (neue Einstellung je Raum: in welche Himmelsrichtung das Fenster zeigt), erst danach feinere Richtungen. Zusammen mit Querlüften betrachten. Nur Vorgänge mit deutlichem Wind zählen. Rückwirkend aus dem Protokoll berechenbar, weil Wind, Böen und Richtung schon je Vorgang gespeichert werden.
 - **Robusteres Lernen:** Ausreißer-Erkennung, Vergessensfaktor mit Halbwertszeit, Regression statt Mittelwert.
 - **Weitere Werte in die Dauer einbeziehen:** CO₂, VOC und Feinstaub, sobald Sensoren dafür da sind; die Frischluft-Menge (bisher fest 1 Luftwechsel) je Raum einstellbar oder lernbar machen.
 - **Temperaturdelle lernen,** also wie stark der Raum nach dem Lüften kühler bleibt.
@@ -358,3 +361,4 @@ Nicht Teil der Grundversion. Jeder Punkt wird erst angegangen, wenn die Grundver
 - **Eigene Ansicht** in der Seitenleiste mit Tabelle und Diagrammen.
 - **Schalter „Lüftdauer an Außentemperatur anpassen“** je Raum wieder einführen: aus = feste Lüftdauer statt Faustregel bzw. Gelerntem.
 - **Faustregel im Sommer begrenzen** bzw. vom Lernmodell ersetzen lassen: Die Faustregel (5 min + 1 min je °C außen) ergibt bei warmer Außenluft schnell die Maximaldauer.
+- **Alle-weg-Alarm nach einem Neustart:** Ist beim Start der Zonenzustand noch unbekannt und wird dann sofort 0, fehlt der vorherige Wert und der Alarm bleibt aus, obwohl ein Fenster offen ist. Den Zustand vor dem Neustart sichern oder den ersten bekannten Wert mit offenem Fenster auswerten.

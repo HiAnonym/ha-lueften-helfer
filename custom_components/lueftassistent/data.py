@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from .const import DOMAIN
+
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
@@ -38,3 +40,19 @@ def house_settings(entry: ConfigEntry) -> Mapping[str, Any]:
 
     """
     return entry.options or entry.data
+
+
+def house_device_info(entry: ConfigEntry) -> dict[str, Any]:
+    """
+    Return the fields of the house device, the parent the room devices are reached through.
+
+    Returns:
+        The identifiers, name, manufacturer and model of the house device.
+
+    """
+    return {
+        "identifiers": {(DOMAIN, entry.entry_id)},
+        "name": entry.title,
+        "manufacturer": "Lüftassistent",
+        "model": "House",
+    }

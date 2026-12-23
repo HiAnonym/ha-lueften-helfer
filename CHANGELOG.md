@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-14)
+
+
+### 🎉 What's new
+
+* **repairs:** report room and outdoor sensors and phones that no longer exist ([#40](https://github.com/HiAnonym/ha-lueften-helfer/issues/40)) ([50507f6](https://github.com/HiAnonym/ha-lueften-helfer/commit/50507f64cdefd2145e1fca03f57e40b813035b0f))
+
+
+### 🐛 Fixed
+
+* **service-actions:** translated export errors, Excel times and rooms reached through the house ([#34](https://github.com/HiAnonym/ha-lueften-helfer/issues/34)) ([b2fcd8d](https://github.com/HiAnonym/ha-lueften-helfer/commit/b2fcd8d03ce57acac1c6b1b9a81656290c3edb6e))
+
+## [0.3.0-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.2.1-beta.1...v0.3.0-beta.1) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config-flow:** device name and entity IDs of new and recreated entities change (for example sensor.badezimmer_lueftung_status); existing entity IDs stay until they are recreated in the entity settings. No migration before 1.0.
+
+### 🎉 What's new
+
+* **config-flow:** build rooms from an area with suggested type and sensors ([#25](https://github.com/HiAnonym/ha-lueften-helfer/issues/25)) ([88f22a8](https://github.com/HiAnonym/ha-lueften-helfer/commit/88f22a83f62648e7db21015fc7f64d5b5212294b))
+* **config-flow:** import and export the protocol ([#26](https://github.com/HiAnonym/ha-lueften-helfer/issues/26)) ([ac32b7e](https://github.com/HiAnonym/ha-lueften-helfer/commit/ac32b7ed90a54d8864a719ecc0676cd343828c53))
+* **coordinator:** learn air exchange and return moisture per room ([#27](https://github.com/HiAnonym/ha-lueften-helfer/issues/27)) ([0b63adf](https://github.com/HiAnonym/ha-lueften-helfer/commit/0b63adffb2eccbc566b2d0694f1cea9b03759dfc))
+
+
+### 🐛 Fixed
+
+* **coordinator:** count the window open time from the end of a run ([#31](https://github.com/HiAnonym/ha-lueften-helfer/issues/31)) ([290e813](https://github.com/HiAnonym/ha-lueften-helfer/commit/290e81399bf1ab216d2619cc3d6b6f678ccff87d))
+* **coordinator:** wait for sensors after a restart before values count as unreadable ([#30](https://github.com/HiAnonym/ha-lueften-helfer/issues/30)) ([e1a82e0](https://github.com/HiAnonym/ha-lueften-helfer/commit/e1a82e0700aeaf72edcaca6ad0a83eec256c3d2c))
+
 ## [0.2.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.2.0-beta.1...v0.2.1-beta.1) (2026-12-13)
 
 

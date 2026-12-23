@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.lueftassistent.const import DOMAIN
 from custom_components.lueftassistent.coordinator.notifier import Notifier
+from custom_components.lueftassistent.data import house_device_info
 from custom_components.lueftassistent.service_actions.download import signed_link
 from custom_components.lueftassistent.service_actions.export import async_export, collect
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
@@ -34,12 +35,7 @@ class LueftassistentExportButton(ButtonEntity):
         self._hass = hass
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_{DESCRIPTION.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="Lüftassistent",
-            model="House",
-        )
+        self._attr_device_info = DeviceInfo(**house_device_info(entry))
 
     async def async_press(self) -> None:
         """Export the protocol and leave a notification that stays until it is dismissed."""

@@ -54,8 +54,25 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Raumnamen sind eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Der Benachrichtigungs-Tag hängt an der Raum-ID statt am Namen.
   - Texte mit „1 Minute“ im Singular.
   - Der nie aufgerufene Reparatur-Ablauf ist entfernt, die Diagnose ist getestet.
+  - Nach einem Neustart beendet ein laufendes Lüften nicht mehr sofort, nur weil die Sensoren noch nicht wieder Werte liefern. Nicht lesbare Werte zählen erst, wenn sie nach dem Start 3 Minuten lang ausbleiben.
+  - Der Fensterwächter zählt die Öffnungsdauer ab der Übernahme nach dem Lüften, auch wenn das Fenster schon vor dem Antippen offen war. Vorher kam der Alarm „Fenster noch offen“ kurz nach der Ende-Meldung.
+
+- **Korrekturen nach der Gold-Durchsicht** (in Prüfung):
+  - Kann beim Export die Datei nicht geschrieben werden (Platte voll, Ordner schreibgeschützt), zeigen Aktion und Knopf jetzt eine verständliche, übersetzte Meldung statt eines allgemeinen Fehlers.
+  - Die Raum-Geräte hängen am Haus-Gerät („erreicht über“). Das Haus-Gerät wird beim Start vor den Räumen angelegt.
+  - Der Optionen-Ablauf (Haus-Einstellungen und Protokoll-Import) ist zu 100 % durch Tests abgedeckt.
+  - Im CSV-Export stehen Start und Ende jetzt in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie als Datum erkennt. Das JSONL bleibt unverändert.
+  - Bewusst so gelassen: Das Haus bekommt keinen Reconfigure-Schritt, weil alle Haus-Einstellungen Optionen sind und über „Konfigurieren“ jederzeit änderbar sind (es gibt keine Verbindungsdaten). Keine Entität ist standardmäßig deaktiviert, weil die gelernten Werte und „Lüftvorgänge“ zentral genutzt werden. Beides gehört später in die `quality_scale.yaml`.
+
+- **Reparaturhinweise für fehlende Sensoren und Handys** (in Prüfung): Gibt es einen eingetragenen Raum- oder Außensensor seit über einer Stunde nicht mehr (gelöscht oder umbenannt), oder hat ein eingetragenes Handy seit über einer Stunde keinen Benachrichtigungsdienst, erscheint ein Reparaturhinweis, der sagt, wo man es behebt. „Nicht verfügbar“ zählt nicht. Die Wartezeit übersteht einen Neustart, der Hinweis verschwindet von selbst. Für Wetter, Zone und Thermostat gibt es keinen Hinweis.
+
+- **Countdown-Meldung verbessert** (in Prüfung): Der Fortschrittsbalken bewegt sich jetzt, weil die Meldung während des Lüftens einmal pro Minute still aktualisiert wird. Eine weggewischte Meldung kommt sofort wieder, solange gelüftet wird. Nach Ablauf der geschätzten Zeit gibt es keinen negativen Timer mehr, der Balken steht auf voll und der Text sagt „Dauert noch“.
 
 - **Korrektur – Raum-Einrichtung mit Bereichsvorschlägen** (in Prüfung): Ein Raum besteht jetzt aus genau einem Bereich und heißt wie dieser (optional abweichender Name). Die Einrichtung hat vier Seiten: Bereich, Raumtyp (aus dem Bereichsnamen vorgeschlagen), Sensoren (aus dem Bereich vorausgefüllt, inklusive aller Fensterkontakte) und Zielwerte. Das Gerät heißt „Lüftung“ statt wie der Raum, damit die Entitäts-IDs nicht doppelt werden (`sensor.badezimmer_lueftung_status`). Bestehende Entitäts-IDs ändern sich erst, wenn sie neu erzeugt werden.
+
+- **Konzept ohne Haus-Details** (in Prüfung): Die Entitäts-IDs in den Vorschlägen von Kapitel 3.1 und die Beschreibung der Umgebung in Kapitel 15 sind neutral formuliert (Außensensor, Zigbee-Sensoren, Thermostat-Integration), damit das Repository öffentlich werden kann. Nur Dokumentation; die Vorschlagswerte im Code (`const.py`) und die Tests sind unverändert.
+
+- **Neutrale Vorschlags-IDs im Code** (in Prüfung): Die Vorschläge im Haus-Formular (`sensor.outdoor_temperature` und weitere), die Tests und die Entwicklungs-Konfiguration nutzen dieselben neutralen Entitäts-IDs wie das Konzept. Die Vorschläge greifen weiter nur, wenn die Entität existiert. In einer bestehenden Entwicklungsinstanz behalten die Vorlagen-Sensoren ihre alten IDs; dort einmal die Entitäts-IDs im Register umbenennen oder die Instanz zurücksetzen.
 
 - **Etappe 7 – Dokumentation** (in Prüfung): Die README ist gründlich auf Englisch überarbeitet, damit sie für eine spätere Veröffentlichung taugt: ohne Reste der Vorlage (nur noch der Hinweis „Based on ha-integration-blueprint“), mit Warnhinweis oben, Zweck, Voraussetzungen, Installation über den Marketplace, Einrichtung, Entitäten, Meldungen, Protokoll und Export, Grenzen, Datenschutz und Entfernen. Die Anleitungen unter `docs/user/` sind neu auf Deutsch geschrieben, abweichend von der Regel für amerikanisches Englisch, weil nur die Familie sie liest: Installation, Haus und Räume einrichten, Entitäten, Bedienung, Fehlersuche, Entfernen, alle Einstellungen und Beispiele (Doppeltipp-Kachel, Skript „Alle Räume lüften“, drei Automationen). Die Entitäts-IDs in den Beispielen sind neutrale Beispiele und nicht gegen eine laufende Instanz geprüft.
 
@@ -97,7 +114,7 @@ Die Szenarien: `t1` (Winter mit hoher Feuchte), `t14` (Frischluft bei 0 °C), `f
 
 Für den Test in der laufenden Entwicklungsinstanz (`script/develop`):
 
-1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular (`sensor.carport_temperature` und `sensor.carport_absolute_luftfeuchtigkeit`).
+1. `config/packages/lueftassistent_dev.yaml` legt Regler (`input_number`, `input_boolean`) und darüber Vorlagen-Sensoren mit Geräteklasse und Einheit an, für zwei Räume und die Außenwerte. Die Außensensoren heißen wie die Vorschläge im Haus-Formular.
 2. `script/seed-dev-rooms` registriert ein simuliertes Handy, legt das Haus und die Räume „Sim Bad“ (mit Fensterkontakt) und „Sim Büro“ (ohne) über die Formulare der Integration an. Es ist wiederholbar.
 3. Danach lassen sich Temperatur, Feuchte, Außenwerte und das Fenster im Dashboard mit den Reglern verstellen.
 

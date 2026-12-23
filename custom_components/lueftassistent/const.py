@@ -61,9 +61,9 @@ CONF_COUNTDOWN_NOTIFICATION = "countdown_notification"
 
 # Suggestions for the house form; applied only when the entity exists.
 HOUSE_SUGGESTIONS: dict[str, str] = {
-    CONF_OUTDOOR_TEMPERATURE: "sensor.carport_temperature",
-    CONF_OUTDOOR_ABSOLUTE_HUMIDITY: "sensor.carport_absolute_luftfeuchtigkeit",
-    CONF_OUTDOOR_RELATIVE_HUMIDITY: "sensor.carport_humidity",
-    CONF_WEATHER: "weather.forecast_home",
+    CONF_OUTDOOR_TEMPERATURE: "sensor.outdoor_temperature",
+    CONF_OUTDOOR_ABSOLUTE_HUMIDITY: "sensor.outdoor_absolute_humidity",
+    CONF_OUTDOOR_RELATIVE_HUMIDITY: "sensor.outdoor_humidity",
+    CONF_WEATHER: "weather.home",
     CONF_ZONE: "zone.home",
 }
