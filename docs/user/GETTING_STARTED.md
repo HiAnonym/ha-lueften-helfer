@@ -12,20 +12,16 @@ Diese Anleitung ist auf Deutsch, weil nur ich und meine Familie sie lesen. Sie f
 
 ## Installation über den Marketplace
 
-Das Repository ist privat. Der Marketplace liest nur öffentliche Repositories. Deshalb muss das Repository für jede Installation und jedes Update kurz öffentlich sein.
-
-1. Auf GitHub das Repository öffentlich stellen: **Settings** > **General** > **Danger Zone** > **Change visibility**.
-2. In Home Assistant **Einstellungen** > **Marketplace** öffnen, oben rechts das Menü wählen und **Benutzerdefinierte Repositories** wählen.
-3. Die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ **Integration** wählen. Statt von Hand lässt sich auch dieser Link nutzen: [Repository im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=HiAnonym&repository=ha-lueften-helfer&category=integration).
-4. Den Eintrag **Lüftassistent** öffnen und **Pre-release** einschalten, bevor du etwas herunterlädst.
-5. Prüfen, dass als Version ein Release wie `v0.2.0-beta.1` steht und kein Commit mit einem Hash wie `54a7f57`.
-6. **Herunterladen** wählen und Home Assistant neu starten.
-7. Das Repository auf GitHub wieder privat stellen (gleiche Stelle wie in Schritt 1).
+1. In Home Assistant **Einstellungen** > **Marketplace** öffnen, oben rechts das Menü wählen und **Benutzerdefinierte Repositories** wählen.
+2. Die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ **Integration** wählen. Statt von Hand lässt sich auch dieser Link nutzen: [Repository im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=HiAnonym&repository=ha-lueften-helfer&category=integration).
+3. Den Eintrag **Lüftassistent** öffnen und **Pre-release** einschalten, bevor du etwas herunterlädst.
+4. Prüfen, dass als Version ein Release wie `v0.3.1-beta.1` steht und kein Commit mit einem Hash wie `54a7f57`.
+5. **Herunterladen** wählen und Home Assistant neu starten.
 
 > [!IMPORTANT]
 > Solange es nur Beta-Versionen gibt, ist der Schalter **Pre-release** Pflicht. Betas sind GitHub-Pre-Releases. Ohne den Schalter bietet der Marketplace den letzten Commit an, und die Installation scheitert. Steht dort ein Commit, schalte **Pre-release** ein und wähle die Version neu.
 
-Für ein Update gilt dasselbe: Repository kurz öffentlich stellen, den Eintrag öffnen, **Pre-release** prüfen, die neue Version herunterladen, neu starten, Repository wieder privat stellen.
+Für ein Update gilt dasselbe: den Eintrag öffnen, **Pre-release** prüfen, die neue Version herunterladen und neu starten.
 
 ### Von Hand installieren
 
@@ -91,13 +87,13 @@ Jeder Raum hat ein Gerät namens „Lüftung“. Der Bereich steht in der Entit�
 | **Rückfeuchte-Anteil (gelernt)** | Sensor (Diagnose) | Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt (im Bad durch nasse Fliesen und Handtücher).                                                                        |
 | **Lernwerte zurücksetzen**       | Knopf             | Setzt die gelernten Werte auf die Startwerte zurück. Das Protokoll bleibt.                                                                                                                        |
 
-Am Gerät des Hauses gibt es außerdem den Knopf **Protokoll exportieren**.
+Dazu kommt ein Gerät für das Haus, benannt wie der Eintrag. Die Raum-Geräte hängen daran („Verbunden über“). Am Haus-Gerät gibt es den Knopf **Protokoll exportieren**.
 
 ## Bedienung für die Familie
 
 1. **Lüften starten:** Im Dashboard den Schalter **Lüften** des Raums einschalten, bei der Beispielkarte per Doppeltipp auf das Fenster-Symbol ([`EXAMPLES.md`](EXAMPLES.md)).
 2. **Fenster öffnen.** Hat der Raum einen Fensterkontakt, wartet der Assistent bis zu 2 Minuten darauf. Wird kein Fenster geöffnet, bricht er mit einer Meldung ab. Das zählt nicht ins Protokoll.
-3. **Lüften lassen.** Aufs Handy kommt ein Countdown mit Stoppuhr. Er verschwindet am Ende. Der Assistent beendet das Lüften, sobald:
+3. **Lüften lassen.** Aufs Handy kommt ein Countdown mit Stoppuhr und Fortschrittsbalken, der sich einmal pro Minute still aktualisiert. Wischst du ihn weg, kommt er sofort wieder, solange gelüftet wird. Ist die geschätzte Zeit um und die Luft noch nicht gut, steht der Balken auf voll und der Text sagt „Dauert noch“. Am Ende verschwindet der Countdown. Der Assistent beendet das Lüften, sobald:
    - alle Werte im Zielbereich sind („Lüften fertig“, Fenster kann zu),
    - der Raum zu kalt wird („Fenster schließen“),
    - die Maximaldauer erreicht ist („Lüftdauer erreicht“),
@@ -134,10 +130,6 @@ Jeder Raum lernt aus seinen Vorgängen zwei Werte: wie schnell sich die Luft aus
 
 **Pre-release** ist aus. Schalte es im Eintrag ein und wähle die Version neu.
 
-### Das Repository wird nicht gefunden
-
-Das Repository ist noch privat. Stelle es für die Installation öffentlich (siehe oben) und danach wieder privat.
-
 ### Keine Meldungen auf dem Handy
 
 - Das Handy muss unter **Handys** in den Haus-Einstellungen stehen und die Companion App einen Benachrichtigungsdienst anbieten. Sonst steht eine Warnung im Protokoll von Home Assistant, und das Lüften läuft trotzdem.
@@ -154,6 +146,10 @@ Ein Vorgang zählt nur, wenn er nicht nach einem Neustart fortgesetzt wurde, der
 ### „Fenster offen“ zeigt „unbekannt“
 
 Ein Fensterkontakt ist nicht verfügbar, zum Beispiel wegen einer leeren Batterie. Nach über einer Stunde erscheint ein Reparaturhinweis „Fensterkontakt nicht verfügbar“. Er verschwindet von selbst, sobald der Kontakt wieder da ist.
+
+### Ein Reparaturhinweis meldet einen fehlenden Sensor oder ein Handy
+
+Gibt es einen eingetragenen Raum- oder Außensensor seit über einer Stunde gar nicht mehr (gelöscht oder umbenannt), oder hat ein eingetragenes Handy seit über einer Stunde keinen Benachrichtigungsdienst, erscheint unter **Einstellungen** > **System** > **Reparaturen** ein Hinweis. Wähle im Raum (**Raum bearbeiten**) oder in den Haus-Einstellungen (**Konfigurieren**) den richtigen Sensor, oder prüfe die Companion App auf dem Handy. Der Hinweis verschwindet von selbst.
 
 ### Das Lüften endet nach etwa einer Minute, ohne dass es gut ist
 
@@ -184,7 +180,7 @@ Das Gerät heißt „Lüftung“ und Home Assistant setzt den Bereich vor die ID
 ## Protokoll sichern, exportieren, importieren
 
 - Das Protokoll liegt im Speicher der Integration unter `/config/.storage` und ist damit Teil jeder Home-Assistant-Sicherung. Je Raum bleiben höchstens 1000 Einträge.
-- Die Aktion `lueftassistent.export` schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Die Aktion ist nur für Administratoren. Raum, Zeitraum und Format (`csv` oder `jsonl`) sind wählbar. Die CSV öffnet sich in Excel mit richtigen Umlauten und Zahlen.
+- Die Aktion `lueftassistent.export` schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Die Aktion ist nur für Administratoren. Raum, Zeitraum und Format (`csv` oder `jsonl`) sind wählbar. Die CSV öffnet sich in Excel mit richtigen Umlauten, Zahlen und Zeiten (Ortszeit ohne Mikrosekunden). Kann die Datei nicht geschrieben werden, etwa weil die Platte voll ist, zeigt Home Assistant eine verständliche Fehlermeldung.
 - Der Knopf **Protokoll exportieren** am Gerät des Hauses erstellt die CSV und zeigt eine Benachrichtigung mit Download-Link. Der Link gilt 15 Minuten und verlangt eine Anmeldung.
 - Import: **Konfigurieren** > **Protokoll importieren**, Pfad der JSONL-Datei angeben und die Raumnamen den Räumen zuordnen. Das geht mit einem Export dieser Integration und mit dem Protokoll des alten Blueprints. Doppelte Vorgänge werden übersprungen, die Lernwerte des Raums werden sofort neu berechnet.
 

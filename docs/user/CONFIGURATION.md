@@ -49,7 +49,7 @@ Jeder Raum ist ein Unter-Eintrag. Anlegen und Bearbeiten sind in [`GETTING_START
 | **Maximale Öffnungsdauer (min)** | Länger offene Fenster lösen bei Kälte draußen einen Alarm aus                                                                                                    |
 | **Alarm-Mindesttemperatur (°C)** | Ein offenes Fenster unter dieser Raumtemperatur löst Alarm aus                                                                                                   |
 | **Nachbeobachtung (min)**        | Wie lange der Raum nach dem Schließen beobachtet wird. Voreinstellung 30 Minuten.                                                                                |
-| **Countdown-Benachrichtigung**   | Zeigt die Restzeit als Countdown auf dem Handy. Voreinstellung an.                                                                                               |
+| **Countdown-Benachrichtigung**   | Zeigt die Restzeit als Countdown mit Fortschrittsbalken auf dem Handy, still einmal pro Minute aktualisiert. Voreinstellung an.                                  |
 
 ### Voreinstellungen je Raumtyp
 
@@ -75,14 +75,14 @@ Die Integration fragt nichts im Netz ab. Sie liest die Zustände der Sensoren in
 
 ### `lueftassistent.export`
 
-Schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Nur für Administratoren. Die Antwort nennt Pfad und Anzahl der Einträge.
+Schreibt das Protokoll als Datei nach `/config/lueftassistent/export/`. Nur für Administratoren. Die Antwort nennt Pfad und Anzahl der Einträge. Kann die Datei nicht geschrieben werden, bricht die Aktion mit einer übersetzten Fehlermeldung ab.
 
-| Feld       | Pflicht | Beschreibung                                                                                                          |
-| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Raum**   | nein    | Nur dieser Raum, mit Namen. Leer für alle Räume, auch gelöschte.                                                      |
-| **Von**    | nein    | Nur Vorgänge, die zu oder nach diesem Zeitpunkt begannen                                                              |
-| **Bis**    | nein    | Nur Vorgänge, die zu oder vor diesem Zeitpunkt begannen                                                               |
-| **Format** | nein    | `csv` (Voreinstellung; Semikolon, Dezimalkomma, UTF-8 mit BOM für Excel) oder `jsonl` (lässt sich wieder importieren) |
+| Feld       | Pflicht | Beschreibung                                                                                                                                                  |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Raum**   | nein    | Nur dieser Raum, mit Namen. Leer für alle Räume, auch gelöschte.                                                                                              |
+| **Von**    | nein    | Nur Vorgänge, die zu oder nach diesem Zeitpunkt begannen                                                                                                      |
+| **Bis**    | nein    | Nur Vorgänge, die zu oder vor diesem Zeitpunkt begannen                                                                                                       |
+| **Format** | nein    | `csv` (Voreinstellung; Semikolon, Dezimalkomma, UTF-8 mit BOM, Zeiten in Ortszeit ohne Mikrosekunden, für Excel) oder `jsonl` (lässt sich wieder importieren) |
 
 ```yaml
 action: lueftassistent.export
@@ -97,7 +97,16 @@ Jeder Lüftvorgang löst das Ereignis `lueftassistent_protokoll` aus. Es enthäl
 
 ## Reparaturhinweise
 
-Ein Fensterkontakt, der länger als eine Stunde nicht verfügbar ist, erzeugt unter **Einstellungen** > **System** > **Reparaturen** den Hinweis „Fensterkontakt nicht verfügbar“. Er verschwindet von selbst, sobald der Kontakt wieder da ist.
+Unter **Einstellungen** > **System** > **Reparaturen** erscheinen diese Hinweise. Alle verschwinden von selbst, sobald die Ursache behoben ist, und die Wartezeit von einer Stunde übersteht einen Neustart.
+
+| Hinweis                                         | Wann                                                                                                     | Was tun                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Fensterkontakt nicht verfügbar**              | Ein Fensterkontakt ist seit über einer Stunde nicht verfügbar                                            | Batterie, Funkverbindung oder Einrichtung des Kontakts prüfen         |
+| **Sensor eines Raums fehlt**                    | Ein Raumsensor (Temperatur, Feuchte, VOC, PM2.5, PM10, CO₂) existiert seit über einer Stunde nicht mehr  | Im Raum (**Raum bearbeiten**) den richtigen Sensor wählen             |
+| **Außensensor fehlt**                           | Ein Außensensor (Temperatur, absolute oder relative Feuchte) existiert seit über einer Stunde nicht mehr | In den Haus-Einstellungen den richtigen Sensor wählen                 |
+| **Handy kann nicht mehr benachrichtigt werden** | Ein eingetragenes Handy hat seit über einer Stunde kein Gerät oder keinen Benachrichtigungsdienst        | Companion App prüfen oder das Handy aus den Haus-Einstellungen nehmen |
+
+„Nicht verfügbar“ allein zählt bei Sensoren und Handys nicht, nur „gibt es nicht mehr“ (gelöscht oder umbenannt). Für Wetter, Zone und Thermostat gibt es keine Hinweise.
 
 ## Entitäten im Detail
 

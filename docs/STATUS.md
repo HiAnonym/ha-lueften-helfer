@@ -32,7 +32,7 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
   - Wird ein Raum gelöscht, bleibt sein Protokoll im Speicher erhalten (Archiv); nur der Laufzustand wird entfernt. Der Export nimmt das Archiv mit.
 
 - **Etappe 4b – Import und Export** (in Prüfung):
-  - Die Haus-Einstellungen haben jetzt ein Menü: „Haus-Einstellungen“ und „Protokoll importieren“. Der Import liest eine JSONL-Datei (Vorschlag `/config/lueften/protokoll.jsonl`), überspringt Zeilen ohne JSON wie die Kopfzeilen der File-Integration und lässt jeden Raumnamen aus der Datei einem Raum zuordnen, als gelöschten Raum aufbewahren oder verwerfen. Vorgänge, die ein Raum schon hat (gleicher Start), werden nicht doppelt eingetragen. Einträge des alten Blueprints (Version 1) bekommen `quelle: blueprint` und die Raum-ID.
+  - Die Haus-Einstellungen haben jetzt ein Menü: „Haus-Einstellungen“ und „Protokoll importieren“. Der Import liest eine JSONL-Datei (Vorschlag `/config/<ordner>/protokoll.jsonl`), überspringt Zeilen ohne JSON wie die Kopfzeilen der File-Integration und lässt jeden Raumnamen aus der Datei einem Raum zuordnen, als gelöschten Raum aufbewahren oder verwerfen. Vorgänge, die ein Raum schon hat (gleicher Start), werden nicht doppelt eingetragen. Einträge des alten Blueprints (Version 1) bekommen `quelle: blueprint` und die Raum-ID.
   - Neue Aktion `lueftassistent.export` (nur für Administratoren): Raum, Zeitraum und Format `csv` oder `jsonl` sind wählbar, die Datei liegt in `/config/lueftassistent/export/`, die Antwort nennt Pfad und Anzahl. Die CSV hat Semikolon, Dezimalkomma und UTF-8 mit BOM, damit Excel sie direkt richtig öffnet. Gelöschte Räume sind dabei.
   - Neuer Knopf „Protokoll exportieren“ am Haus-Gerät: erstellt die CSV und zeigt eine Benachrichtigung mit Download-Link, der 15 Minuten gilt und eine Anmeldung voraussetzt.
   - Die Integration hängt jetzt von `http` ab (für den Download).
@@ -74,7 +74,7 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Neutrale Vorschlags-IDs im Code** (in Prüfung): Die Vorschläge im Haus-Formular (`sensor.outdoor_temperature` und weitere), die Tests und die Entwicklungs-Konfiguration nutzen dieselben neutralen Entitäts-IDs wie das Konzept. Die Vorschläge greifen weiter nur, wenn die Entität existiert. In einer bestehenden Entwicklungsinstanz behalten die Vorlagen-Sensoren ihre alten IDs; dort einmal die Entitäts-IDs im Register umbenennen oder die Instanz zurücksetzen.
 
-- **Etappe 7 – Dokumentation** (in Prüfung): Die README ist gründlich auf Englisch überarbeitet, damit sie für eine spätere Veröffentlichung taugt: ohne Reste der Vorlage (nur noch der Hinweis „Based on ha-integration-blueprint“), mit Warnhinweis oben, Zweck, Voraussetzungen, Installation über den Marketplace, Einrichtung, Entitäten, Meldungen, Protokoll und Export, Grenzen, Datenschutz und Entfernen. Die Anleitungen unter `docs/user/` sind neu auf Deutsch geschrieben, abweichend von der Regel für amerikanisches Englisch, weil nur die Familie sie liest: Installation, Haus und Räume einrichten, Entitäten, Bedienung, Fehlersuche, Entfernen, alle Einstellungen und Beispiele (Doppeltipp-Kachel, Skript „Alle Räume lüften“, drei Automationen). Die Entitäts-IDs in den Beispielen sind neutrale Beispiele und nicht gegen eine laufende Instanz geprüft.
+- **Etappe 7 – Dokumentation** (in Prüfung): Die README ist gründlich auf Englisch überarbeitet, damit sie für eine spätere Veröffentlichung taugt: ohne Reste der Vorlage (nur noch der Hinweis „Based on ha-integration-blueprint“), mit Warnhinweis oben, Zweck, Voraussetzungen, Installation über den Marketplace, Einrichtung, Entitäten, Meldungen, Protokoll und Export, Grenzen, Datenschutz und Entfernen. Die Anleitungen unter `docs/user/` sind neu auf Deutsch geschrieben, abweichend von der Regel für amerikanisches Englisch, weil nur die Familie sie liest: Installation, Haus und Räume einrichten, Entitäten, Bedienung, Fehlersuche, Entfernen, alle Einstellungen und Beispiele (Doppeltipp-Kachel, Skript „Alle Räume lüften“, drei Automationen). Die Entitäts-IDs in den Beispielen sind neutrale Beispiele und nicht gegen eine laufende Instanz geprüft. Auf den Stand vom 23.12. gebracht: Reparaturhinweise für fehlende Sensoren und Handys, der neue Countdown, übersetzte Exportfehler und Ortszeit im CSV, das Haus-Gerät mit den Räumen darunter, Installation ohne Umschalten der Sichtbarkeit, neutrale Beispiel-IDs aus dem Konzept.
 
 ## Neues Konzept
 
@@ -86,17 +86,15 @@ Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder 
 
 ## Installieren und aktualisieren
 
-Das Repository ist privat. Der Marketplace liest nur öffentliche Repositories, deshalb gilt für jede Installation und jedes Update:
+Das Repository ist öffentlich, die Installation und jedes Update laufen direkt über den Marketplace:
 
-1. Repository auf GitHub öffentlich stellen (Settings → General → Danger Zone → Change visibility).
-2. In Home Assistant im Marketplace oben rechts das Menü öffnen, „Benutzerdefinierte Repositories“ (Add from link) wählen, die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ „Integration“ wählen. Den Eintrag „Lüftassistent“ öffnen.
+1. In Home Assistant im Marketplace oben rechts das Menü öffnen, „Benutzerdefinierte Repositories“ (Add from link) wählen, die Adresse `https://github.com/HiAnonym/ha-lueften-helfer` eintragen und als Typ „Integration“ wählen. Den Eintrag „Lüftassistent“ öffnen.
    - **Solange es nur Beta-Versionen gibt, muss im Eintrag „Pre-release“ eingeschaltet sein, bevor du etwas herunterlädst.** Betas sind GitHub-Pre-Releases. Ohne den Schalter bietet der Marketplace den letzten Commit an, und die Installation scheitert.
-   - Als Version muss ein Release wie `v0.2.0-beta.1` stehen, **kein Commit** (kein Hash wie `54a7f57`). Steht dort ein Commit, ist „Pre-release“ aus: einschalten und die Version neu wählen.
+   - Als Version muss ein Release wie `v0.3.1-beta.1` stehen, **kein Commit** (kein Hash wie `54a7f57`). Steht dort ein Commit, ist „Pre-release“ aus: einschalten und die Version neu wählen.
    - Bei einem Update: den Eintrag öffnen, „Pre-release“ prüfen und die neue Version herunterladen.
-3. Home Assistant neu starten.
-4. Repository wieder privat stellen (gleiche Stelle wie in Schritt 1).
+2. Home Assistant neu starten.
 
-Die erste Beta `0.2.0-beta.1` ist veröffentlicht, als Pre-Release mit dem ZIP `lueftassistent.zip`.
+Die neueste Beta ist `0.3.1-beta.1`, als Pre-Release mit dem ZIP `lueftassistent.zip`.
 
 ## Zeitraffer-Skript
 

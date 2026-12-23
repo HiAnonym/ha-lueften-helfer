@@ -63,7 +63,7 @@ The button opens this repository in the Marketplace of your Home Assistant. With
 <!-- ha-marketplace:exclude-end -->
 
 1. Open **Lüftassistent** in the Marketplace.
-2. While only beta versions exist, turn on **Pre-release** before you download. Betas are GitHub pre-releases; without the switch, the Marketplace offers the latest commit instead of a release, and the installation fails. The version shown must be a release such as `v0.2.0-beta.1`, not a commit hash.
+2. While only beta versions exist, turn on **Pre-release** before you download. Betas are GitHub pre-releases; without the switch, the Marketplace offers the latest commit instead of a release, and the installation fails. The version shown must be a release such as `v0.3.1-beta.1`, not a commit hash.
 3. Select **Download**, then restart Home Assistant.
 
 Updates work the same way: open the entry, check **Pre-release**, download the new version and restart.
@@ -149,7 +149,7 @@ Each room gets one device named **Ventilation** (German: "Lüftung"). Home Assis
 | **Learned return moisture share** | sensor (%, diagnostic)         | Share of the removed moisture that comes back after closing                                                                                            |
 | **Reset learned values**          | button (configuration)         | Resets the learned values to their start values; the log is kept                                                                                       |
 
-The house's device has one more button, **Export protocol**.
+The house gets a device of its own, named like the entry; the room devices are connected through it. It has one more button, **Export protocol**.
 
 ### How the duration is learned
 
@@ -164,11 +164,11 @@ Lüftassistent does not poll anything. It reacts to state changes of the sensors
 Notifications go to the Companion app on the phones chosen in the house setup.
 
 - **Who gets them:** airing notifications go to the person who turned on the switch (user, then person, then their device trackers, then their phones). If that does not resolve, for example when an automation started the run, they go to all phones. Alarms always go to all phones.
-- **Countdown** while airing, optional per room: a live update with a chronometer, updated during the run and removed at the end.
+- **Countdown** while airing, optional per room: a live update with a chronometer and a progress bar, silently updated once a minute and removed at the end. If it is swiped away, it comes back right away while the room is airing. Once the estimate has run out, it shows a full bar and "Taking a little longer" instead of a negative timer.
 - **End notification** with the reason (done, too cold, maximum duration reached), current values, outdoor temperature and heat loss so far. Without a window contact it carries the action **Window is closed**.
 - **Cancelled:** no window was opened within 2 minutes.
 - **Alarms** from the window guard: open too long, room cooling down, everyone left home. Without a contact there is a one-time reminder when closing was not confirmed.
-- **Repair issue** in Home Assistant when a window contact has been unavailable for more than an hour. It clears itself when the contact is back.
+- **Repair issues** in Home Assistant when a window contact has been unavailable for more than an hour, when a room or outdoor sensor has not existed for more than an hour (deleted or renamed), or when a phone from the house setup has had no notify service for more than an hour. They clear themselves when the cause is gone. There are none for the weather entity, the zone or the thermostat.
 
 Texts are in German or English, following the language of Home Assistant.
 
@@ -177,7 +177,7 @@ Texts are in German or English, following the language of Home Assistant.
 - Every run is stored in the integration's storage, at most 1000 entries per room. It is part of every Home Assistant backup.
 - Every run fires the event `lueftassistent_protokoll` with the full entry, adds a logbook entry and appears in the room's calendar.
 - Optionally, every run is appended as a JSON line to `lueftassistent/protokoll.jsonl` in the configuration directory, as a readable copy.
-- The action `lueftassistent.export`, for administrators only, writes the log as CSV or JSONL to `lueftassistent/export/` in the configuration directory, filtered by room and period. The CSV uses semicolons, decimal commas and UTF-8 with BOM, so spreadsheet programs open it correctly. Deleted rooms are included.
+- The action `lueftassistent.export`, for administrators only, writes the log as CSV or JSONL to `lueftassistent/export/` in the configuration directory, filtered by room and period. The CSV uses semicolons, decimal commas, UTF-8 with BOM and local times without microseconds, so spreadsheet programs open it correctly. If the file cannot be written, the action and the button show a translated error. Deleted rooms are included.
 - The **Export protocol** button creates the CSV and shows a notification with a download link that is valid for 15 minutes and requires login.
 - **Import** under **Configure** > **Import protocol** reads a JSONL file: an export of this integration or the log of the automation blueprint this integration replaces. Duplicates are skipped, and the room's learned values are recalculated right away.
 - **Diagnostics** contain the configuration, the learned values and the last 50 entries.
@@ -223,6 +223,7 @@ Planned, not built: a remaining-time estimate from the measured curve, pausing t
 - **Airing always runs to the maximum duration:** no outdoor temperature is set up, or the room has not learned enough yet.
 - **Learned values stay empty:** a run only counts if it was not resumed after a restart, the air exchange could be measured, and the indoor-outdoor difference was at least 2 K. Return moisture also needs an uninterrupted observation of at least 20 minutes.
 - **Window open shows unknown:** a window contact is unavailable. After an hour a repair issue appears.
+- **A repair issue reports a missing sensor or phone:** pick the right sensor in the room (**Edit room**) or in the house settings (**Configure**), or check the Companion app on the phone. The issue clears itself.
 - **More detail:** download the diagnostics from the integration's three-dot menu, or turn on debug logging with **Enable debug logging** on the integration's page.
 
 ## Removal
@@ -259,7 +260,7 @@ Development notes are in [`CONTRIBUTING.md`](CONTRIBUTING.md), the rules for AI 
 > - **Human review:** changes go through pull requests that the maintainer merges; no complete line-by-line review
 > - **Automated tests:** unit, flow and configuration tests, plus time-lapse scenarios of the specification's test cases; coverage is not published
 > - **Real-device testing:** not yet with real sensors, according to [`docs/STATUS.md`](docs/STATUS.md)
-> - **Work behind it:** a private project for a single household, young, with no long operating history
+> - **Work behind it:** a personal project for a single household, young, with no long operating history
 > - **Maturity and known limitations:** beta, see above
 
 ## License and credits
