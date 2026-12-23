@@ -124,6 +124,17 @@ class Notifier:
                     found.append(service)
         return found or everyone
 
+    def service_of(self, device_id: str) -> str | None:
+        """
+        Return the notify service of one phone of the house.
+
+        Returns:
+            The service name, or None when the device or its service does not exist.
+
+        """
+        device = dr.async_get(self._hass).async_get(device_id)
+        return None if device is None else self._service(device)
+
     def _service(self, device: dr.AnyDeviceEntry) -> str | None:
         entry = self._hass.config_entries.async_get_entry(device.config_entry_id)
         if entry is None or entry.domain != MOBILE_APP or not (name := entry.data.get("device_name")):

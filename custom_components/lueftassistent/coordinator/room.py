@@ -201,6 +201,11 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self._listen()
         self._refresh()
 
+    @callback
+    def async_countdown_cleared(self) -> None:
+        """Bring the countdown back after it was swiped away, as long as the room is still being ventilated."""
+        self._alerts.countdown_cleared(dt_util.utcnow())
+
     async def async_set_ventilating(self, *, ventilating: bool, user_id: str | None = None) -> None:
         """
         Start or stop the ventilation of the room.

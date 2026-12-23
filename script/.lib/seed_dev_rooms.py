@@ -11,8 +11,8 @@ DOMAIN = "lueftassistent"
 PHONE_NAME = "Simulation Handy"
 
 HOUSE = {
-    "outdoor_temperature": "sensor.carport_temperature",
-    "outdoor_absolute_humidity": "sensor.carport_absolute_luftfeuchtigkeit",
+    "outdoor_temperature": "sensor.outdoor_temperature",
+    "outdoor_absolute_humidity": "sensor.outdoor_absolute_humidity",
     "zone": "zone.home",
     "heating_limit": 15,
 }

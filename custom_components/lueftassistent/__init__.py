@@ -10,13 +10,15 @@ from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
 from homeassistant.core import Event, callback
+from homeassistant.helpers import device_registry as dr
 import homeassistant.helpers.config_validation as cv
 
 from .const import CONF_WINDOW_CONTACTS, DOMAIN, SUBENTRY_TYPE_ROOM
 from .coordinator import RoomCoordinator, StateStore
 from .coordinator.contacts import ContactWatch
-from .coordinator.messages import ACTION_PREFIX
-from .data import LueftassistentData, house_settings
+from .coordinator.messages import ACTION_PREFIX, LIVE_SUFFIX, tag
+from .coordinator.missing import MissingWatch
+from .data import LueftassistentData, house_device_info, house_settings
 from .service_actions import async_setup_services
 from .service_actions.download import ExportDownloadView
 
@@ -35,6 +37,7 @@ PLATFORMS: list[Platform] = [
 ]
 
 MOBILE_APP_ACTION_EVENT = "mobile_app_notification_action"
+MOBILE_APP_CLEARED_EVENT = "mobile_app_notification_cleared"
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -76,9 +79,12 @@ async def async_setup_entry(
     for coordinator in rooms.values():
         entry.async_on_unload(coordinator.async_start())
     entry.async_on_unload(ContactWatch(hass, entry, state).async_start())
+    entry.async_on_unload(MissingWatch(hass, entry, state).async_start())
     entry.async_on_unload(hass.bus.async_listen(MOBILE_APP_ACTION_EVENT, _action_handler(hass, entry, rooms)))
+    entry.async_on_unload(hass.bus.async_listen(MOBILE_APP_CLEARED_EVENT, _cleared_handler(rooms)))
     entry.async_on_unload(entry.add_update_listener(_async_apply_changes))
 
+    dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **house_device_info(entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
@@ -99,6 +105,24 @@ def _action_handler(
         if not action.startswith(ACTION_PREFIX) or (room := rooms.get(action[len(ACTION_PREFIX) :])) is None:
             return
         entry.async_create_task(hass, room.async_set_ventilating(ventilating=False), f"{DOMAIN} window closed")
+
+    return _handle
+
+
+def _cleared_handler(rooms: dict[str, RoomCoordinator]) -> Callable[[Event], None]:
+    """
+    Build the listener for notifications swiped away on a phone.
+
+    Returns:
+        A callback that sends the countdown of the room again when it was its countdown that was swiped away.
+
+    """
+    by_tag = {tag(room_id, LIVE_SUFFIX): room for room_id, room in rooms.items()}
+
+    @callback
+    def _handle(event: Event) -> None:
+        if (room := by_tag.get(str(event.data.get("tag", "")))) is not None:
+            room.async_countdown_cleared()
 
     return _handle
 

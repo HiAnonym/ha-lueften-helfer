@@ -100,6 +100,7 @@ class StateStore:
         self._rooms: dict[str, dict[str, Any]] = {}
         self.archive: dict[str, dict[str, Any]] = {}
         self.unavailable: dict[str, str] = {}
+        self.missing: dict[str, str] = {}
 
     async def async_load(self) -> None:
         """Read the stored state; a missing file is an empty state."""
@@ -107,6 +108,7 @@ class StateStore:
         self._rooms = dict(stored.get("rooms", {})) if stored else {}
         self.archive = dict(stored.get("archive", {})) if stored else {}
         self.unavailable = dict(stored.get("unavailable", {})) if stored else {}
+        self.missing = dict(stored.get("missing", {})) if stored else {}
 
     def room(self, room_id: str) -> dict[str, Any]:
         """
@@ -176,4 +178,4 @@ class StateStore:
         await self._store.async_save(self._snapshot())
 
     def _snapshot(self) -> dict[str, Any]:
-        return {"rooms": self._rooms, "archive": self.archive, "unavailable": self.unavailable}
+        return {"rooms": self._rooms, "archive": self.archive, "unavailable": self.unavailable, "missing": self.missing}
