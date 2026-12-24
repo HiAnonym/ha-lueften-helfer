@@ -46,7 +46,7 @@ def collect(
     until: datetime | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Gather the protocol entries of every room, including the archive of deleted rooms, oldest first.
+    Gather the runs and openings of every room, including the archive of deleted rooms, oldest first.
 
     Args:
         entry: The loaded house entry.
@@ -59,8 +59,14 @@ def collect(
 
     """
     state = entry.runtime_data.state
-    entries = [item for coordinator in entry.runtime_data.rooms.values() for item in coordinator.protocol]
-    entries += [item for archived in state.archive.values() for item in archived["protocol"]]
+    entries = [
+        item
+        for coordinator in entry.runtime_data.rooms.values()
+        for item in (*coordinator.protocol, *coordinator.openings)
+    ]
+    entries += [
+        item for archived in state.archive.values() for item in (*archived["protocol"], *archived.get("openings", []))
+    ]
     wanted = (room or "").strip().casefold()
     found = []
     for item in entries:

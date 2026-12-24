@@ -4,15 +4,21 @@ import probatio
 
 from custom_components.lueftassistent.const import (
     CONF_HEATING_LIMIT,
+    CONF_MIN_OPENING,
     CONF_MOBILE_DEVICES,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_RELATIVE_HUMIDITY,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_PROTOCOL_COPY,
+    CONF_RECORD_OPENINGS,
+    CONF_START_BUFFER,
     CONF_WEATHER,
     CONF_ZONE,
     DEFAULT_HEATING_LIMIT,
+    DEFAULT_MIN_OPENING,
     DEFAULT_PROTOCOL_COPY,
+    DEFAULT_RECORD_OPENINGS,
+    DEFAULT_START_BUFFER,
 )
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.helpers import selector
@@ -56,6 +62,25 @@ def get_house_schema() -> probatio.Schema:
                 ),
             ),
             probatio.Required(CONF_PROTOCOL_COPY, default=DEFAULT_PROTOCOL_COPY): selector.BooleanSelector(),
+            probatio.Required(CONF_RECORD_OPENINGS, default=DEFAULT_RECORD_OPENINGS): selector.BooleanSelector(),
+            probatio.Required(CONF_MIN_OPENING, default=DEFAULT_MIN_OPENING): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0.5,
+                    max=10,
+                    step=0.5,
+                    unit_of_measurement="min",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            probatio.Required(CONF_START_BUFFER, default=DEFAULT_START_BUFFER): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=300,
+                    step=5,
+                    unit_of_measurement="s",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
         },
     )
 

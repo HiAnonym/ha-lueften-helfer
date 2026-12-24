@@ -12,7 +12,10 @@
           "zone": "Zone",
           "mobile_devices": "Phones",
           "heating_limit": "Heating limit (°C)",
-          "protocol_copy": "Keep a readable copy of the protocol"
+          "protocol_copy": "Keep a readable copy of the protocol",
+          "record_openings": "Record openings without a start",
+          "min_opening": "Minimum opening time",
+          "start_buffer": "Buffer before a start"
         },
         "data_description": {
           "outdoor_temperature": "Sensor for the temperature outside.",
@@ -22,7 +25,10 @@
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
-          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder."
+          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder.",
+          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs.",
+          "min_opening": "A shorter opening is logged as a short opening and does not count as ventilation.",
+          "start_buffer": "If you start ventilating within this time after opening the window, the run begins at the opening."
         }
       }
     },
@@ -51,7 +57,10 @@
           "zone": "Zone",
           "mobile_devices": "Phones",
           "heating_limit": "Heating limit (°C)",
-          "protocol_copy": "Keep a readable copy of the protocol"
+          "protocol_copy": "Keep a readable copy of the protocol",
+          "record_openings": "Record openings without a start",
+          "min_opening": "Minimum opening time",
+          "start_buffer": "Buffer before a start"
         },
         "data_description": {
           "outdoor_temperature": "Sensor for the temperature outside.",
@@ -61,7 +70,10 @@
           "zone": "The zone that counts as home.",
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
-          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder."
+          "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder.",
+          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs.",
+          "min_opening": "A shorter opening is logged as a short opening and does not count as ventilation.",
+          "start_buffer": "If you start ventilating within this time after opening the window, the run begins at the opening."
         }
       },
       "import_protocol": {
@@ -277,6 +289,41 @@
       },
       "run_count": {
         "name": "Ventilation runs"
+      },
+      "opening_count": {
+        "name": "Ventilation without a start",
+        "state_attributes": {
+          "short_openings": {
+            "name": "Short openings"
+          },
+          "started": {
+            "name": "Last opened"
+          },
+          "ended": {
+            "name": "Last closed"
+          },
+          "duration_minutes": {
+            "name": "Duration (min)"
+          },
+          "humidity_start": {
+            "name": "Humidity before (%)"
+          },
+          "humidity_end": {
+            "name": "Humidity after (%)"
+          },
+          "temperature_start": {
+            "name": "Temperature before (°C)"
+          },
+          "temperature_end": {
+            "name": "Temperature after (°C)"
+          },
+          "air_changes": {
+            "name": "Air changes"
+          },
+          "heat_loss_kwh": {
+            "name": "Heat loss (kWh)"
+          }
+        }
       },
       "exchange_rate": {
         "name": "Learned air exchange rate",

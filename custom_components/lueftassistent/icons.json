@@ -28,6 +28,9 @@
       "run_count": {
         "default": "mdi:counter"
       },
+      "opening_count": {
+        "default": "mdi:window-open-variant"
+      },
       "last_run": {
         "default": "mdi:history"
       },

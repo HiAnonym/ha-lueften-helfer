@@ -34,6 +34,9 @@ Pro Raum:
 | Zone                                         | ja      | `zone.home`                                                                                                             |
 | Handys (Geräte der Integration `mobile_app`) | ja      | –                                                                                                                       |
 | Heizgrenze                                   | ja      | 15 °C                                                                                                                   |
+| Öffnungen ohne Start aufzeichnen (8.1)       | ja      | an                                                                                                                      |
+| Mindestöffnungszeit (8.1)                    | ja      | 1 min                                                                                                                   |
+| Pufferzeit vor dem Start (8.1)               | ja      | 30 s                                                                                                                    |
 
 Vorschläge nur vorbelegen, wenn die Entität existiert.
 
@@ -98,6 +101,7 @@ Das Gerät eines Raums heißt neutral „Lüftung“ (en: „Ventilation“), ni
 | Wärmeverlust gesamt          | `sensor` (kWh, `total_increasing`) |                                                                                                                                             |
 | Luftwechselrate (gelernt)    | `sensor` (1/h, diagnostic)         | erwartete Rate bei den aktuellen Temperaturen; der gelernte Faktor k als Attribut                                                           |
 | Rückfeuchte-Anteil (gelernt) | `sensor` (%, diagnostic)           |                                                                                                                                             |
+| Lüftvorgänge ohne Start      | `sensor` (diagnostic)              | nur mit Kontakt angelegt; Anzahl der beobachteten Öffnungen (8.1), die Kurzöffnungen und die Kerndaten der letzten als Attribute            |
 | Lüftvorgänge                 | `sensor` (diagnostic)              | Anzahl protokollierter Vorgänge                                                                                                             |
 | Fenster ist zu               | `button`                           | nur ohne Kontakt angelegt; bestätigt das Schließen                                                                                          |
 | Lernwerte zurücksetzen       | `button` (config)                  |                                                                                                                                             |
@@ -229,27 +233,41 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 - Ein eingetragener Raumsensor (Temperatur, Feuchte, VOC, PM2.5, PM10, CO₂) oder Außensensor (Temperatur, absolute und relative Feuchte), den es seit über einer Stunde gar nicht mehr gibt (gelöscht oder umbenannt, nicht nur „nicht verfügbar“), erzeugt ebenfalls einen Reparaturhinweis. Dasselbe gilt für ein eingetragenes Handy, das seit über einer Stunde kein Gerät oder keinen `notify`-Dienst mehr hat. Die Stunde übersteht einen Neustart, der Hinweis verschwindet von selbst, und für Wetter, Zone und Thermostat gibt es keinen Hinweis.
 - Texte siehe 7.5.
 
+### 8.1 Öffnungen ohne Start
+
+Öffnet jemand ein Fenster, ohne das Lüften zu starten, wird auch das aufgezeichnet. So kommen mehr Daten über den Raum zusammen. Das gilt nur für Räume mit Kontakt und lässt sich fürs ganze Haus abschalten (3.1).
+
+- **Beginn:** Alle Kontakte waren zu, einer geht auf, und es läuft kein Lüftvorgang. Startwerte und Umgebung werden festgehalten wie in 5.1. Bleibt ein Fenster nach einem beendeten Lüftvorgang offen oder ist der Zeitpunkt des Öffnens unbekannt (Neustart, Kontakt war nicht verfügbar), beginnt keine Aufzeichnung.
+- **Ende:** Alle Kontakte sind zu. War der Kontakt direkt davor nicht verfügbar, ist der Zeitpunkt des Schließens unbekannt und die Öffnung wird verworfen. Danach Nachbeobachtung wie in 5.5, bei einer Kurzöffnung höchstens 10 min. Wird in dieser Zeit wieder geöffnet oder ein Lüftvorgang gestartet, endet sie mit `unterbrochen = true`.
+- **Art:** Unter der Mindestöffnungszeit ist es eine Kurzöffnung (`kurz`), zum Beispiel um eine Spinne hinauszuwerfen. Sie zählt nicht als Lüften. Ab der Mindestöffnungszeit ist es ein Lüftvorgang ohne Start (`beobachtet`).
+- **Pufferzeit:** Wird das Lüften innerhalb der Pufferzeit nach dem Öffnen gestartet, gehört die Öffnung zu diesem Lüftvorgang. Er beginnt dann beim Öffnen, mit den Werten von diesem Moment. Bei einem späteren Start beginnt er beim Start, die Zeit davor wird nicht protokolliert. Die Pufferzeit gilt auch, wenn die Aufzeichnung abgeschaltet ist; 0 s schaltet sie ab.
+- **Getrennt von den gestarteten Vorgängen:** eigene Liste im Speicher, eigener Sensor. Lüftvorgänge, Kalender, Logbuch, Ereignis, Wärmeverlust und Lernwerte ändern sich nicht. Es gibt keine Meldungen, und der Status bleibt `idle`. Der Fensterwächter arbeitet unverändert.
+- **Neustart:** Die Aufzeichnung geht weiter und bekommt `fortgesetzt = true`.
+
 ## 9. Protokoll
 
 ### 9.1 Inhalt
 
 Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll neu: `raum_id` (stabile ID des Raums) und `quelle` (`blueprint` | `integration`). Beim Import fehlen diese beiden Felder; `quelle` wird dann gesetzt.
 
-- `raum`, `raum_id`, `person`, `modus` (`kontakt` | `helfer`), `fortgesetzt`, `start`, `ende` (ISO mit Zeitzone), `dauer_s`, `empfohlen_s`, `meldung_nach_s`, `grund` (`done` | `cold` | `timeout` | `closed`), `nachbeobachtung_s`, `unterbrochen`, `ueber_grenze_nach_s`, `volumen_m3`
+- `raum`, `raum_id`, `person`, `modus` (`kontakt` | `helfer`), `art` (`gestartet` | `beobachtet` | `kurz`, siehe 8.1; fehlt das Feld, ist es `gestartet`), `fortgesetzt`, `start`, `ende` (ISO mit Zeitzone), `dauer_s`, `empfohlen_s`, `meldung_nach_s`, `grund` (`done` | `cold` | `timeout` | `closed`), `nachbeobachtung_s`, `unterbrochen`, `ueber_grenze_nach_s`, `volumen_m3`
 - `grenzwerte {t_min, t_max, rh, voc, pm25, pm10, co2}`
 - `werte_start`, `werte_ende`, `werte_nach`, jeweils `{t, rh, ah, voc, pm25, pm10, co2}`; nur vorhandene Schlüssel
 - `umgebung {t_aussen, ah_aussen, wetter, wind, boeen, windrichtung, wind_einheit, bewoelkung, fenster_offen_raum, andere_fenster_offen, andere_fenster_offen_etage, heizung_soll, heizung_aktion, heizung_modus, monat, stunde}`
 - `heizung_ende {soll, aktion}`
 - `ergebnis {luftwechsel, luftwechsel_pro_h, waerme_kwh, rueckfeuchte_g_m3, rueckfeuchte_anteil, temp_abfall, temp_delle}`
+- `verlauf`, nur bei `beobachtet` und `kurz`: Liste aus `[Sekunden seit dem Öffnen, t, rh]`, ein Punkt je Änderung in den ersten 10 min nach dem Öffnen und nach dem Schließen, dazu der Stand beim Schließen, wenn er sich seit dem letzten Punkt geändert hat. Daran lässt sich ablesen, wie schnell die Sensoren reagieren. Steht nicht in der CSV.
+
+Bei `beobachtet` und `kurz` sind `person`, `grund` und `meldung_nach_s` leer.
 
 `andere_fenster_offen` zählt die offenen Fenster aller anderen Räume der Integration; `…_etage` nur die auf derselben Etage (Floor des Bereichs).
 
 ### 9.2 Speicherung, Ereignis, Import
 
-- Im HA-Store der Integration, je Raum höchstens 1000 Einträge (die ältesten fallen heraus).
-- Zusätzlich das HA-Ereignis `<domain>_protokoll` mit demselben Inhalt.
-- Import im Options Flow: JSONL-Datei, Vorschlag `/config/lueftassistent/protokoll.jsonl` (die lesbare Kopie aus 9.4). Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`.
-- Diagnose-Download: Konfiguration, Lernwerte und die letzten 50 Einträge.
+- Im HA-Store der Integration, je Raum höchstens 1000 Einträge (die ältesten fallen heraus). Öffnungen ohne Start (8.1) liegen in einer eigenen Liste, höchstens 500 je Art, damit viele Kurzöffnungen keine langen verdrängen.
+- Zusätzlich das HA-Ereignis `<domain>_protokoll` mit demselben Inhalt, nur für gestartete Vorgänge.
+- Import im Options Flow: JSONL-Datei, Vorschlag `/config/lueftassistent/protokoll.jsonl` (die lesbare Kopie aus 9.4). Zeilen, die kein JSON sind, überspringen (die File-Integration schreibt Kopfzeilen). Zuordnung über das Feld `raum` zum Raumnamen, im Dialog bestätigen. Dubletten über `raum` + `start` erkennen. Importierte Einträge bekommen `quelle: blueprint`. Das Feld `art` entscheidet, in welche Liste ein Eintrag kommt.
+- Diagnose-Download: Konfiguration, Lernwerte, die letzten 50 Einträge und die letzten 50 Öffnungen ohne Start.
 
 ### 9.3 Formeln
 
@@ -262,7 +280,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 
 ### 9.4 Export und Ansicht
 
-- **Sicherung:** Der Store liegt unter `/config/.storage` und ist damit Teil jeder HA-Sicherung. Zusätzlich (Option, Standard an) wird jeder Eintrag als JSON-Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt: eine lesbare Kopie, unabhängig vom Store-Format.
+- **Sicherung:** Der Store liegt unter `/config/.storage` und ist damit Teil jeder HA-Sicherung. Zusätzlich (Option, Standard an) wird jeder Eintrag als JSON-Zeile an `/config/lueftassistent/protokoll.jsonl` angehängt: eine lesbare Kopie, unabhängig vom Store-Format. Kopie und Export enthalten auch die Öffnungen ohne Start; über `art` lassen sie sich trennen.
 - **Export-Aktion** `lueftassistent.export` mit den Parametern Raum (optional), Zeitraum (optional) und Format (`csv` | `jsonl`). Sie schreibt nach `/config/lueftassistent/export/` und liefert Pfad und Anzahl als Antwort. Die CSV hat flache Spalten (z. B. `werte_start_rh`), Semikolon als Trenner, Dezimalkomma, UTF-8 mit BOM und Start und Ende in Ortszeit ohne Mikrosekunden (`2026-12-13 13:45:45`), damit Excel sie direkt richtig öffnet und die Zeiten als Datum erkennt. Das JSONL behält die gespeicherten Zeiten unverändert.
 - **Download ohne Dateizugriff:** Ein Button „Protokoll exportieren“ am Haus-Gerät erstellt die CSV und zeigt eine dauerhafte Benachrichtigung mit zeitlich begrenztem Download-Link, der eine Anmeldung voraussetzt (z. B. signierter Pfad). Nichts unter `/config/www` ablegen, weil das ohne Anmeldung abrufbar ist.
 - **Ansicht in HA:**
@@ -335,6 +353,10 @@ Keine Steuerung von Fenstern oder Lüftern, keine Cloud, keine YAML-Konfiguratio
 | T14 | Alle Werte beim Öffnen schon im Zielbereich, außen 0 °C, noch keine Lernwerte                                   | Frischluft-Lüften: endet nach 5 min mit „Frischluft getankt“; nicht schon nach der ersten Minute                                                                         |
 | T15 | Drei gültige Vorgänge mit n_h = 12/h bei ΔT = 16 K                                                              | k = 3; bei ΔT = 25 K und Frischluft-Lüften empfohlene Dauer 4 min; ein vierter Vorgang mit k = 4 hebt k auf 3,25 (Gewicht 1/4), ab dem fünften zählt jeder neue mit 20 % |
 | T16 | Wie T1, aber Raumtyp „Bad“ (Rückfeuchte-Start 0,3)                                                              | endet erst bei etwa 57 % statt 64 %, weil das Feuchte-Ziel um die Rückfeuchte korrigiert ist                                                                             |
+| T17 | Fenster 5 min offen, ohne das Lüften zu starten                                                                 | nach 30 min Nachbeobachtung ein Eintrag `beobachtet` in der eigenen Liste; Lüftvorgänge, Wärmeverlust und Lernwerte unverändert, keine Meldung                           |
+| T18 | Fenster 10 s offen, ohne das Lüften zu starten                                                                  | nach 10 min ein Eintrag `kurz`, zählt nicht als Lüftvorgang                                                                                                              |
+| T19 | Fenster geöffnet, 20 s später das Lüften gestartet                                                              | ein Lüftvorgang, der beim Öffnen beginnt, mit den Werten vom Öffnen; keine Öffnung ohne Start                                                                            |
+| T20 | Neustart, während ein Fenster ohne Start offen ist                                                              | wird fortgesetzt, `fortgesetzt = true`                                                                                                                                   |
 
 ## 15. Referenzumgebung (Hinweise)
 

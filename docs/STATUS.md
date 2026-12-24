@@ -78,6 +78,8 @@ Stand: Etappe 3a (Lüftlogik, Kern), 3b (Meldungen), 3c (Werkzeug) und 4a (Proto
 
 - **Neutraler Pfadvorschlag beim Import** (in Prüfung): Der Import-Dialog schlägt jetzt die lesbare Kopie der Integration vor (`/config/lueftassistent/protokoll.jsonl`) statt eines Pfads aus der eigenen Installation. Jeder andere Pfad lässt sich wie bisher eintragen.
 
+- **Öffnungen ohne Start aufzeichnen** (in Prüfung): Öffnet jemand ein Fenster mit Kontakt, ohne das Lüften zu starten, wird das jetzt auch protokolliert, mit Werten vorher, nachher und nach der Nachbeobachtung (Konzept 8.1). Unter 1 Minute ist es eine Kurzöffnung und zählt nicht als Lüften. Diese Einträge liegen getrennt von den gestarteten Vorgängen: eigener Sensor „Lüftvorgänge ohne Start“, im Export am Feld `art` erkennbar. Die bisherigen Anzeigen und die Lernwerte ändern sich nicht. Wer erst das Fenster öffnet und innerhalb von 30 Sekunden das Lüften startet, bekommt einen Vorgang, der beim Öffnen beginnt. Aufzeichnung, Mindestzeit und Pufferzeit stehen in den Haus-Einstellungen. Nach dem Update ist die Aufzeichnung an. Als nächster Schritt folgt das Lernen aus diesen Öffnungen, mit getrennter Berechnung und einem Schalter je Raum.
+
 ## Neues Konzept
 
 Die Grundversion ist bewusst einfach gehalten, im Mittelpunkt steht, dass jeder Raum seine eigenen Werte lernt. Mindestdauer und der Schalter „Lüftdauer an Außentemperatur anpassen“ entfallen. Die Restzeit ist ein einfacher Countdown. Das Lernmodell hat nur zwei Werte je Raum. Alle Verfeinerungen stehen in der Merkliste (Kapitel 16 im Konzept) und werden erst bei Bedarf gebaut. Begründung: [Entscheidung vom 12.12.](development/decisions/20261212-simple-basic-version-learning-per-room.md).

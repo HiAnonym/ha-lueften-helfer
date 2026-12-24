@@ -28,7 +28,7 @@ async def async_get_config_entry_diagnostics(
     Return diagnostics for a config entry.
 
     Returns:
-        The redacted house settings, the configuration, state, learned values and last 50 protocol entries of each room, and the archive.
+        The redacted house settings, the configuration, state, learned values, last 50 protocol entries and last 50 openings of each room, and the archive.
 
     """
     return {
@@ -47,11 +47,16 @@ async def async_get_config_entry_diagnostics(
                 "heat_total_kwh": coordinator.data.heat_total_kwh,
                 "learned": dict(coordinator.learned),
                 "protocol": async_redact_data(coordinator.protocol[-PROTOCOL_ENTRIES:], PROTOCOL_REDACT),
+                "openings": async_redact_data(coordinator.openings[-PROTOCOL_ENTRIES:], PROTOCOL_REDACT),
             }
             for subentry_id, coordinator in entry.runtime_data.rooms.items()
         },
         "archive": {
-            room_id: {"name": archived["name"], "entries": len(archived["protocol"])}
+            room_id: {
+                "name": archived["name"],
+                "entries": len(archived["protocol"]),
+                "openings": len(archived.get("openings", [])),
+            }
             for room_id, archived in entry.runtime_data.state.archive.items()
         },
     }
