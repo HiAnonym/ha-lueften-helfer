@@ -178,7 +178,7 @@ Texts are in German or English, following the language of Home Assistant.
 
 ## Log and export
 
-- Every run is stored in the integration's storage, at most 1000 entries per room. It is part of every Home Assistant backup.
+- Every run is stored in the integration's storage, at most 1000 entries per room, plus 500 openings without a start and 500 short openings in a list of their own. It is part of every Home Assistant backup.
 - Every run fires the event `lueftassistent_protokoll` with the full entry, adds a logbook entry and appears in the room's calendar.
 - Optionally, every run is appended as a JSON line to `lueftassistent/protokoll.jsonl` in the configuration directory, as a readable copy.
 - Openings nobody started a run for are logged too, in rooms with a window contact. They are kept in a list of their own and change neither the runs, the calendar, the heat loss nor the learned values; no event is fired. In the copy and the export, the field `art` tells them apart: `gestartet` (started run), `beobachtet` (opening without a start) and `kurz` (shorter than the minimum opening time).

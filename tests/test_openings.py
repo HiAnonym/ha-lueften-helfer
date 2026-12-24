@@ -379,16 +379,47 @@ async def test_t20_an_opening_survives_a_restart(hass: HomeAssistant, freezer: F
 
 
 async def test_recording_can_be_switched_off(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    """Without recording nothing is logged, and a run begins at its start as before."""
+    """Without recording nothing is logged, and the start buffer still works."""
     entry = await _setup(hass, _entry(**{CONF_RECORD_OPENINGS: False}))
     await _air(hass, freezer, 120)
     await _wait(hass, freezer, 1800)
     assert _kinds(entry) == []
 
+    opened_at = dt_util.utcnow()
     await _contact(hass, STATE_ON)
     await _wait(hass, freezer, 10)
     await _turn(hass, "turn_on")
-    assert _room(entry)["run"]["started_at"] == dt_util.utcnow().isoformat()
+    assert _room(entry)["run"]["started_at"] == opened_at.isoformat()
+
+
+async def test_the_humidity_limit_is_watched_after_closing(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The observation notes when the humidity is above the limit again, as for a started run."""
+    entry = await _setup(hass, _entry())
+    await _contact(hass, STATE_ON)
+    await _wait(hass, freezer, 120)
+    _set(hass, 20, 45)
+    await _contact(hass, STATE_OFF)
+    await _wait(hass, freezer, 300)
+    _set(hass, 20.5, 58)
+    await _wait(hass, freezer, 1800)
+
+    assert _room(entry)["openings"][0]["ueber_grenze_nach_s"] == 300
+
+
+async def test_an_opening_with_an_unknown_closing_time_is_dropped(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A contact that drops out while the window is open and comes back closed leaves the duration unknown."""
+    entry = await _setup(hass, _entry())
+    await _contact(hass, STATE_ON)
+    await _wait(hass, freezer, 5)
+    await _contact(hass, STATE_UNAVAILABLE)
+    await _wait(hass, freezer, 3600)
+    await _contact(hass, STATE_OFF)
+    assert _room(entry)["opening"] is None
+    await _wait(hass, freezer, 1800)
+
+    assert _kinds(entry) == []
 
 
 async def test_a_room_without_contact_has_no_openings(
@@ -424,10 +455,9 @@ async def test_the_curve_holds_changes_of_the_first_minutes(
     await _wait(hass, freezer, 1800)
 
     curve = _room(entry)["openings"][0]["verlauf"]
-    assert curve[0] == [0, 21, 60]
-    assert [90, 20, 55] in curve
-    assert curve[-1] == [1080, 18.5, 47]
-    assert all(second <= 600 or second >= 1020 for second, *_ in curve)
+    readings = [[0, 21, 60], [90, 20, 55], [1020, 18, 45], [1080, 18.5, 47]]
+    assert [point for point in curve if point in readings] == readings
+    assert all(second <= 120 or second in {1020, 1080, 1110} for second, *_ in curve)
 
 
 async def test_the_copy_holds_openings_and_can_be_imported_again(

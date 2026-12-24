@@ -65,8 +65,7 @@ class RoomAlerts:
             if key != self._countdown:
                 first = (
                     self._countdown is None
-                    and run.started_at is not None
-                    and ((now - run.started_at).total_seconds() < FRESH_START_S)
+                    and (now - max(run.started_at, run.requested_at)).total_seconds() < FRESH_START_S
                 )
                 self._countdown, self._countdown_user = key, run.user_id
                 self._run_in_background(self._send_countdown(run, data, now, first=first))

@@ -531,18 +531,17 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         if self.contacts and self._window_open():
             self._finish(now, interrupted=True)
             return True
-        reading = self._reading()
-        if (
-            run.over_limit_after_s is None
-            and reading.humidity is not None
-            and reading.humidity > self.subentry.data[CONF_HUMIDITY_MAX]
-        ):
+        if run.over_limit_after_s is None and self._over_limit():
             run.over_limit_after_s = round((now - closed_at).total_seconds())
             self._persist()
         if now - closed_at >= timedelta(minutes=self.subentry.data[CONF_OBSERVATION]):
             self._finish(now, interrupted=False)
             return True
         return False
+
+    def _over_limit(self) -> bool:
+        humidity = self._reading().humidity
+        return humidity is not None and humidity > self.subentry.data[CONF_HUMIDITY_MAX]
 
     def _begin_airing(self, run: Run, now: datetime) -> None:
         """Start ventilating once the window is open (specification 5.1)."""
@@ -583,10 +582,8 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         run.status = Status.OBSERVING
 
     def _follow_opening(self, now: datetime) -> None:
-        """Record a window that is opened without a run (specification 8.1)."""
-        if not self.contacts or not house_settings(self.config_entry).get(
-            CONF_RECORD_OPENINGS, DEFAULT_RECORD_OPENINGS
-        ):
+        """Follow a window that is opened without a run; the start buffer needs it even when nothing is recorded (8.1)."""
+        if not self.contacts:
             self._openings.drop()
             return
         self._openings.update(
@@ -597,6 +594,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             minimum=self._min_opening(),
             observation=timedelta(minutes=self.subentry.data[CONF_OBSERVATION]),
             values=snapshot(self._reading()),
+            over_limit=self._over_limit(),
         )
 
     def _min_opening(self) -> timedelta:
@@ -612,6 +610,8 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
     def _finish_opening(self, opening: Run, now: datetime, interrupted: bool) -> None:
         """Log an opening apart from the runs; it teaches the room nothing and counts in no total."""
+        if not house_settings(self.config_entry).get(CONF_RECORD_OPENINGS, DEFAULT_RECORD_OPENINGS):
+            return
         opened_for = (opening.closed_at or now) - (opening.started_at or now)
         entry = self._entry(
             opening,

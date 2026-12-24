@@ -17,7 +17,8 @@ class OpeningRecorder:
 
     An opening is a run without a user, kept apart from the room's own run: "airing" while the window is open, then
     "observing". Only a window seen closed before counts as newly opened, so neither an ended run whose window is still
-    open nor a contact that comes back after a restart starts one.
+    open nor a contact that comes back after a restart starts one. Likewise only a window seen open just before counts as
+    closed: when its contact reported nothing in between, the closing time is unknown and the opening is forgotten.
     """
 
     def __init__(
@@ -46,6 +47,7 @@ class OpeningRecorder:
         self._finish = finish
         self._save = save
         self._was_closed = False
+        self._was_open = False
         stored_opening = stored.get("opening")
         self.opening = Run.from_dict(stored_opening) if isinstance(stored_opening, dict) else None
         if self.opening is not None:
@@ -61,6 +63,7 @@ class OpeningRecorder:
         minimum: timedelta,
         observation: timedelta,
         values: Snapshot,
+        over_limit: bool,
     ) -> None:
         """
         Advance the opening.
@@ -73,20 +76,28 @@ class OpeningRecorder:
             minimum: How long a window has to be open to count as ventilation.
             observation: The room's observation time; a shorter opening is observed for ten minutes at most.
             values: The readings of this moment.
+            over_limit: Whether the humidity is above the room's limit.
 
         """
         was_closed, self._was_closed = self._was_closed, window_closed
+        was_open, self._was_open = self._was_open, window_open
         opening = self.opening
         if opening is not None:
             _sample(opening, now, values)
             if opening.status is Status.AIRING:
-                if window_closed:
+                if window_closed and was_open:
                     self._close(opening, now)
+                    _sample(opening, now, values)
                     self._keep(opening)
+                elif window_closed:
+                    self.drop()
             elif window_open:
                 self._end(opening, now, interrupted=True)
             else:
                 closed_at = opening.closed_at or now
+                if over_limit and opening.over_limit_after_s is None:
+                    opening.over_limit_after_s = round((now - closed_at).total_seconds())
+                    self._keep(opening)
                 short = closed_at - (opening.started_at or closed_at) < minimum
                 if now - closed_at >= (min(observation, SHORT_OBSERVATION) if short else observation):
                     self._end(opening, now, interrupted=False)

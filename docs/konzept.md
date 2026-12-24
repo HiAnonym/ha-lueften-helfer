@@ -238,9 +238,9 @@ Platzhalter in {geschweiften Klammern}. Zahlen im deutschen Format (Dezimalkomma
 Öffnet jemand ein Fenster, ohne das Lüften zu starten, wird auch das aufgezeichnet. So kommen mehr Daten über den Raum zusammen. Das gilt nur für Räume mit Kontakt und lässt sich fürs ganze Haus abschalten (3.1).
 
 - **Beginn:** Alle Kontakte waren zu, einer geht auf, und es läuft kein Lüftvorgang. Startwerte und Umgebung werden festgehalten wie in 5.1. Bleibt ein Fenster nach einem beendeten Lüftvorgang offen oder ist der Zeitpunkt des Öffnens unbekannt (Neustart, Kontakt war nicht verfügbar), beginnt keine Aufzeichnung.
-- **Ende:** Alle Kontakte sind zu. Danach Nachbeobachtung wie in 5.5, bei einer Kurzöffnung höchstens 10 min. Wird in dieser Zeit wieder geöffnet oder ein Lüftvorgang gestartet, endet sie mit `unterbrochen = true`.
+- **Ende:** Alle Kontakte sind zu. War der Kontakt direkt davor nicht verfügbar, ist der Zeitpunkt des Schließens unbekannt und die Öffnung wird verworfen. Danach Nachbeobachtung wie in 5.5, bei einer Kurzöffnung höchstens 10 min. Wird in dieser Zeit wieder geöffnet oder ein Lüftvorgang gestartet, endet sie mit `unterbrochen = true`.
 - **Art:** Unter der Mindestöffnungszeit ist es eine Kurzöffnung (`kurz`), zum Beispiel um eine Spinne hinauszuwerfen. Sie zählt nicht als Lüften. Ab der Mindestöffnungszeit ist es ein Lüftvorgang ohne Start (`beobachtet`).
-- **Pufferzeit:** Wird das Lüften innerhalb der Pufferzeit nach dem Öffnen gestartet, gehört die Öffnung zu diesem Lüftvorgang. Er beginnt dann beim Öffnen, mit den Werten von diesem Moment. Bei einem späteren Start beginnt er beim Start, die Zeit davor wird nicht protokolliert.
+- **Pufferzeit:** Wird das Lüften innerhalb der Pufferzeit nach dem Öffnen gestartet, gehört die Öffnung zu diesem Lüftvorgang. Er beginnt dann beim Öffnen, mit den Werten von diesem Moment. Bei einem späteren Start beginnt er beim Start, die Zeit davor wird nicht protokolliert. Die Pufferzeit gilt auch, wenn die Aufzeichnung abgeschaltet ist; 0 s schaltet sie ab.
 - **Getrennt von den gestarteten Vorgängen:** eigene Liste im Speicher, eigener Sensor. Lüftvorgänge, Kalender, Logbuch, Ereignis, Wärmeverlust und Lernwerte ändern sich nicht. Es gibt keine Meldungen, und der Status bleibt `idle`. Der Fensterwächter arbeitet unverändert.
 - **Neustart:** Die Aufzeichnung geht weiter und bekommt `fortgesetzt = true`.
 
@@ -256,7 +256,7 @@ Schema `version: 2`. Gegenüber Version 1 aus dem bisherigen Blueprint-Protokoll
 - `umgebung {t_aussen, ah_aussen, wetter, wind, boeen, windrichtung, wind_einheit, bewoelkung, fenster_offen_raum, andere_fenster_offen, andere_fenster_offen_etage, heizung_soll, heizung_aktion, heizung_modus, monat, stunde}`
 - `heizung_ende {soll, aktion}`
 - `ergebnis {luftwechsel, luftwechsel_pro_h, waerme_kwh, rueckfeuchte_g_m3, rueckfeuchte_anteil, temp_abfall, temp_delle}`
-- `verlauf`, nur bei `beobachtet` und `kurz`: Liste aus `[Sekunden seit dem Öffnen, t, rh]`, ein Punkt je Änderung in den ersten 10 min nach dem Öffnen und nach dem Schließen. Daran lässt sich ablesen, wie schnell die Sensoren reagieren. Steht nicht in der CSV.
+- `verlauf`, nur bei `beobachtet` und `kurz`: Liste aus `[Sekunden seit dem Öffnen, t, rh]`, ein Punkt je Änderung in den ersten 10 min nach dem Öffnen und nach dem Schließen, dazu der Stand beim Schließen, wenn er sich seit dem letzten Punkt geändert hat. Daran lässt sich ablesen, wie schnell die Sensoren reagieren. Steht nicht in der CSV.
 
 Bei `beobachtet` und `kurz` sind `person`, `grund` und `meldung_nach_s` leer.
 

@@ -20,6 +20,7 @@ from custom_components.lueftassistent.const import (
     CONF_OUTDOOR_TEMPERATURE,
     CONF_ROOM_NAME,
     CONF_ROOM_TYPE,
+    CONF_START_BUFFER,
     CONF_TEMPERATURE,
     CONF_VOC,
     CONF_VOLUME,
@@ -69,7 +70,13 @@ def _phone(hass: HomeAssistant, name: str, person: str | None = None, user_id: s
     return device.id, calls
 
 
-def _entry(devices: list[str], *, contact: bool = False, extra: dict[str, Any] | None = None) -> MockConfigEntry:
+def _entry(
+    devices: list[str],
+    *,
+    contact: bool = False,
+    extra: dict[str, Any] | None = None,
+    house: dict[str, Any] | None = None,
+) -> MockConfigEntry:
     room: dict[str, Any] = {
         CONF_ROOM_NAME: "Raum",
         CONF_AREA: "raum",
@@ -93,6 +100,7 @@ def _entry(devices: list[str], *, contact: bool = False, extra: dict[str, Any] |
             CONF_HEATING_LIMIT: 15.0,
             CONF_OUTDOOR_TEMPERATURE: OUT_TEMPERATURE,
             CONF_OUTDOOR_ABSOLUTE_HUMIDITY: OUT_HUMIDITY,
+            **(house or {}),
         },
         subentries_data=[
             ConfigSubentryData(
@@ -170,6 +178,27 @@ async def test_t11_messages_go_to_the_person_who_started_otherwise_to_everyone(
     anna_calls.clear()
     await _turn_on(hass)
     assert len(anna_calls) == len(ben_calls) == 1
+
+
+async def test_the_countdown_greets_a_start_that_begins_at_an_earlier_opening(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """With a long start buffer the first message is still the one for a start, though the run began a minute ago."""
+    device, calls = _phone(hass, "Anna Phone")
+    _outside(hass)
+    _air(hass, 22, 82)
+    hass.states.async_set(CONTACT, STATE_OFF)
+    await _setup(hass, _entry([device], contact=True, house={CONF_START_BUFFER: 120}))
+    hass.config.language = "de"
+    hass.states.async_set(CONTACT, STATE_ON)
+    await hass.async_block_till_done()
+    await _wait(hass, freezer, 90)
+
+    await _turn_on(hass)
+
+    (live,) = _by_tag(calls, "lueftassistent_room_1_live")
+    assert "Ich melde mich" in live["message"]
 
 
 async def test_countdown_end_message_and_action_without_contact(
