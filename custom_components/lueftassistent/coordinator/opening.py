@@ -88,6 +88,8 @@ class OpeningRecorder:
                 if window_closed and was_open:
                     self._close(opening, now)
                     _sample(opening, now, values)
+                    if over_limit:
+                        opening.over_limit_after_s = 0
                     self._keep(opening)
                 elif window_closed:
                     self.drop()

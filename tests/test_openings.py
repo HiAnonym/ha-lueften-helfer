@@ -406,6 +406,18 @@ async def test_the_humidity_limit_is_watched_after_closing(hass: HomeAssistant, 
     assert _room(entry)["openings"][0]["ueber_grenze_nach_s"] == 300
 
 
+async def test_a_humidity_above_the_limit_at_closing_counts_from_zero(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A room that is still too humid when the window closes is above the limit after 0 seconds."""
+    entry = await _setup(hass, _entry())
+    await _air(hass, freezer, 120)
+    _set(hass, 21, 50)
+    await _wait(hass, freezer, 1800)
+
+    assert _room(entry)["openings"][0]["ueber_grenze_nach_s"] == 0
+
+
 async def test_an_opening_with_an_unknown_closing_time_is_dropped(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
