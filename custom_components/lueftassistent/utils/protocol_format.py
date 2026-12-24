@@ -11,6 +11,11 @@ from homeassistant.util import dt as dt_util
 SCHEMA_VERSION = 2
 SOURCE_BLUEPRINT = "blueprint"
 
+KIND_STARTED = "gestartet"
+KIND_OBSERVED = "beobachtet"
+KIND_SHORT = "kurz"
+OPENING_KINDS = (KIND_OBSERVED, KIND_SHORT)
+
 SCALARS = (
     "version",
     "raum",
@@ -18,6 +23,7 @@ SCALARS = (
     "quelle",
     "person",
     "modus",
+    "art",
     "fortgesetzt",
     "start",
     "ende",  # codespell:ignore ende
@@ -95,6 +101,17 @@ def start_key(entry: dict[str, Any]) -> int | None:
     """
     start = start_time(entry)
     return None if start is None else int(start.timestamp())
+
+
+def is_opening(entry: dict[str, Any]) -> bool:
+    """
+    Tell whether an entry is an opening nobody started a run for.
+
+    Returns:
+        True for an observed or a short opening; an entry without ``art`` is a started run.
+
+    """
+    return entry.get("art") in OPENING_KINDS
 
 
 def to_jsonl(entries: list[dict[str, Any]]) -> str:

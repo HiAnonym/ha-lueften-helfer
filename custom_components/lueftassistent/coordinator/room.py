@@ -15,6 +15,7 @@ from custom_components.lueftassistent.const import (
     CONF_HUMIDITY_MAX,
     CONF_MAX_DURATION,
     CONF_MAX_OPEN_DURATION,
+    CONF_MIN_OPENING,
     CONF_OBSERVATION,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_RELATIVE_HUMIDITY,
@@ -24,7 +25,9 @@ from custom_components.lueftassistent.const import (
     CONF_PM25,
     CONF_PM25_MAX,
     CONF_PROTOCOL_COPY,
+    CONF_RECORD_OPENINGS,
     CONF_ROOM_TYPE,
+    CONF_START_BUFFER,
     CONF_TEMPERATURE,
     CONF_TEMPERATURE_MAX,
     CONF_TEMPERATURE_MIN,
@@ -36,7 +39,10 @@ from custom_components.lueftassistent.const import (
     CONF_WINDOW_CONTACTS,
     CONF_ZONE,
     DEFAULT_HEATING_LIMIT,
+    DEFAULT_MIN_OPENING,
     DEFAULT_PROTOCOL_COPY,
+    DEFAULT_RECORD_OPENINGS,
+    DEFAULT_START_BUFFER,
     DOMAIN,
     LOGGER,
     Status,
@@ -44,8 +50,9 @@ from custom_components.lueftassistent.const import (
 from custom_components.lueftassistent.coordinator.alerts import RoomAlerts
 from custom_components.lueftassistent.coordinator.learning_state import RoomLearning
 from custom_components.lueftassistent.coordinator.notifier import Notifier
+from custom_components.lueftassistent.coordinator.opening import OpeningRecorder
 from custom_components.lueftassistent.coordinator.protocol import build_entry, snapshot, summary
-from custom_components.lueftassistent.coordinator.protocol_sink import async_publish
+from custom_components.lueftassistent.coordinator.protocol_sink import async_append_copy, async_publish
 from custom_components.lueftassistent.coordinator.run import (
     HINT_HUMIDITY_OUTDOOR,
     HINT_TEMPERATURE_OUTDOOR,
@@ -53,14 +60,20 @@ from custom_components.lueftassistent.coordinator.run import (
     MODE_HELPER,
     Run,
 )
-from custom_components.lueftassistent.coordinator.store import MAX_PROTOCOL_ENTRIES, heat_of, merge_entries
+from custom_components.lueftassistent.coordinator.store import (
+    heat_of,
+    merge_entries,
+    split_openings,
+    trim_openings,
+    trim_protocol,
+)
 from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
 from custom_components.lueftassistent.utils.guard import GuardState, guard_alarms
 from custom_components.lueftassistent.utils.learning import expected_rate, recommended_duration_s
 from custom_components.lueftassistent.utils.physics import absolute_humidity, humidity_target
-from custom_components.lueftassistent.utils.protocol_format import adopt
+from custom_components.lueftassistent.utils.protocol_format import KIND_OBSERVED, KIND_SHORT, KIND_STARTED, adopt
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -115,6 +128,9 @@ class RoomData:
     exchange_count: int = 0
     return_moisture: float = 0.0
     return_moisture_count: int = 0
+    opening_count: int = 0
+    short_opening_count: int = 0
+    last_opening: dict[str, Any] | None = None
 
 
 class RoomCoordinator(DataUpdateCoordinator[RoomData]):
@@ -151,6 +167,13 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self._stop_listening: CALLBACK_TYPE | None = None
         self._stop_tick: CALLBACK_TYPE | None = None
         self._resumed_at: datetime | None = None
+        self._openings = OpeningRecorder(
+            self._stored,
+            begin=self._begin_opening,
+            close=self._note_closed,
+            finish=self._finish_opening,
+            save=state.save,
+        )
         self._restore()
 
     @staticmethod
@@ -171,6 +194,11 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
     def protocol(self) -> list[dict[str, Any]]:
         """The stored protocol entries of the room, oldest first."""
         return self._stored["protocol"]
+
+    @property
+    def openings(self) -> list[dict[str, Any]]:
+        """The logged openings nobody started a run for, oldest first."""
+        return self._stored["openings"]
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -248,7 +276,9 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
         """
         adopted = [adopt(entry, room=self.subentry.title, room_id=self.subentry.subentry_id) for entry in entries]
-        added = merge_entries(self._stored["protocol"], adopted)
+        runs, openings = split_openings(adopted)
+        added = merge_entries(self._stored["protocol"], runs)
+        added_openings = merge_entries(self._stored["openings"], openings, trim_openings)
         if added:
             self._learning.relearn()
         self._stored["heat_total_kwh"] = round(
@@ -256,7 +286,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         )
         self._state.save()
         self._refresh()
-        return len(added)
+        return len(added) + len(added_openings)
 
     async def _async_update_data(self) -> RoomData:
         return self._compute()
@@ -270,9 +300,14 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         """Advance the state machine, watch the windows, then notify the entities only when something changed."""
         now = dt_util.utcnow()
         self._advance(now)
+        self._follow_opening(now)
         self._watch(now)
         data = self._compute()
-        self._sync_tick(running=self._run is not None or (bool(self.contacts) and self._window_open()))
+        self._sync_tick(
+            running=self._run is not None
+            or self._openings.opening is not None
+            or (bool(self.contacts) and self._window_open())
+        )
         self._alerts.sync_countdown(self._run, data, now)
         if data != self.data:
             self.async_set_updated_data(data)
@@ -366,6 +401,10 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         )
         if not self.contacts:
             self._helper_open = True
+        opening = self._openings.take_over(now, self._start_buffer())
+        if opening is not None:
+            self._set_run(replace(opening, requested_at=now, user_id=user_id, person=person, curve=[]))
+            return
         self._set_run(new)
         if not self.contacts or self._window_open():
             self._begin_airing(new, now)
@@ -506,7 +545,12 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         return False
 
     def _begin_airing(self, run: Run, now: datetime) -> None:
-        """Record the starting point of a run once the window is open (specification 5.1)."""
+        """Start ventilating once the window is open (specification 5.1)."""
+        self._note_start(run, now)
+        self._persist()
+
+    def _note_start(self, run: Run, now: datetime) -> None:
+        """Record the values and the surroundings an open window starts with."""
         reading, outdoor = self._reading(), self._outdoor()
         assessment = assess(
             reading,
@@ -523,25 +567,71 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         run.exceeded_at_start = bool(assessment.exceeded)
         run.recommended_s = self._recommended_minutes(reading, outdoor) * 60
         run.environment = self._environment(now, outdoor)
-        self._persist()
 
     def _close(self, run: Run, now: datetime, reason: EndReason | None) -> None:
         """Note that the window is closed: the observation starts."""
         if reason is not None:
             run.reason = reason.value
+        self._note_closed(run, now)
+        self._helper_open = False
+        self._persist()
+
+    def _note_closed(self, run: Run, now: datetime) -> None:
         run.closed_at = now
         run.values_end = snapshot(self._reading())
         run.heating_end = self._heating()
         run.status = Status.OBSERVING
-        self._helper_open = False
-        self._persist()
 
-    def _finish(self, now: datetime, *, interrupted: bool) -> None:
-        """End the observation: store the protocol entry and return to rest."""
-        run = self._run
-        if run is None:
+    def _follow_opening(self, now: datetime) -> None:
+        """Record a window that is opened without a run (specification 8.1)."""
+        if not self.contacts or not house_settings(self.config_entry).get(
+            CONF_RECORD_OPENINGS, DEFAULT_RECORD_OPENINGS
+        ):
+            self._openings.drop()
             return
-        entry = build_entry(
+        self._openings.update(
+            now,
+            window_open=self._window_open(),
+            window_closed=self._windows_closed(),
+            idle=self._run is None,
+            minimum=self._min_opening(),
+            observation=timedelta(minutes=self.subentry.data[CONF_OBSERVATION]),
+            values=snapshot(self._reading()),
+        )
+
+    def _min_opening(self) -> timedelta:
+        return timedelta(minutes=house_settings(self.config_entry).get(CONF_MIN_OPENING, DEFAULT_MIN_OPENING))
+
+    def _start_buffer(self) -> timedelta:
+        return timedelta(seconds=house_settings(self.config_entry).get(CONF_START_BUFFER, DEFAULT_START_BUFFER))
+
+    def _begin_opening(self, now: datetime) -> Run:
+        opening = Run(status=Status.WAITING_FOR_OPEN, requested_at=now, mode=MODE_CONTACT)
+        self._note_start(opening, now)
+        return opening
+
+    def _finish_opening(self, opening: Run, now: datetime, interrupted: bool) -> None:
+        """Log an opening apart from the runs; it teaches the room nothing and counts in no total."""
+        opened_for = (opening.closed_at or now) - (opening.started_at or now)
+        entry = self._entry(
+            opening,
+            now,
+            interrupted=interrupted,
+            kind=KIND_SHORT if opened_for < self._min_opening() else KIND_OBSERVED,
+        )
+        self._stored["openings"].append(entry)
+        trim_openings(self._stored["openings"])
+        self._state.save()
+        if self._write_copy():
+            self.config_entry.async_create_task(
+                self.hass, async_append_copy(self.hass, entry), f"{DOMAIN} protocol copy"
+            )
+
+    def _write_copy(self) -> bool:
+        return house_settings(self.config_entry).get(CONF_PROTOCOL_COPY, DEFAULT_PROTOCOL_COPY)
+
+    def _entry(self, run: Run, now: datetime, *, interrupted: bool, kind: str) -> dict[str, Any]:
+        return build_entry(
             run,
             room=self.subentry.title,
             room_id=self.subentry.subentry_id,
@@ -550,17 +640,24 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             values_after=snapshot(self._reading()),
             finished_at=now,
             interrupted=interrupted,
+            kind=kind,
         )
+
+    def _finish(self, now: datetime, *, interrupted: bool) -> None:
+        """End the observation: store the protocol entry and return to rest."""
+        run = self._run
+        if run is None:
+            return
+        entry = self._entry(run, now, interrupted=interrupted, kind=KIND_STARTED)
         protocol = self._stored["protocol"]
         protocol.append(entry)
-        del protocol[:-MAX_PROTOCOL_ENTRIES]
+        trim_protocol(protocol)
         self._learning.learn(entry)
         if (heat := entry["ergebnis"].get("waerme_kwh")) is not None:
             self._stored["heat_total_kwh"] = round(self._stored["heat_total_kwh"] + heat, 4)
         self._set_run(None)
-        write_copy = house_settings(self.config_entry).get(CONF_PROTOCOL_COPY, DEFAULT_PROTOCOL_COPY)
         self.config_entry.async_create_task(
-            self.hass, async_publish(self.hass, entry, write_copy=write_copy), f"{DOMAIN} protocol"
+            self.hass, async_publish(self.hass, entry, write_copy=self._write_copy()), f"{DOMAIN} protocol"
         )
 
     def _recommended_minutes(self, reading: Reading, outdoor: Outdoor) -> int:
@@ -609,6 +706,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         """
         protocol = self._stored["protocol"]
         last = protocol[-1] if protocol else None
+        observed = [entry for entry in self.openings if entry.get("art") == KIND_OBSERVED]
         learned = self._learning.values
         reading, outdoor = self._reading(), self._outdoor()
         rate = (
@@ -627,6 +725,9 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             exchange_count=learned.exchange_count,
             return_moisture=learned.return_moisture,
             return_moisture_count=learned.return_moisture_count,
+            opening_count=len(observed),
+            short_opening_count=len(self.openings) - len(observed),
+            last_opening=summary(observed[-1]) if observed else None,
         )
 
     def _compute_run(self) -> RoomData:

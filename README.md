@@ -91,16 +91,19 @@ Or go to **Settings** > **Devices & services** > **Add integration** and search 
 
 ### The house, once
 
-| Field                                    | Required | Description                                                                     |
-| ---------------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| **Outdoor temperature**                  | no       | Sensor for the temperature outside                                              |
-| **Outdoor absolute humidity (g/m³)**     | no       | Sensor for the absolute humidity outside                                        |
-| **Outdoor relative humidity**            | no       | Used to calculate the absolute humidity when no absolute sensor is set          |
-| **Weather**                              | no       | Weather entity; its values go into the log                                      |
-| **Zone**                                 | yes      | The zone that counts as home                                                    |
-| **Phones**                               | yes      | Mobile App devices that receive notifications; at least one                     |
-| **Heating limit (°C)**                   | yes      | Below this outdoor temperature an open window is a problem; default 15 °C       |
-| **Keep a readable copy of the protocol** | yes      | Appends each run as one line to `lueftassistent/protokoll.jsonl`; on by default |
+| Field                                    | Required | Description                                                                                          |
+| ---------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| **Outdoor temperature**                  | no       | Sensor for the temperature outside                                                                   |
+| **Outdoor absolute humidity (g/m³)**     | no       | Sensor for the absolute humidity outside                                                             |
+| **Outdoor relative humidity**            | no       | Used to calculate the absolute humidity when no absolute sensor is set                               |
+| **Weather**                              | no       | Weather entity; its values go into the log                                                           |
+| **Zone**                                 | yes      | The zone that counts as home                                                                         |
+| **Phones**                               | yes      | Mobile App devices that receive notifications; at least one                                          |
+| **Heating limit (°C)**                   | yes      | Below this outdoor temperature an open window is a problem; default 15 °C                            |
+| **Keep a readable copy of the protocol** | yes      | Appends each run as one line to `lueftassistent/protokoll.jsonl`; on by default                      |
+| **Record openings without a start**      | yes      | Logs when a window with a contact is opened and nobody started airing; on by default                 |
+| **Minimum opening time**                 | yes      | A shorter opening is logged as a short opening and does not count as airing; default 1 minute        |
+| **Buffer before a start**                | yes      | A run started within this time after the window was opened begins at the opening; default 30 seconds |
 
 Change these later under **Settings** > **Devices & services** > **Lüftassistent** > **Configure** > **House settings**.
 
@@ -143,6 +146,7 @@ Each room gets one device named **Ventilation** (German: "Lüftung"). Home Assis
 | **Heat loss of last run**         | sensor (kWh)                   | Estimated heat lost with the exchanged air; needs the room volume                                                                                      |
 | **Heat loss total**               | sensor (kWh, total increasing) | Sum of all runs; keeps counting when old log entries drop out                                                                                          |
 | **Ventilation runs**              | sensor (diagnostic)            | Number of logged runs                                                                                                                                  |
+| **Ventilation without a start**   | sensor (diagnostic)            | Only in rooms with a window contact; number of logged openings nobody started a run for, short openings and the last one as attributes                 |
 | **Last ventilation**              | sensor (timestamp)             | End of the last run, its key data as attributes                                                                                                        |
 | **Ventilation runs**              | calendar                       | Each run as an event from start to end, key data in the description                                                                                    |
 | **Learned air exchange rate**     | sensor (1/h, diagnostic)       | Expected rate at the current temperatures; the learned factor k as an attribute                                                                        |
@@ -177,10 +181,11 @@ Texts are in German or English, following the language of Home Assistant.
 - Every run is stored in the integration's storage, at most 1000 entries per room. It is part of every Home Assistant backup.
 - Every run fires the event `lueftassistent_protokoll` with the full entry, adds a logbook entry and appears in the room's calendar.
 - Optionally, every run is appended as a JSON line to `lueftassistent/protokoll.jsonl` in the configuration directory, as a readable copy.
+- Openings nobody started a run for are logged too, in rooms with a window contact. They are kept in a list of their own and change neither the runs, the calendar, the heat loss nor the learned values; no event is fired. In the copy and the export, the field `art` tells them apart: `gestartet` (started run), `beobachtet` (opening without a start) and `kurz` (shorter than the minimum opening time).
 - The action `lueftassistent.export`, for administrators only, writes the log as CSV or JSONL to `lueftassistent/export/` in the configuration directory, filtered by room and period. The CSV uses semicolons, decimal commas, UTF-8 with BOM and local times without microseconds, so spreadsheet programs open it correctly. If the file cannot be written, the action and the button show a translated error. Deleted rooms are included.
 - The **Export protocol** button creates the CSV and shows a notification with a download link that is valid for 15 minutes and requires login.
 - **Import** under **Configure** > **Import protocol** reads a JSONL file: an export of this integration or the log of the automation blueprint this integration replaces. Duplicates are skipped, and the room's learned values are recalculated right away.
-- **Diagnostics** contain the configuration, the learned values and the last 50 entries.
+- **Diagnostics** contain the configuration, the learned values, the last 50 entries and the last 50 openings without a start.
 
 ```yaml
 action: lueftassistent.export

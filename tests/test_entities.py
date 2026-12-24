@@ -85,6 +85,7 @@ async def test_each_room_has_both_entities(
         "ventilation_calendar",
     }
     assert unique_ids == {f"room_bad_{key}" for key in per_room} | {f"room_buero_{key}" for key in per_room} | {
+        "room_bad_opening_count",
         "room_buero_window_closed",
         f"{init_integration.entry_id}_export_protocol",
     }

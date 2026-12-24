@@ -11,6 +11,7 @@ from custom_components.lueftassistent.utils.physics import (
     heat_loss_kwh,
     return_moisture_share,
 )
+from custom_components.lueftassistent.utils.protocol_format import KIND_STARTED
 
 SCHEMA_VERSION = 2
 SOURCE = "integration"
@@ -79,6 +80,7 @@ def build_entry(
     values_after: Snapshot,
     finished_at: datetime,
     interrupted: bool,
+    kind: str = KIND_STARTED,
 ) -> dict[str, Any]:
     """
     Assemble the protocol entry of a run that was closed and then observed.
@@ -92,6 +94,7 @@ def build_entry(
         values_after: The values at the end of the observation.
         finished_at: When the observation ended.
         interrupted: Whether the observation ended early.
+        kind: Started by someone, observed without a start, or too short to count as ventilation.
 
     Returns:
         The entry as stored, with the German keys of the log format.
@@ -100,13 +103,14 @@ def build_entry(
     started_at = run.started_at or run.requested_at
     closed_at = run.closed_at or finished_at
     duration_s = (closed_at - started_at).total_seconds()
-    return {
+    entry = {
         "version": SCHEMA_VERSION,
         "raum": room,
         "raum_id": room_id,
         "quelle": SOURCE,
         "person": run.person,
         "modus": run.mode,
+        "art": kind,
         "fortgesetzt": run.continued,
         "start": started_at.isoformat(),
         "ende": closed_at.isoformat(),  # codespell:ignore ende
@@ -134,6 +138,9 @@ def build_entry(
         "heizung_ende": run.heating_end,
         "ergebnis": _result(run, volume, duration_s, values_after),
     }
+    if run.curve:
+        entry["verlauf"] = run.curve
+    return entry
 
 
 def summary(entry: dict[str, Any]) -> dict[str, Any]:

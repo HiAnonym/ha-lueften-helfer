@@ -60,8 +60,6 @@ async def async_publish(hass: HomeAssistant, entry: dict[str, Any], *, write_cop
     """
     Fire the protocol event, add the log book entry and append the entry to the JSONL copy.
 
-    A copy that cannot be written is logged and never disturbs the run.
-
     Args:
         hass: Home Assistant.
         entry: The protocol entry as stored.
@@ -73,8 +71,12 @@ async def async_publish(hass: HomeAssistant, entry: dict[str, Any], *, write_cop
         LOGBOOK_EVENT,
         {"name": entry["raum"], "message": logbook_message(entry), "domain": DOMAIN},
     )
-    if not write_copy:
-        return
+    if write_copy:
+        await async_append_copy(hass, entry)
+
+
+async def async_append_copy(hass: HomeAssistant, entry: dict[str, Any]) -> None:
+    """Append the entry to the JSONL copy; a copy that cannot be written is logged and never disturbs the run."""
     try:
         await hass.async_add_executor_job(_append_line, copy_path(hass), entry)
     except OSError as error:
