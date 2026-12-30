@@ -2,9 +2,10 @@
 """
 Generate the sample export for modelle_vergleichen.py (specification chapter 17).
 
-Four invented rooms with a known cause behind their air exchange, so each candidate model has a room it should win:
+Five invented rooms with a known cause behind their air exchange, so each candidate model has a room it should win:
 the bedroom follows n = k * sqrt(dT), the bathroom adds wind, the living room adds wind direction and open windows,
-the guest room has too few runs for anything but the simple model.
+the guest room has too few runs for anything but the simple model, and in the office the air changes grow slower than
+linearly with the duration (N = c * sqrt(dT) * t^0.7).
 
 Usage:
     python3 script/auswertung/testdaten_erzeugen.py [OUTPUT.jsonl]
@@ -24,19 +25,23 @@ ROOM_TEMPERATURE = 21.0
 FIRST_START = datetime(2026, 1, 3, 7, 30, tzinfo=UTC)
 DEFAULT_OUTPUT = Path(__file__).with_name("beispieldaten.jsonl")
 
-type Cause = Callable[[float, float, float, int], float]
+type Cause = Callable[[float, float, float, int, float], float]
 
 
-def _bedroom(delta_t: float, wind: float, direction: float, others: int) -> float:
+def _bedroom(delta_t: float, wind: float, direction: float, others: int, duration_h: float) -> float:
     return 2.8 * math.sqrt(delta_t)
 
 
-def _bathroom(delta_t: float, wind: float, direction: float, others: int) -> float:
+def _bathroom(delta_t: float, wind: float, direction: float, others: int, duration_h: float) -> float:
     return math.sqrt(6.0 * delta_t + 5.0 * wind**2)
 
 
-def _living_room(delta_t: float, wind: float, direction: float, others: int) -> float:
+def _living_room(delta_t: float, wind: float, direction: float, others: int, duration_h: float) -> float:
     return 2.0 * math.sqrt(delta_t) + 0.8 * wind + 1.2 * wind * math.cos(math.radians(direction - 225)) + 1.5 * others
+
+
+def _office(delta_t: float, wind: float, direction: float, others: int, duration_h: float) -> float:
+    return 3.2 * math.sqrt(delta_t) * duration_h**-0.3
 
 
 ROOMS: tuple[tuple[str, str, int, Cause], ...] = (
@@ -44,6 +49,7 @@ ROOMS: tuple[tuple[str, str, int, Cause], ...] = (
     ("Bad", "raum-bad", 50, _bathroom),
     ("Wohnzimmer", "raum-wohnzimmer", 80, _living_room),
     ("Gästezimmer", "raum-gaestezimmer", 4, _bedroom),
+    ("Arbeitszimmer", "raum-arbeitszimmer", 40, _office),
 )
 
 
@@ -54,8 +60,9 @@ def _entry(rng: random.Random, room: str, room_id: str, index: int, cause: Cause
     wind_ms = rng.uniform(0.0, 9.0)
     direction = rng.randrange(0, 360, 15)
     others = rng.randint(0, 2)
-    rate = max(cause(delta_t, wind_ms, direction, others) * rng.gauss(1.0, 0.05), 0.6)
+    noise = rng.gauss(1.0, 0.05)
     duration = rng.randint(300, 900)
+    rate = max(cause(delta_t, wind_ms, direction, others, duration / 3600) * noise, 0.6)
     return {
         "version": 2,
         "raum": room,

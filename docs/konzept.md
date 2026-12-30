@@ -402,10 +402,12 @@ Alle Kandidaten sagen den Luftwechsel n_h voraus, den Wert, der das Lüften am s
 | **A** Zwei Werte (heute) | n̂ = k · √ΔT                                                                          | `luftwechsel_pro_h`, Temperaturen innen und außen     | 3 gültige Vorgänge (10.3)                               |
 | **B** Physikalisch       | n̂ = √(a · ΔT + b · v²), a und b nicht negativ, gewichtet gefittet                    | wie A, dazu `wind` und `wind_einheit`                 | 8 gültige Vorgänge mit Wind, davon nicht nur Windstille |
 | **C** Regression         | n̂ = β₀ + β₁·√ΔT + β₂·v + β₃·v·cos(φ) + β₄·v·sin(φ) + β₅·Zahl anderer offener Fenster | wie B, dazu `windrichtung` und `andere_fenster_offen` | 30 gültige Vorgänge (5 je Parameter)                    |
+| **D** Zeitverlauf        | N = c · √ΔT · t^β mit β zwischen 0,3 und 1, Rate = N / t                             | wie A, dazu `dauer_s` und den Luftwechsel N           | 8 gültige Vorgänge unterschiedlicher Länge              |
 
 - **A** ist k aus 10.2. Es ist der Rückfall und die Messlatte.
 - **B** folgt dem bekannten Ansatz aus der Lüftungstechnik, bei dem Thermik (∝ ΔT) und Wind (∝ v²) unter der Wurzel zusammenwirken. Keine Richtung, kein Fenstertyp.
 - **C** kennt die Himmelsrichtung des Fensters nicht, braucht sie aber auch nicht: v·cos(φ) und v·sin(φ) lassen den Fit die bevorzugte Windrichtung selbst finden. Mit Ridge-Regularisierung (λ = 1 auf standardisierten Größen), damit wenige Vorgänge nicht überangepasst werden. Hierher gehört auch „Querlüften“ aus Kapitel 16 über die Zahl anderer offener Fenster.
+- **D** hält fest, dass der Luftwechsel mit der Dauer langsamer wächst als linear: Anfangs fällt die Feuchte schnell, später liefern Wände und Möbel nach. Ein Vorgang mit der Dauer t bringt N = c · √ΔT · t^β Luftwechsel, β wird je Raum aus den eigenen Vorgängen gelernt und zu 1 hin gezogen (β = 1 ist Modell A). Die empfohlene Dauer folgt aus der Umkehrung t = (N_nötig / (c · √ΔT))^(1/β). D wird nach den Minuten bewertet, die die Dauer daneben liegt, nicht nach der Rate, weil die Dauer das ist, was ein Raum empfiehlt.
 - Alle Kandidaten gewichten Vorgänge wie 10.1 (`helfer` zählt halb) und nutzen nur gültige Vorgänge für den Luftaustausch.
 - Fehlt der Wind, kann B und C nicht rechnen; es gilt A. Fehlt nur die Richtung, ist v·cos(φ) = v·sin(φ) = 0.
 - Nicht vorgesehen: ein Kandidat, der Physik des Raums (Volumen, Fensterfläche) selbst schätzt. Das wären Eingaben, die der Nutzer nicht kennt.
@@ -427,17 +429,18 @@ Jeder Raum prüft nach jedem gültigen Vorgang, welches Modell die Vorgänge am 
 
 ### 17.5 Auswertungsskript
 
-`script/auswertung/modelle_vergleichen.py` liest einen JSONL-Export und führt 17.4 auf diesen Daten aus. Es ist eigenständig (nur Python-Standardbibliothek, kein Import aus der Integration) und läuft deshalb auch auf einem Rechner ohne Home Assistant.
+`script/auswertung/modelle_vergleichen.py` liest einen JSONL-Export und führt 17.4 auf diesen Daten aus. Mit `--strict` zählen nur Vorgänge, die nach den Lernregeln aus 10.1 lehren dürfen. Vorgänge unter 3 Minuten sind Verlauf, aber kein Prüfziel. Es ist eigenständig (nur Python-Standardbibliothek, kein Import aus der Integration) und läuft deshalb auch auf einem Rechner ohne Home Assistant.
 
 ```text
 python3 script/auswertung/modelle_vergleichen.py export.jsonl [--room Bad] [--window 20] [--json]
 ```
 
-- Ausgabe je Raum: Zahl gültiger Vorgänge, je Modell Zahl der Vorhersagen, mittlerer Fehler in 1/h, Fehler von A auf denselben Vorgängen, Verbesserung, Median des relativen Fehlers, und die Auswahl nach 17.4.
+- Ausgabe je Raum: Zahl gültiger Vorgänge, je Modell Zahl der Vorhersagen, mittlerer Fehler in 1/h, Fehler von A auf denselben Vorgängen, Verbesserung, Median des relativen Fehlers, bei A und D der mittlere Fehler der Dauer in Minuten, und die Auswahl nach 17.4. Bei D zählt für die Verbesserung die Dauer in Minuten, bei den anderen die Rate.
 - Das Skript wählt aus dem Stand am Ende des Exports. Die Ruhe-Regel (17.4, Punkt 5) braucht den bisherigen Zustand und wird dort nicht nachgebildet.
 - Kopfzeilen der File-Integration und Zeilen ohne JSON werden übersprungen (9.2).
-- Testdaten: `script/auswertung/testdaten_erzeugen.py` erzeugt `beispieldaten.jsonl` mit vier erfundenen Räumen, deren Ursache bekannt ist (Schlafzimmer: A, Bad: B, Wohnzimmer: C, Gästezimmer: zu wenig Daten). Der Test `tests/test_model_comparison.py` prüft, dass jeder Raum das erwartete Modell wählt.
-- Das Skript steht vor jedem Bau von B oder C: Erst ein echter Export zeigt, ob sie sich im Haus lohnen. Ist der Gewinn gegenüber A bei echten Daten klein, bleibt es bei A, und nur das Ziel wird gebaut.
+- Testdaten: `script/auswertung/testdaten_erzeugen.py` erzeugt `beispieldaten.jsonl` mit fünf erfundenen Räumen, deren Ursache bekannt ist (Schlafzimmer: A, Bad: B, Wohnzimmer: C, Gästezimmer: zu wenig Daten, Arbeitszimmer: D). Der Test `tests/test_model_comparison.py` prüft, dass jeder Raum das erwartete Modell wählt.
+- **Erster Lauf mit echten Daten (Etappe 3 aus 17.6, ein Haus, zwei Räume mit 18 und 28 Vorgängen):** D senkt in einem Raum den Fehler der Rate um etwa ein Drittel, den Fehler der Dauer aber nicht (rund 1,3 Minuten, wie bei A; Verbesserung unter 10 %). Im anderen Raum ist die Dauer mit D deutlich schlechter, weil β dort aus verrauschten Werten gelernt wird. B und C haben zu wenige Vorgänge mit Wind. Ergebnis: Kein Modell erreicht die 15 % aus 17.4, die Auswahl bleibt bei A. Nach dem Sommer, mit mehr Vorgängen, lohnt ein neuer Lauf.
+- Das Skript steht vor jedem Bau von B, C oder D: Erst ein echter Export zeigt, ob sie sich im Haus lohnen. Ist der Gewinn gegenüber A bei echten Daten klein, bleibt es bei A, und nur das Ziel wird gebaut.
 
 ### 17.6 Etappen
 

@@ -38,7 +38,7 @@ def test_sample_file_matches_generator() -> None:
 
 @pytest.mark.parametrize(
     ("room", "selected"),
-    [("Schlafzimmer", "A"), ("Bad", "B"), ("Wohnzimmer", "C"), ("Gästezimmer", "A")],
+    [("Schlafzimmer", "A"), ("Bad", "B"), ("Wohnzimmer", "C"), ("Gästezimmer", "A"), ("Arbeitszimmer", "D")],
 )
 def test_each_room_selects_the_model_behind_its_data(room: str, selected: str) -> None:
     """Every sample room has a known cause, so the model that models it wins; too little data falls back to A."""
@@ -153,4 +153,55 @@ def test_generator_writes_file(tmp_path: Path, capsys: pytest.CaptureFixture[str
     target = tmp_path / "x.jsonl"
     assert generator.main([str(target)]) == 0
     assert target.read_text(encoding="utf-8") == generator.to_jsonl(generator.generate())
-    assert "174 Einträge" in capsys.readouterr().out
+    assert "214 Einträge" in capsys.readouterr().out
+
+
+def test_model_d_wins_when_the_air_changes_grow_slower_than_the_duration() -> None:
+    """In the office N grows with t^0.7: D is judged by minutes and is off by clearly fewer than A."""
+    scores = {score.model: score for score in _results()["Arbeitszimmer"].scores}  # type: ignore[attr-defined]
+    assert scores["D"].minutes_mae is not None
+    assert scores["D"].minutes_mae_a is not None
+    assert scores["D"].minutes_mae < 0.8 * scores["D"].minutes_mae_a
+    assert scores["D"].gain is not None
+    assert scores["D"].gain > 0.15
+
+
+def test_model_d_does_not_win_where_the_rate_does_not_depend_on_the_duration() -> None:
+    """In the bedroom the rate is constant, so D has nothing to add to A."""
+    scores = {score.model: score for score in _results()["Schlafzimmer"].scores}  # type: ignore[attr-defined]
+    assert scores["D"].gain is not None
+    assert scores["D"].gain < 0.15
+
+
+def test_model_d_needs_runs_of_different_length() -> None:
+    """With runs of one length beta cannot be told apart from 1, so D does not predict."""
+    entries = [{**entry, "dauer_s": 600} for entry in generator.generate() if entry["raum"] == "Arbeitszimmer"]
+    scores = {score.model: score for score in compare.evaluate(compare.group_by_room(entries))[0].scores}
+    assert scores["D"].count == 0
+
+
+def test_strict_keeps_only_runs_that_may_teach_k() -> None:
+    """--strict applies the learning rules of the integration: 3 minutes, 25 per hour, 0.5 g/m3 of humidity."""
+    good = generator.generate()[0]
+    short = {**good, "dauer_s": 120}
+    fast = {**good, "ergebnis": {"luftwechsel_pro_h": 30.0}}
+    dry = {**good, "werte_start": {**good["werte_start"], "ah": 10.0}, "werte_ende": {**good["werte_ende"], "ah": 9.8}}
+    assert compare.to_sample(good, strict=True) is not None
+    assert [compare.to_sample(case, strict=True) for case in (short, fast, dry)] == [None] * 3
+    assert all(compare.to_sample(case) is not None for case in (short, fast, dry))
+
+
+def test_runs_shorter_than_three_minutes_are_not_predicted() -> None:
+    """A run that short says little about the duration to recommend, so it is a history but not a target."""
+    entries = [
+        {**entry, "dauer_s": 120 if index % 5 == 4 else entry["dauer_s"]}
+        for index, entry in enumerate(e for e in generator.generate() if e["raum"] == "Schlafzimmer")
+    ]
+    samples = compare.group_by_room(entries)["Schlafzimmer"]
+    assert len(compare.walk_forward(samples)) == len(samples) - 1 - 8
+
+
+def test_command_line_strict(capsys: pytest.CaptureFixture[str]) -> None:
+    """--strict drops the runs that may not teach k, so the office keeps fewer of its runs."""
+    assert compare.main([str(SAMPLE), "--strict"]) == 0
+    assert "Arbeitszimmer: 32 gültige Vorgänge" in capsys.readouterr().out
