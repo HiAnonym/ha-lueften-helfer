@@ -4,7 +4,13 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from custom_components.lueftassistent.utils.learning import LearnedValues, initial_values, relearn, update
+from custom_components.lueftassistent.utils.learning import (
+    LEARNING_RULES,
+    LearnedValues,
+    initial_values,
+    relearn,
+    update,
+)
 from homeassistant.util import dt as dt_util
 
 
@@ -15,6 +21,9 @@ class RoomLearning:
     The values live under "learned" in the room's stored state. A room that has none yet, such as one with a protocol
     from before the learning model, is computed from its protocol once. A reset keeps the values with zero counts and
     notes when it happened, so a later recomputation only looks at what was protocolled afterwards.
+
+    The values are stamped with the version of the rules that produced them. When the rules change, in either direction,
+    the values are recomputed from the protocol on the next start, so the protocol itself is never touched.
     """
 
     def __init__(self, stored: dict[str, Any], room_type: str) -> None:
@@ -28,7 +37,8 @@ class RoomLearning:
         """
         self._stored = stored
         self.room_type = room_type
-        if not isinstance(stored.get("learned"), dict):
+        learned = stored.get("learned")
+        if not isinstance(learned, dict) or learned.get("rules") != LEARNING_RULES:
             self.relearn()
 
     @property
@@ -84,6 +94,7 @@ class RoomLearning:
             "return_moisture": values.return_moisture,
             "return_moisture_count": values.return_moisture_count,
             "reset_at": kept,
+            "rules": LEARNING_RULES,
         }
 
 

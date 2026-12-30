@@ -11,6 +11,7 @@ from .room_types import return_moisture_start
 
 type Entry = Mapping[str, Any]
 
+LEARNING_RULES = 1
 MIN_RATE_PER_H = 0.5
 MAX_RATE_PER_H = 60.0
 MIN_TEMPERATURE_DIFFERENCE = 2.0
