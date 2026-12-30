@@ -39,6 +39,7 @@ from custom_components.lueftassistent.const import (
     CONF_WINDOW_CONTACTS,
     CONF_ZONE,
     DEFAULT_HEATING_LIMIT,
+    DEFAULT_LEARN_FROM_OPENINGS,
     DEFAULT_MIN_OPENING,
     DEFAULT_PROTOCOL_COPY,
     DEFAULT_RECORD_OPENINGS,
@@ -71,7 +72,7 @@ from custom_components.lueftassistent.data import house_settings
 from custom_components.lueftassistent.utils.airing import EndReason, Limits, Outdoor, Reading, assess, end_reason
 from custom_components.lueftassistent.utils.duration import recommended_minutes
 from custom_components.lueftassistent.utils.guard import GuardState, guard_alarms
-from custom_components.lueftassistent.utils.learning import expected_rate, recommended_duration_s
+from custom_components.lueftassistent.utils.learning import LearnedValues, expected_rate, recommended_duration_s
 from custom_components.lueftassistent.utils.physics import absolute_humidity, humidity_target
 from custom_components.lueftassistent.utils.protocol_format import KIND_OBSERVED, KIND_SHORT, KIND_STARTED, adopt
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_OFF, STATE_ON, UnitOfTemperature
@@ -131,6 +132,9 @@ class RoomData:
     opening_count: int = 0
     short_opening_count: int = 0
     last_opening: dict[str, Any] | None = None
+    learn_from_openings: bool | None = None
+    exchange_started: tuple[float | None, int] = (None, 0)
+    exchange_all: tuple[float | None, int] = (None, 0)
 
 
 class RoomCoordinator(DataUpdateCoordinator[RoomData]):
@@ -158,7 +162,9 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         self.layout = self._layout_of(subentry)
         self._state = state
         self._stored = state.room(subentry.subentry_id)
-        self._learning = RoomLearning(self._stored, subentry.data[CONF_ROOM_TYPE])
+        self._learning = RoomLearning(
+            self._stored, subentry.data[CONF_ROOM_TYPE], subentry.data[CONF_MAX_DURATION] * 60
+        )
         self._run: Run | None = None
         self._helper_open = bool(self._stored.get("helper_open", False))
         self._guard = GuardState.from_dict(self._stored["guard"])
@@ -182,7 +188,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
 
     @property
     def learned(self) -> dict[str, Any]:
-        """The stored learned values of the room: k, r, their counts and the time of the last reset."""
+        """The stored learned values of the room: both versions of k, r, their counts and the time of the last reset."""
         return self._stored["learned"]
 
     @property
@@ -225,6 +231,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         """Apply changed settings of the room without touching a run in progress."""
         self.subentry = subentry
         self._learning.room_type = subentry.data[CONF_ROOM_TYPE]
+        self._learning.max_opening_s = subentry.data[CONF_MAX_DURATION] * 60
         self._unlisten()
         self._listen()
         self._refresh()
@@ -249,6 +256,12 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             self._start(now, user_id, person)
         else:
             self._stop(now)
+        self._refresh()
+
+    async def async_set_learn_from_openings(self, *, enabled: bool) -> None:
+        """Choose whether the openings without a start take part in the values the room uses; both are kept."""
+        self._stored["learn_from_openings"] = enabled
+        self._state.save()
         self._refresh()
 
     async def async_relearn(self) -> None:
@@ -279,7 +292,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         runs, openings = split_openings(adopted)
         added = merge_entries(self._stored["protocol"], runs)
         added_openings = merge_entries(self._stored["openings"], openings, trim_openings)
-        if added:
+        if added or added_openings:
             self._learning.relearn()
         self._stored["heat_total_kwh"] = round(
             self._stored["heat_total_kwh"] + sum(heat_of(entry) for entry in added), 4
@@ -609,7 +622,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         return opening
 
     def _finish_opening(self, opening: Run, now: datetime, interrupted: bool) -> None:
-        """Log an opening apart from the runs; it teaches the room nothing and counts in no total."""
+        """Log an opening apart from the runs; it counts in none of their figures."""
         if not house_settings(self.config_entry).get(CONF_RECORD_OPENINGS, DEFAULT_RECORD_OPENINGS):
             return
         opened_for = (opening.closed_at or now) - (opening.started_at or now)
@@ -621,6 +634,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         )
         self._stored["openings"].append(entry)
         trim_openings(self._stored["openings"])
+        self._learning.learn(entry)
         self._state.save()
         if self._write_copy():
             self.config_entry.async_create_task(
@@ -660,6 +674,20 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             self.hass, async_publish(self.hass, entry, write_copy=self._write_copy()), f"{DOMAIN} protocol"
         )
 
+    def _learn_from_openings(self) -> bool | None:
+        """
+        Tell whether openings without a start take part in the learned values the room uses.
+
+        Returns:
+            The setting of the room, or None without contacts, where openings cannot be detected.
+
+        """
+        return self._stored.get("learn_from_openings", DEFAULT_LEARN_FROM_OPENINGS) if self.contacts else None
+
+    def _applied(self) -> LearnedValues:
+        values = self._learning.values
+        return values.with_openings() if self._learn_from_openings() else values
+
     def _recommended_minutes(self, reading: Reading, outdoor: Outdoor) -> int:
         """
         Return the recommended duration in whole minutes: from the learned values once there are enough, else the rule of thumb.
@@ -684,7 +712,7 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
                         outdoor_ah=outdoor.absolute_humidity,
                     )
             learned = recommended_duration_s(
-                self._learning.values,
+                self._applied(),
                 room_temperature=reading.temperature,
                 outdoor_temperature=outdoor.temperature,
                 max_duration_s=max_minutes * 60,
@@ -707,12 +735,12 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
         protocol = self._stored["protocol"]
         last = protocol[-1] if protocol else None
         observed = [entry for entry in self.openings if entry.get("art") == KIND_OBSERVED]
-        learned = self._learning.values
+        learned, applied = self._learning.values, self._applied()
         reading, outdoor = self._reading(), self._outdoor()
         rate = (
             None
             if reading.temperature is None or outdoor.temperature is None
-            else expected_rate(learned, room_temperature=reading.temperature, outdoor_temperature=outdoor.temperature)
+            else expected_rate(applied, room_temperature=reading.temperature, outdoor_temperature=outdoor.temperature)
         )
         return replace(
             self._compute_run(),
@@ -720,14 +748,17 @@ class RoomCoordinator(DataUpdateCoordinator[RoomData]):
             last_run=None if last is None else summary(last),
             heat_last_kwh=None if last is None else last.get("ergebnis", {}).get("waerme_kwh"),
             heat_total_kwh=self._stored["heat_total_kwh"],
-            exchange_k=learned.exchange,
+            exchange_k=applied.exchange,
             exchange_rate=None if rate is None else round(rate, 2),
-            exchange_count=learned.exchange_count,
+            exchange_count=applied.exchange_count,
             return_moisture=learned.return_moisture,
             return_moisture_count=learned.return_moisture_count,
             opening_count=len(observed),
             short_opening_count=len(self.openings) - len(observed),
             last_opening=summary(observed[-1]) if observed else None,
+            learn_from_openings=self._learn_from_openings(),
+            exchange_started=(learned.exchange, learned.exchange_count),
+            exchange_all=(learned.exchange_all, learned.exchange_all_count),
         )
 
     def _compute_run(self) -> RoomData:

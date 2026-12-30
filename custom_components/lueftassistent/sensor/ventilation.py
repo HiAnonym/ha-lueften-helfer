@@ -1,11 +1,23 @@
 """Ventilation sensor descriptions for lueftassistent."""
 
+from typing import Any
+
 from custom_components.lueftassistent.const import Status
+from custom_components.lueftassistent.coordinator import RoomData
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfTime
 from homeassistant.util import dt as dt_util
 
 from .entity import LueftassistentSensorEntityDescription
+
+
+def _exchange_attributes(data: RoomData) -> dict[str, Any]:
+    attributes: dict[str, Any] = {"k": data.exchange_k, "entries": data.exchange_count}
+    if data.learn_from_openings is not None:
+        attributes["k_started"], attributes["entries_started"] = data.exchange_started
+        attributes["k_with_openings"], attributes["entries_with_openings"] = data.exchange_all
+    return attributes
+
 
 ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
     LueftassistentSensorEntityDescription(
@@ -76,7 +88,7 @@ ENTITY_DESCRIPTIONS: tuple[LueftassistentSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda data: data.exchange_rate,
-        attributes_fn=lambda data: {"k": data.exchange_k, "entries": data.exchange_count},
+        attributes_fn=_exchange_attributes,
     ),
     LueftassistentSensorEntityDescription(
         key="return_moisture",

@@ -24,7 +24,11 @@ Fehlen die Außenwerte, lüftet der Assistent bis zur Maximaldauer, und die Hinw
 
 ### Öffnungen ohne Start
 
-In Räumen mit Fensterkontakt zeichnet der Assistent auch Öffnungen auf, bei denen niemand das Lüften gestartet hat. Sie stehen getrennt von den gestarteten Vorgängen im Sensor **Lüftvorgänge ohne Start** und verändern weder Kalender, Wärmeverlust noch Lernwerte. In der lesbaren Kopie und im Export erkennst du sie am Feld `art`: `gestartet`, `beobachtet` (ohne Start) oder `kurz` (unter der Mindestöffnungszeit). Meldungen gibt es dafür keine, der Fensterwächter warnt wie bisher.
+In Räumen mit Fensterkontakt zeichnet der Assistent auch Öffnungen auf, bei denen niemand das Lüften gestartet hat. Sie stehen getrennt von den gestarteten Vorgängen im Sensor **Lüftvorgänge ohne Start** und verändern weder Kalender noch Wärmeverlust. In der lesbaren Kopie und im Export erkennst du sie am Feld `art`: `gestartet`, `beobachtet` (ohne Start) oder `kurz` (unter der Mindestöffnungszeit). Meldungen gibt es dafür keine, der Fensterwächter warnt wie bisher.
+
+Der Raum kann auch aus diesen Öffnungen lernen, wie schnell sich seine Luft austauscht. Er rechnet dafür immer doppelt: einmal nur mit den gestarteten Vorgängen, einmal zusätzlich mit den Öffnungen ohne Start. Der Schalter **Aus Öffnungen ohne Start lernen** am Raum-Gerät legt fest, welcher Wert die empfohlene Dauer bestimmt. Du kannst jederzeit umschalten, beide Werte lernen weiter. Nach dem Einrichten ist er an. Ist **Öffnungen ohne Start aufzeichnen** abgeschaltet, kommen keine neuen Öffnungen zum Lernen dazu, schon aufgezeichnete zählen weiter.
+
+Eine Öffnung zählt halb so viel wie ein gestarteter Vorgang. Sie lehrt nur, wenn sie mindestens 3 Minuten und höchstens die Maximaldauer des Raums gedauert hat und die Feuchte dabei messbar gesunken ist. Kurzöffnungen lehren nie. Schalte das Lernen für einen Raum aus, wenn das Fenster dort oft nur gekippt ist: Der Kontakt erkennt keinen Unterschied, und gekippt tauscht sich die Luft viel langsamer aus.
 
 ## Raum
 
@@ -128,6 +132,6 @@ Die Entitäten und ihre Bedeutung stehen in [`GETTING_STARTED.md`](GETTING_START
 - Die Heizung wird nicht gesteuert. Das Thermostat erscheint nur im Protokoll.
 - Es gibt nur eine Hauseinrichtung je Home Assistant. Ein Raum ist genau ein Bereich, jeder Bereich nur ein Raum.
 - Meldungen erreichen nur Handys mit der Companion App (Dienste `notify.mobile_app_*`), die in der Hauseinrichtung ausgewählt sind.
-- Die gelernte Dauer braucht 3 gültige Vorgänge je Raum, bis dahin gilt die Faustregel.
+- Die gelernte Dauer braucht 3 gültige Vorgänge je Raum (mit eingeschaltetem Lernen zählen auch Öffnungen ohne Start), bis dahin gilt die Faustregel.
 - Die Protokollkopie und die Exporte liegen im Konfigurationsordner.
 - Es gibt keine Steuerung von Fenstern oder Lüftern.

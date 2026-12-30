@@ -91,19 +91,19 @@ Or go to **Settings** > **Devices & services** > **Add integration** and search 
 
 ### The house, once
 
-| Field                                    | Required | Description                                                                                          |
-| ---------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| **Outdoor temperature**                  | no       | Sensor for the temperature outside                                                                   |
-| **Outdoor absolute humidity (g/m³)**     | no       | Sensor for the absolute humidity outside                                                             |
-| **Outdoor relative humidity**            | no       | Used to calculate the absolute humidity when no absolute sensor is set                               |
-| **Weather**                              | no       | Weather entity; its values go into the log                                                           |
-| **Zone**                                 | yes      | The zone that counts as home                                                                         |
-| **Phones**                               | yes      | Mobile App devices that receive notifications; at least one                                          |
-| **Heating limit (°C)**                   | yes      | Below this outdoor temperature an open window is a problem; default 15 °C                            |
-| **Keep a readable copy of the protocol** | yes      | Appends each run as one line to `lueftassistent/protokoll.jsonl`; on by default                      |
-| **Record openings without a start**      | yes      | Logs when a window with a contact is opened and nobody started airing; on by default                 |
-| **Minimum opening time**                 | yes      | A shorter opening is logged as a short opening and does not count as airing; default 1 minute        |
-| **Buffer before a start**                | yes      | A run started within this time after the window was opened begins at the opening; default 30 seconds |
+| Field                                    | Required | Description                                                                                                                           |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Outdoor temperature**                  | no       | Sensor for the temperature outside                                                                                                    |
+| **Outdoor absolute humidity (g/m³)**     | no       | Sensor for the absolute humidity outside                                                                                              |
+| **Outdoor relative humidity**            | no       | Used to calculate the absolute humidity when no absolute sensor is set                                                                |
+| **Weather**                              | no       | Weather entity; its values go into the log                                                                                            |
+| **Zone**                                 | yes      | The zone that counts as home                                                                                                          |
+| **Phones**                               | yes      | Mobile App devices that receive notifications; at least one                                                                           |
+| **Heating limit (°C)**                   | yes      | Below this outdoor temperature an open window is a problem; default 15 °C                                                             |
+| **Keep a readable copy of the protocol** | yes      | Appends each run as one line to `lueftassistent/protokoll.jsonl`; on by default                                                       |
+| **Record openings without a start**      | yes      | Logs when a window with a contact is opened and nobody started airing; also the source for learning from such openings; on by default |
+| **Minimum opening time**                 | yes      | A shorter opening is logged as a short opening and does not count as airing; default 1 minute                                         |
+| **Buffer before a start**                | yes      | A run started within this time after the window was opened begins at the opening; default 30 seconds                                  |
 
 Change these later under **Settings** > **Devices & services** > **Lüftassistent** > **Configure** > **House settings**.
 
@@ -134,34 +134,37 @@ Edit or delete a room from the menu next to it. Changes to target values apply a
 
 Each room gets one device named **Ventilation** (German: "Lüftung"). Home Assistant puts the area in front of entity IDs, so they look like `switch.bathroom_ventilation_airing`. Names follow the language of Home Assistant; the integration ships English and German.
 
-| Entity                            | Type                           | Meaning                                                                                                                                                |
-| --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Airing**                        | switch                         | On while a run is active. Without a window contact it also stands for "window open" until closing is confirmed.                                        |
-| **Status**                        | sensor (enum)                  | Idle, Waiting for window, Ventilating, Waiting for window to close, Observing. Attributes: values still too high, end reason, hints, fresh-air airing. |
-| **Done at**                       | sensor (timestamp)             | Expected end of airing; empty when not airing or when the end is unknown                                                                               |
-| **Remaining time**                | sensor (min)                   | The same as a countdown in minutes                                                                                                                     |
-| **Recommended duration**          | sensor (min)                   | Duration for the current weather, also while idle                                                                                                      |
-| **Window open**                   | binary sensor (window)         | On if at least one contact is open; without a contact, the switch state; unknown while a contact is unavailable                                        |
-| **Window is closed**              | button                         | Only in rooms without a window contact; confirms closing                                                                                               |
-| **Heat loss of last run**         | sensor (kWh)                   | Estimated heat lost with the exchanged air; needs the room volume                                                                                      |
-| **Heat loss total**               | sensor (kWh, total increasing) | Sum of all runs; keeps counting when old log entries drop out                                                                                          |
-| **Ventilation runs**              | sensor (diagnostic)            | Number of logged runs                                                                                                                                  |
-| **Ventilation without a start**   | sensor (diagnostic)            | Only in rooms with a window contact; number of logged openings nobody started a run for, short openings and the last one as attributes                 |
-| **Last ventilation**              | sensor (timestamp)             | End of the last run, its key data as attributes                                                                                                        |
-| **Ventilation runs**              | calendar                       | Each run as an event from start to end, key data in the description                                                                                    |
-| **Learned air exchange rate**     | sensor (1/h, diagnostic)       | Expected rate at the current temperatures; the learned factor k as an attribute                                                                        |
-| **Learned return moisture share** | sensor (%, diagnostic)         | Share of the removed moisture that comes back after closing                                                                                            |
-| **Reset learned values**          | button (configuration)         | Resets the learned values to their start values; the log is kept                                                                                       |
+| Entity                                  | Type                           | Meaning                                                                                                                                                |
+| --------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Airing**                              | switch                         | On while a run is active. Without a window contact it also stands for "window open" until closing is confirmed.                                        |
+| **Status**                              | sensor (enum)                  | Idle, Waiting for window, Ventilating, Waiting for window to close, Observing. Attributes: values still too high, end reason, hints, fresh-air airing. |
+| **Done at**                             | sensor (timestamp)             | Expected end of airing; empty when not airing or when the end is unknown                                                                               |
+| **Remaining time**                      | sensor (min)                   | The same as a countdown in minutes                                                                                                                     |
+| **Recommended duration**                | sensor (min)                   | Duration for the current weather, also while idle                                                                                                      |
+| **Window open**                         | binary sensor (window)         | On if at least one contact is open; without a contact, the switch state; unknown while a contact is unavailable                                        |
+| **Window is closed**                    | button                         | Only in rooms without a window contact; confirms closing                                                                                               |
+| **Heat loss of last run**               | sensor (kWh)                   | Estimated heat lost with the exchanged air; needs the room volume                                                                                      |
+| **Heat loss total**                     | sensor (kWh, total increasing) | Sum of all runs; keeps counting when old log entries drop out                                                                                          |
+| **Ventilation runs**                    | sensor (diagnostic)            | Number of logged runs                                                                                                                                  |
+| **Ventilation without a start**         | sensor (diagnostic)            | Only in rooms with a window contact; number of logged openings nobody started a run for, short openings and the last one as attributes                 |
+| **Last ventilation**                    | sensor (timestamp)             | End of the last run, its key data as attributes                                                                                                        |
+| **Ventilation runs**                    | calendar                       | Each run as an event from start to end, key data in the description                                                                                    |
+| **Learned air exchange rate**           | sensor (1/h, diagnostic)       | Expected rate at the current temperatures; the learned factor k as an attribute, with a window contact also in both versions                           |
+| **Learned return moisture share**       | sensor (%, diagnostic)         | Share of the removed moisture that comes back after closing                                                                                            |
+| **Learn from openings without a start** | switch (configuration)         | Only in rooms with a window contact; whether openings nobody started a run for take part in the learned air exchange; on by default                    |
+| **Reset learned values**                | button (configuration)         | Resets the learned values to their start values; the log is kept                                                                                       |
 
 The house gets a device of its own, named like the entry; the room devices are connected through it. It has one more button, **Export protocol**.
 
 ### How the duration is learned
 
-Until a room has 3 valid runs, the recommended duration is the rule of thumb: 5 minutes plus 1 minute per °C outside, at least 1 minute, at most the maximum duration. After that it is calculated from the room's learned air exchange factor and the current difference between indoor and outdoor temperature. Each new valid run moves the learned values as a running mean; after the first few runs each new run counts 20 %, so the room follows the seasons. Runs resumed after a restart do not count, and runs in rooms without a contact count half, because their closing time is less precise.
+Until a room has 3 valid runs (openings without a start can count too, see below), the recommended duration is the rule of thumb: 5 minutes plus 1 minute per °C outside, at least 1 minute, at most the maximum duration. After that it is calculated from the room's learned air exchange factor and the current difference between indoor and outdoor temperature. Each new valid run moves the learned values as a running mean; after the first few runs each new run counts 20 %, so the room follows the seasons. Runs resumed after a restart do not count, and runs in rooms without a contact count half, because their closing time is less precise.
+
+In rooms with a window contact, openings nobody started a run for can teach the air exchange as well. The factor is always calculated twice, from started runs alone and together with those openings, and the switch **Learn from openings without a start** decides which one is used. Switching takes effect at once and loses nothing. With recording turned off in the house settings, no new openings are added; those already logged keep counting. Such an opening counts half, and only when it lasted between 3 minutes and the room's maximum duration and the humidity dropped measurably. A contact cannot tell a tilted window from an open one, so turn the switch off for a room whose window is mostly tilted.
 
 ### How data is updated
 
-Lüftassistent does not poll anything. It reacts to state changes of the sensors set up for a room and, while airing, evaluates at least every 30 seconds. The recommended duration follows the current outdoor temperature. Learned values change only at the end of a run, after the observation.
+Lüftassistent does not poll anything. It reacts to state changes of the sensors set up for a room and, while airing, evaluates at least every 30 seconds. The recommended duration follows the current outdoor temperature. Learned values change only at the end of a run or an opening without a start, after the observation.
 
 ## Notifications
 
@@ -181,7 +184,7 @@ Texts are in German or English, following the language of Home Assistant.
 - Every run is stored in the integration's storage, at most 1000 entries per room, plus 500 openings without a start and 500 short openings in a list of their own. It is part of every Home Assistant backup.
 - Every run fires the event `lueftassistent_protokoll` with the full entry, adds a logbook entry and appears in the room's calendar.
 - Optionally, every run is appended as a JSON line to `lueftassistent/protokoll.jsonl` in the configuration directory, as a readable copy.
-- Openings nobody started a run for are logged too, in rooms with a window contact. They are kept in a list of their own and change neither the runs, the calendar, the heat loss nor the learned values; no event is fired. In the copy and the export, the field `art` tells them apart: `gestartet` (started run), `beobachtet` (opening without a start) and `kurz` (shorter than the minimum opening time).
+- Openings nobody started a run for are logged too, in rooms with a window contact. They are kept in a list of their own and change neither the runs, the calendar nor the heat loss; no event is fired. Whether the room learns from them is up to a switch per room. In the copy and the export, the field `art` tells them apart: `gestartet` (started run), `beobachtet` (opening without a start) and `kurz` (shorter than the minimum opening time).
 - The action `lueftassistent.export`, for administrators only, writes the log as CSV or JSONL to `lueftassistent/export/` in the configuration directory, filtered by room and period. The CSV uses semicolons, decimal commas, UTF-8 with BOM and local times without microseconds, so spreadsheet programs open it correctly. If the file cannot be written, the action and the button show a translated error. Deleted rooms are included.
 - The **Export protocol** button creates the CSV and shows a notification with a download link that is valid for 15 minutes and requires login.
 - **Import** under **Configure** > **Import protocol** reads a JSONL file: an export of this integration or the log of the automation blueprint this integration replaces. Duplicates are skipped, and the room's learned values are recalculated right away.
@@ -212,7 +215,7 @@ data:
 - Adding or deleting a room reloads the integration. Airings running in other rooms resume from storage and are marked as resumed.
 - One house setup per Home Assistant instance. A room is exactly one area, and each area can be one room only.
 - Notifications only reach phones with the Companion app (`notify.mobile_app_*` services) that are chosen in the house setup.
-- The learned duration needs 3 valid runs per room; until then the rule of thumb applies.
+- The learned duration needs 3 valid runs per room, counting openings without a start while their switch is on; until then the rule of thumb applies.
 - The log copy and the exports are written to the configuration directory.
 - No control of windows or fans, and no dashboard card of its own.
 - So far tested with automated tests and time-lapse simulations only, not yet with real sensors.

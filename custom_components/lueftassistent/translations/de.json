@@ -26,7 +26,7 @@
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
           "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an.",
-          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen.",
+          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen. Ohne Aufzeichnung lernen die Räume aus neuen Öffnungen ohne Start auch nichts.",
           "min_opening": "Eine kürzere Öffnung wird als Kurzöffnung protokolliert und zählt nicht als Lüften.",
           "start_buffer": "Startest du das Lüften innerhalb dieser Zeit nach dem Öffnen, beginnt der Vorgang beim Öffnen."
         }
@@ -71,7 +71,7 @@
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
           "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an.",
-          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen.",
+          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen. Ohne Aufzeichnung lernen die Räume aus neuen Öffnungen ohne Start auch nichts.",
           "min_opening": "Eine kürzere Öffnung wird als Kurzöffnung protokolliert und zählt nicht als Lüften.",
           "start_buffer": "Startest du das Lüften innerhalb dieser Zeit nach dem Öffnen, beginnt der Vorgang beim Öffnen."
         }
@@ -240,6 +240,9 @@
     "switch": {
       "ventilation": {
         "name": "Lüften"
+      },
+      "learn_from_openings": {
+        "name": "Aus Öffnungen ohne Start lernen"
       }
     },
     "binary_sensor": {
@@ -333,6 +336,18 @@
           },
           "entries": {
             "name": "Gültige Einträge"
+          },
+          "k_started": {
+            "name": "k aus gestarteten Vorgängen"
+          },
+          "entries_started": {
+            "name": "Gültige gestartete Vorgänge"
+          },
+          "k_with_openings": {
+            "name": "k mit Öffnungen ohne Start"
+          },
+          "entries_with_openings": {
+            "name": "Gültige Einträge mit Öffnungen"
           }
         }
       },

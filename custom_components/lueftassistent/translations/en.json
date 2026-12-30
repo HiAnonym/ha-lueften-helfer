@@ -26,7 +26,7 @@
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
           "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder.",
-          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs.",
+          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs. Without recording, the rooms do not learn from new openings without a start either.",
           "min_opening": "A shorter opening is logged as a short opening and does not count as ventilation.",
           "start_buffer": "If you start ventilating within this time after opening the window, the run begins at the opening."
         }
@@ -71,7 +71,7 @@
           "mobile_devices": "Devices of the Mobile App integration that receive notifications.",
           "heating_limit": "Below this outdoor temperature an open window is a problem.",
           "protocol_copy": "Appends every run as one line to lueftassistent/protokoll.jsonl in the configuration folder.",
-          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs.",
+          "record_openings": "Logs when a window with a contact is opened and nobody started ventilating. Kept apart from the started runs. Without recording, the rooms do not learn from new openings without a start either.",
           "min_opening": "A shorter opening is logged as a short opening and does not count as ventilation.",
           "start_buffer": "If you start ventilating within this time after opening the window, the run begins at the opening."
         }
@@ -240,6 +240,9 @@
     "switch": {
       "ventilation": {
         "name": "Airing"
+      },
+      "learn_from_openings": {
+        "name": "Learn from openings without a start"
       }
     },
     "binary_sensor": {
@@ -333,6 +336,18 @@
           },
           "entries": {
             "name": "Valid entries"
+          },
+          "k_started": {
+            "name": "k from started runs"
+          },
+          "entries_started": {
+            "name": "Valid started runs"
+          },
+          "k_with_openings": {
+            "name": "k with openings without a start"
+          },
+          "entries_with_openings": {
+            "name": "Valid entries with openings"
           }
         }
       },

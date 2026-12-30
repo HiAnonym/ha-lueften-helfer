@@ -25,6 +25,7 @@ from custom_components.lueftassistent.const import (
 )
 from custom_components.lueftassistent.coordinator.learning_state import RoomLearning
 from custom_components.lueftassistent.diagnostics import async_get_config_entry_diagnostics
+from custom_components.lueftassistent.utils.learning import LEARNING_RULES
 from custom_components.lueftassistent.utils.room_types import template_values
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import ATTR_ENTITY_ID
@@ -290,3 +291,27 @@ async def test_an_import_recomputes_the_learned_values(hass: HomeAssistant) -> N
 
     assert room.async_import_entries([_imported("2026-01-01T08:00:00+00:00")]) == 0
     assert room.learned["exchange_count"] == 3
+
+
+def test_values_stamped_with_other_rules_are_recomputed_from_the_protocol() -> None:
+    """Changing the learning rules, in either direction, recomputes k and r at the next start and leaves the protocol alone."""
+    protocol = [_protocol_entry(12, start=f"2026-01-0{day}T08:00:00+00:00") for day in (1, 2, 3)]
+    stale = {
+        "exchange": 99.0,
+        "exchange_count": 7,
+        "return_moisture": 0.7,
+        "return_moisture_count": 7,
+        "reset_at": None,
+    }
+    stored: dict[str, Any] = {"protocol": list(protocol), "learned": dict(stale, rules=LEARNING_RULES + 1)}
+
+    learning = RoomLearning(stored, "office")
+
+    assert learning.values.exchange == pytest.approx(3.0)
+    assert learning.values.exchange_count == 3
+    assert stored["learned"]["rules"] == LEARNING_RULES
+    assert stored["protocol"] == protocol
+
+    stored["learned"]["exchange"] = 99.0
+    RoomLearning(stored, "office")
+    assert stored["learned"]["exchange"] == 99.0
