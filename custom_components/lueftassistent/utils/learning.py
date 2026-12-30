@@ -11,8 +11,12 @@ from .room_types import return_moisture_start
 
 type Entry = Mapping[str, Any]
 
+LEARNING_RULES = 2
 MIN_RATE_PER_H = 0.5
 MAX_RATE_PER_H = 60.0
+MAX_LEARNED_RATE_PER_H = 25.0
+MIN_LEARNED_DURATION_S = 3 * 60
+MIN_HUMIDITY_DROP = 0.5
 MIN_TEMPERATURE_DIFFERENCE = 2.0
 MIN_OBSERVATION_S = 20 * 60
 HELPER_WEIGHT = 0.5
@@ -71,8 +75,8 @@ def temperature_difference(entry: Entry) -> float | None:
     return (start + closed) / 2 - outdoor
 
 
-def valid_for_exchange(entry: Entry) -> bool:
-    """Return whether an entry may teach the air exchange (10.1)."""
+def _measurable(entry: Entry) -> bool:
+    """Return whether an entry has a usable air exchange rate at a large enough temperature difference."""
     rate = _number(entry, "ergebnis", "luftwechsel_pro_h")
     delta = temperature_difference(entry)
     return (
@@ -85,11 +89,29 @@ def valid_for_exchange(entry: Entry) -> bool:
     )
 
 
+def _enough_to_learn_k(entry: Entry) -> bool:
+    """Return whether a run was long and clear enough for its rate to say something about the room (10.1)."""
+    duration = _number(entry, "dauer_s")
+    rate = _number(entry, "ergebnis", "luftwechsel_pro_h")
+    start = _number(entry, "werte_start", "ah")
+    end = _number(entry, "werte_ende", "ah")
+    return (
+        (duration is None or duration >= MIN_LEARNED_DURATION_S)
+        and (rate is None or rate <= MAX_LEARNED_RATE_PER_H)
+        and (start is None or end is None or start - end >= MIN_HUMIDITY_DROP)
+    )
+
+
+def valid_for_exchange(entry: Entry) -> bool:
+    """Return whether an entry may teach the air exchange (10.1)."""
+    return _measurable(entry) and _enough_to_learn_k(entry)
+
+
 def valid_for_return_moisture(entry: Entry) -> bool:
     """Return whether an entry may teach the return moisture (10.1)."""
     observed = _number(entry, "nachbeobachtung_s")
     return (
-        valid_for_exchange(entry)
+        _measurable(entry)
         and entry.get("unterbrochen") is False
         and observed is not None
         and observed >= MIN_OBSERVATION_S
