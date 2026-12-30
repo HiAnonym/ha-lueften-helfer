@@ -295,8 +295,8 @@ Bewusst einfach: Jeder Raum lernt genau zwei Zahlen. Feinere Modelle und die Wah
 
 ### 10.1 Gültige Einträge
 
-- **Für den Luftaustausch:** `grund` vorhanden, nicht `fortgesetzt`, `luftwechsel_pro_h` vorhanden und zwischen 0,5 und 60, Temperaturunterschied innen/außen mindestens 2 K.
-- **Für die Rückfeuchte:** zusätzlich `unterbrochen = false`, Nachbeobachtung mindestens 20 min und `rueckfeuchte_anteil` vorhanden.
+- **Für den Luftaustausch:** `grund` vorhanden, nicht `fortgesetzt`, `luftwechsel_pro_h` vorhanden und zwischen 0,5 und 60, Temperaturunterschied innen/außen mindestens 2 K. Zum Lernen von k kommen drei Bedingungen dazu, die nur gelten, wenn das Feld im Eintrag steht: Dauer mindestens 3 min, Rate höchstens 25 pro Stunde, Feuchteabfall (`werte_start.ah` − `werte_ende.ah`) mindestens 0,5 g/m³. Kurze und kaum messbare Vorgänge liefern sonst überhöhte Raten (Regelversion 2).
+- **Für die Rückfeuchte:** zusätzlich `unterbrochen = false`, Nachbeobachtung mindestens 20 min und `rueckfeuchte_anteil` vorhanden. Die drei neuen Bedingungen gelten hier nicht: ein kurzer Vorgang lehrt k nicht, aber die Rückfeuchte.
 - Einträge mit `modus: helfer` zählen halb, weil die Schließzeit ungenau ist.
 
 ### 10.2 Was jeder Raum lernt
@@ -304,7 +304,7 @@ Bewusst einfach: Jeder Raum lernt genau zwei Zahlen. Feinere Modelle und die Wah
 - **Luftaustausch k:** wie schnell sich die Raumluft in diesem Raum austauscht, bezogen auf den Temperaturunterschied: k = n_h / √ΔT, mit ΔT = (T0 + T1)/2 − T_außen.
 - **Rückfeuchte r:** Anteil der beim Lüften entfernten Feuchte, der nach dem Schließen zurückkommt. Startwert aus dem Raumtyp (3.3), begrenzt auf 0 … 0,8.
 - **Aktualisierung** nach jedem gültigen Eintrag als gleitender Mittelwert: neu = alt + w · (Messwert − alt), mit w = Gewicht des Eintrags · max(1/m; 0,2). m ist die Zahl der gültigen Einträge einschließlich des neuen. Die ersten Einträge werden also gleichmäßig gemittelt, danach zählt jeder neue mit 20 %. So passt sich der Raum an Jahreszeit und Gewohnheiten an. Der Rückfeuchte-Startwert zählt dabei wie 2 Einträge.
-- Die Lernwerte lassen sich jederzeit aus dem Protokoll neu berechnen. Der Reset-Button setzt sie auf die Startwerte zurück.
+- Die Lernwerte lassen sich jederzeit aus dem Protokoll neu berechnen. Sie tragen die Version der Lernregeln; ändert sie sich (auch beim Zurücknehmen einer Änderung), rechnet der Raum beim nächsten Start neu. Der Reset-Button setzt sie auf die Startwerte zurück.
 
 ### 10.3 Anwendung
 

@@ -95,8 +95,8 @@ def test_entries_invalid_for_the_air_exchange(changes: dict[str, Any]) -> None:
     [
         (0.49, 16.0, False),
         (0.5, 16.0, True),
-        (60.0, 16.0, True),
-        (60.1, 16.0, False),
+        (25.0, 16.0, True),
+        (25.1, 16.0, False),
         (None, 16.0, False),
         (12.0, 1.9, False),
         (12.0, 2.0, True),
@@ -351,3 +351,33 @@ def test_duration_is_limited_to_one_minute_and_the_maximum(k: float, expected: f
         recommended_duration_s(learned(k), room_temperature=20.0, outdoor_temperature=0.0, max_duration_s=MAX_S)
         == expected
     )
+
+
+@pytest.mark.parametrize(
+    ("changes", "valid"),
+    [
+        ({"dauer_s": 179}, False),
+        ({"dauer_s": 180}, True),
+        ({"ergebnis": {"luftwechsel_pro_h": 25.1, "rueckfeuchte_anteil": 0.3}}, False),
+        ({"ergebnis": {"luftwechsel_pro_h": 25.0, "rueckfeuchte_anteil": 0.3}}, True),
+        ({"werte_start": {"t": 20.0, "ah": 10.0}, "werte_ende": {"t": 20.0, "ah": 9.6}}, False),
+        ({"werte_start": {"t": 20.0, "ah": 10.0}, "werte_ende": {"t": 20.0, "ah": 9.5}}, True),
+    ],
+)
+def test_a_run_teaches_k_only_when_it_was_long_and_clear_enough(changes: dict[str, Any], valid: bool) -> None:
+    assert valid_for_exchange(make_entry(**changes)) is valid
+
+
+def test_an_entry_without_duration_or_humidity_is_not_judged_on_them() -> None:
+    entry = make_entry()
+    assert "dauer_s" not in entry
+    assert valid_for_exchange(entry)
+
+
+def test_a_short_run_still_teaches_the_return_moisture() -> None:
+    entry = make_entry(dauer_s=60)
+    assert not valid_for_exchange(entry)
+    assert valid_for_return_moisture(entry)
+    learned = update(initial_values("bathroom"), entry)
+    assert learned.exchange is None
+    assert learned.return_moisture_count == 1
