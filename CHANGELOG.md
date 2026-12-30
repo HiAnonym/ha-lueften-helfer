@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.2-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.1-beta.1...v0.3.2-beta.1) (2026-12-30)
+
+
+### 🎉 What's new
+
+* log window openings nobody started a run for ([#52](https://github.com/HiAnonym/ha-lueften-helfer/issues/52)) ([e9d7471](https://github.com/HiAnonym/ha-lueften-helfer/commit/e9d7471f87c2212c93cbccaafb7ba85c6b190d4d))
+
+
+### 🐛 Fixed
+
+* **config-flow:** suggest the readable protocol copy for the import ([#50](https://github.com/HiAnonym/ha-lueften-helfer/issues/50)) ([20b0f4c](https://github.com/HiAnonym/ha-lueften-helfer/commit/20b0f4c82982cca12987cf185241917b021b5b30))
+
 ## [0.3.1-beta.1](https://github.com/HiAnonym/ha-lueften-helfer/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-14)
 
 
