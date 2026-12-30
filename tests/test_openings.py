@@ -1,4 +1,4 @@
-"""Openings nobody started a run for: detection, minimum time, start buffer, separate log (scenarios T17 to T20)."""
+"""Openings nobody started a run for: detection, minimum time, start buffer, separate log (scenarios T17 to T21)."""
 
 from datetime import timedelta
 import json
@@ -13,6 +13,7 @@ from custom_components.lueftassistent.const import (
     CONF_AREA,
     CONF_HEATING_LIMIT,
     CONF_HUMIDITY,
+    CONF_MAX_DURATION,
     CONF_MIN_OPENING,
     CONF_MOBILE_DEVICES,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
@@ -51,6 +52,9 @@ CONTACT = "binary_sensor.raum_fenster"
 STATUS = "sensor.raum_ventilation_status"
 SWITCH = "switch.raum_ventilation_airing"
 RUN_COUNT = "sensor.raum_ventilation_ventilation_runs"
+LEARN = "switch.raum_ventilation_learn_from_openings_without_a_start"
+RATE = "sensor.raum_ventilation_learned_air_exchange_rate"
+RECOMMENDED = "sensor.raum_ventilation_recommended_duration"
 OPENINGS = "sensor.raum_ventilation_ventilation_without_a_start"
 
 
@@ -143,7 +147,7 @@ async def test_t17_an_opening_without_a_start_is_logged_apart_from_the_runs(
     notifications = async_capture_events(hass, "call_service")
     events = [async_capture_events(hass, name) for name in (EVENT_PROTOCOL, LOGBOOK_EVENT)]
     entry = await _setup(hass, _entry())
-    learned = dict(entry.runtime_data.rooms["room_1"].learned)
+    before = dict(entry.runtime_data.rooms["room_1"].learned)
 
     opened_at = dt_util.utcnow()
     await _contact(hass, STATE_ON)
@@ -169,7 +173,10 @@ async def test_t17_an_opening_without_a_start_is_logged_apart_from_the_runs(
 
     assert _room(entry)["protocol"] == []
     assert _room(entry)["heat_total_kwh"] == 0
-    assert entry.runtime_data.rooms["room_1"].learned == learned
+    learned = entry.runtime_data.rooms["room_1"].learned
+    assert learned["exchange_all"] > 0
+    assert learned["exchange_all_count"] == 1
+    assert dict(learned, exchange_all=None, exchange_all_count=0) == before
     assert hass.states.get(RUN_COUNT).state == "0"
     assert not notifications
     assert events == [[], []]
@@ -552,3 +559,97 @@ async def test_diagnostics_hold_the_openings(hass: HomeAssistant, freezer: Froze
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
 
     assert [item["art"] for item in diagnostics["rooms"]["room_1"]["openings"]] == ["beobachtet"]
+
+
+def _taught(rate: float, day: int, **changes: Any) -> dict[str, Any]:
+    """Return an entry with ΔT 16 K, so k is a quarter of the rate."""
+    return {
+        "start": f"2026-01-0{day}T08:00:00+00:00",
+        "ende": f"2026-01-0{day}T08:10:00+00:00",  # codespell:ignore ende
+        "modus": "kontakt",
+        "fortgesetzt": False,
+        "grund": "done",
+        "unterbrochen": False,
+        "nachbeobachtung_s": 1800,
+        "dauer_s": 600,
+        "werte_start": {"t": 21.0},
+        "werte_ende": {"t": 21.0},
+        "umgebung": {"t_aussen": 5.0},
+        "ergebnis": {"luftwechsel_pro_h": rate, "rueckfeuchte_anteil": 0.0},
+        **changes,
+    }
+
+
+async def test_t21_a_switch_decides_whether_openings_count_for_the_recommendation(hass: HomeAssistant) -> None:
+    """T21: both versions of k are always kept; switching changes the one in use at once and survives a reload."""
+    entry = await _setup(hass, _entry())
+    _set(hass, 21, 40)
+    assert hass.states.get(LEARN).state == STATE_ON
+    _room(entry)["protocol"].extend(_taught(12, day) for day in (1, 2, 3))
+    _room(entry)["openings"].extend(_taught(24, day, art="beobachtet", grund=None) for day in (4, 5, 6))
+    await entry.runtime_data.rooms["room_1"].async_relearn()
+    await hass.async_block_till_done()
+
+    with_openings = hass.states.get(RATE).attributes
+    assert with_openings["k_started"] == pytest.approx(3.0)
+    assert with_openings["entries_started"] == 3
+    assert with_openings["k_with_openings"] == with_openings["k"] == pytest.approx(4.0)
+    assert with_openings["entries_with_openings"] == with_openings["entries"] == 6
+    assert hass.states.get(RECOMMENDED).state == "3"
+
+    await hass.services.async_call("switch", "turn_off", {ATTR_ENTITY_ID: LEARN}, blocking=True)
+    await hass.async_block_till_done()
+    started_only = hass.states.get(RATE).attributes
+    assert (started_only["k"], started_only["entries"]) == (pytest.approx(3.0), 3)
+    assert started_only["k_with_openings"] == with_openings["k_with_openings"]
+    assert hass.states.get(RECOMMENDED).state == "5"
+
+    await entry.runtime_data.state.async_flush()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(LEARN).state == STATE_OFF
+    assert hass.states.get(RECOMMENDED).state == "5"
+
+    await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: LEARN}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(RATE).attributes["k"] == with_openings["k"]
+    assert hass.states.get(RECOMMENDED).state == "3"
+
+
+async def test_an_opening_longer_than_the_maximum_teaches_nothing(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The maximum duration of the room is the limit, because the air was exchanged long before the window closed."""
+    entry = await _setup(hass, _entry())
+    max_minutes = template_values("other")[CONF_MAX_DURATION]
+    await _contact(hass, STATE_ON)
+    await _wait(hass, freezer, 300)
+    _set(hass, 19.5, 50)
+    await _wait(hass, freezer, int(max_minutes * 60) - 240)
+    await _contact(hass, STATE_OFF)
+    await _wait(hass, freezer, 1800)
+
+    assert _kinds(entry) == ["beobachtet"]
+    assert _room(entry)["learned"]["exchange_all_count"] == 0
+
+
+async def test_imported_openings_teach_at_once(hass: HomeAssistant) -> None:
+    """An import with nothing but openings recomputes the version of k that takes them into account."""
+    entry = await _setup(hass, _entry())
+    entry.runtime_data.rooms["room_1"].async_import_entries([_taught(12, 1, art="beobachtet", grund=None)])
+
+    learned = _room(entry)["learned"]
+    assert (learned["exchange_count"], learned["exchange_all_count"]) == (0, 1)
+
+
+async def test_a_room_without_contact_has_no_learning_switch(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Without a contact there is nothing to choose; a switch left from before is removed."""
+    entry = _entry(contact=False)
+    entry.add_to_hass(hass)
+    entity_registry.async_get_or_create("switch", DOMAIN, "room_1_learn_from_openings", config_entry=entry)
+    await _setup(hass, entry)
+
+    assert entity_registry.async_get_entity_id("switch", DOMAIN, "room_1_learn_from_openings") is None
+    assert "k_started" not in hass.states.get(RATE).attributes

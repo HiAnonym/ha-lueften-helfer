@@ -46,6 +46,7 @@ async def async_get_config_entry_diagnostics(
                 "run_count": coordinator.data.run_count,
                 "heat_total_kwh": coordinator.data.heat_total_kwh,
                 "learned": dict(coordinator.learned),
+                "learn_from_openings": coordinator.data.learn_from_openings,
                 "protocol": async_redact_data(coordinator.protocol[-PROTOCOL_ENTRIES:], PROTOCOL_REDACT),
                 "openings": async_redact_data(coordinator.openings[-PROTOCOL_ENTRIES:], PROTOCOL_REDACT),
             }

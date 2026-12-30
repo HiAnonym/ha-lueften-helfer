@@ -148,7 +148,8 @@ class StateStore:
         Return the state of one room, created empty on first use.
 
         Returns:
-            The mutable state: "run", "helper_open", "guard", "protocol", "opening", "openings" and "heat_total_kwh".
+            The mutable state: "run", "helper_open", "guard", "protocol", "opening", "openings", "heat_total_kwh" and,
+            once they exist, "learned" and "learn_from_openings".
 
         """
         room = self._rooms.setdefault(room_id, {"run": None, "helper_open": False, "protocol": []})

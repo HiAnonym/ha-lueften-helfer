@@ -1,5 +1,6 @@
 """Read and write the protocol outside the store: JSONL lines and Excel-friendly CSV (specification 9.2 and 9.4)."""
 
+from collections.abc import Mapping
 import csv
 from datetime import datetime
 import io
@@ -103,7 +104,7 @@ def start_key(entry: dict[str, Any]) -> int | None:
     return None if start is None else int(start.timestamp())
 
 
-def is_opening(entry: dict[str, Any]) -> bool:
+def is_opening(entry: Mapping[str, Any]) -> bool:
     """
     Tell whether an entry is an opening nobody started a run for.
 

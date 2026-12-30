@@ -1,6 +1,7 @@
 """The learning model's calculations (specification 10 and test T15)."""
 
 from copy import deepcopy
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 import math
 from typing import Any
@@ -15,6 +16,7 @@ from custom_components.lueftassistent.utils.learning import (
     entry_weight,
     exchange_coefficient,
     initial_values,
+    opening_valid_for_exchange,
     recommended_duration_s,
     relearn,
     temperature_difference,
@@ -381,3 +383,79 @@ def test_a_short_run_still_teaches_the_return_moisture() -> None:
     learned = update(initial_values("bathroom"), entry)
     assert learned.exchange is None
     assert learned.return_moisture_count == 1
+
+
+def make_opening(*, rate: float = 12.0, start: str = "2026-01-01T08:00:00+01:00", **changes: Any) -> dict[str, Any]:
+    """Invent an opening of ten minutes nobody started a run for."""
+    return make_entry(rate=rate, start=start, **{"art": "beobachtet", "grund": None, "dauer_s": 600, **changes})
+
+
+@pytest.mark.parametrize(
+    ("changes", "valid"),
+    [
+        ({}, True),
+        ({"art": "kurz"}, False),
+        ({"fortgesetzt": True}, False),
+        ({"dauer_s": 179}, False),
+        ({"dauer_s": 180}, True),
+        ({"dauer_s": MAX_S}, True),
+        ({"dauer_s": MAX_S + 1}, False),
+        ({"dauer_s": None}, False),
+        ({"werte_start": {"t": 20.0, "ah": 10.0}, "werte_ende": {"t": 20.0, "ah": 9.6}}, False),
+        ({"werte_start": {"t": 20.0, "ah": 10.0}, "werte_ende": {"t": 20.0, "ah": 9.5}}, True),
+        ({"umgebung": {"t_aussen": 19.0}}, False),
+    ],
+)
+def test_which_openings_teach_the_air_exchange(changes: dict[str, Any], valid: bool) -> None:
+    opening = make_opening(**changes)
+    assert opening_valid_for_exchange(opening, MAX_S) is valid
+    values = update(initial_values("bathroom"), opening, max_opening_s=MAX_S)
+    assert values.exchange_all_count == int(valid)
+    assert replace(values, exchange_all=None, exchange_all_count=0) == initial_values("bathroom")
+
+
+def test_an_opening_counts_half_and_only_in_the_version_with_openings() -> None:
+    runs = [make_entry(rate=12.0, start=f"2026-01-0{day}T08:00:00+01:00") for day in (1, 2, 3)]
+    opening = make_opening(rate=16.0, start="2026-01-04T08:00:00+01:00")
+    before = learn(initial_values("bathroom"), *runs)
+    after = learn(before, opening)
+
+    assert entry_weight(opening) == 0.5
+    assert before.exchange_all == before.exchange == pytest.approx(3.0)
+    assert before.exchange_all_count == before.exchange_count == 3
+    assert after.exchange_all == pytest.approx(3.0 + 0.5 / 3.5 * (4.0 - 3.0))
+    assert after.exchange_all_count == 4
+    assert replace(after, exchange_all=before.exchange_all, exchange_all_count=3) == before
+
+    applied = after.with_openings()
+    assert (applied.exchange, applied.exchange_count) == (after.exchange_all, 4)
+    assert applied.return_moisture == after.return_moisture
+
+
+def test_a_started_run_teaches_both_versions() -> None:
+    opening = make_opening(rate=16.0)
+    run = make_entry(rate=12.0, start="2026-01-02T08:00:00+01:00")
+    values = relearn([run, opening], "bathroom", max_opening_s=MAX_S)
+
+    assert (values.exchange, values.exchange_count) == (pytest.approx(3.0), 1)
+    assert (values.exchange_all, values.exchange_all_count) == (pytest.approx((0.5 * 4.0 + 3.0) / 1.5), 2)
+
+
+def test_an_opening_that_came_first_keeps_only_half_the_weight() -> None:
+    """The first entry sets k outright, but the next ones outweigh an opening twice as fast as a started run."""
+    first = make_opening(rate=2.0, start="2026-01-01T08:00:00+01:00")
+    later = ("2026-01-02T08:00:00+01:00", "2026-01-03T08:00:00+01:00")
+    runs = learn(initial_values("bathroom"), first, *(make_entry(rate=12.0, start=start) for start in later))
+    openings = learn(initial_values("bathroom"), first, *(make_opening(rate=12.0, start=start) for start in later))
+
+    assert runs.exchange_all == pytest.approx((0.5 * 0.5 + 3.0 + 3.0) / 2.5)
+    assert openings.exchange_all == pytest.approx((0.5 + 3.0 + 3.0) / 3)
+
+
+def test_both_versions_are_the_same_without_openings() -> None:
+    entries = [
+        make_entry(rate=rate, modus=mode, start=f"2026-01-0{day}T08:00:00+01:00")
+        for day, (rate, mode) in enumerate([(12.0, "helfer"), (16.0, "kontakt"), (8.0, "helfer")], start=1)
+    ]
+    values = relearn(entries, "bathroom")
+    assert (values.exchange_all, values.exchange_all_count) == (values.exchange, values.exchange_count)

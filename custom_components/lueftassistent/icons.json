@@ -6,6 +6,9 @@
         "state": {
           "off": "mdi:window-closed-variant"
         }
+      },
+      "learn_from_openings": {
+        "default": "mdi:school-outline"
       }
     },
     "sensor": {
