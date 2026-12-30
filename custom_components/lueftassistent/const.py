@@ -29,9 +29,15 @@ CONF_ZONE = "zone"
 CONF_MOBILE_DEVICES = "mobile_devices"
 CONF_HEATING_LIMIT = "heating_limit"
 CONF_PROTOCOL_COPY = "protocol_copy"
+CONF_RECORD_OPENINGS = "record_openings"
+CONF_MIN_OPENING = "min_opening"
+CONF_START_BUFFER = "start_buffer"
 
 DEFAULT_HEATING_LIMIT = 15.0
 DEFAULT_PROTOCOL_COPY = True
+DEFAULT_RECORD_OPENINGS = True
+DEFAULT_MIN_OPENING = 1.0
+DEFAULT_START_BUFFER = 30
 
 # Room settings (subentry data).
 CONF_ROOM_NAME = "name"

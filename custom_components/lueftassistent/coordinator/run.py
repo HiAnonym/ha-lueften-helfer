@@ -51,6 +51,7 @@ class Run:
     exceeded_keys_at_start: list[str] = field(default_factory=list)
     unreadable_at_end: list[str] = field(default_factory=list)
     reminder_sent: bool = False
+    curve: list[list[float | None]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """
@@ -84,6 +85,7 @@ class Run:
             "exceeded_keys_at_start": self.exceeded_keys_at_start,
             "unreadable_at_end": self.unreadable_at_end,
             "reminder_sent": self.reminder_sent,
+            "curve": self.curve,
         }
 
     @classmethod
@@ -123,6 +125,7 @@ class Run:
                 exceeded_keys_at_start=list(data.get("exceeded_keys_at_start", [])),
                 unreadable_at_end=list(data.get("unreadable_at_end", [])),
                 reminder_sent=bool(data.get("reminder_sent", False)),
+                curve=[list(point) for point in data.get("curve", [])],
             )
         except KeyError, ValueError, TypeError:
             return None

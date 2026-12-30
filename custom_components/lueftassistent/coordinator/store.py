@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 import uuid
 
 from custom_components.lueftassistent.const import DOMAIN
-from custom_components.lueftassistent.utils.protocol_format import start_key
+from custom_components.lueftassistent.utils.protocol_format import OPENING_KINDS, is_opening, start_key
 from homeassistant.helpers.storage import Store
 
 if TYPE_CHECKING:
@@ -15,6 +15,7 @@ STORE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.state"
 SAVE_DELAY_S = 1
 MAX_PROTOCOL_ENTRIES = 1000
+MAX_OPENINGS_PER_KIND = 500
 
 
 def heat_of(entry: dict[str, Any]) -> float:
@@ -28,13 +29,45 @@ def heat_of(entry: dict[str, Any]) -> float:
     return float((entry.get("ergebnis") or {}).get("waerme_kwh") or 0.0)
 
 
-def merge_entries(protocol: list[dict[str, Any]], entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def trim_protocol(entries: list[dict[str, Any]]) -> None:
+    """Drop the oldest runs beyond the size limit, in place."""
+    del entries[:-MAX_PROTOCOL_ENTRIES]
+
+
+def trim_openings(entries: list[dict[str, Any]]) -> None:
+    """Drop the oldest openings beyond the size limit of their kind, in place, so many short ones displace no long one."""
+    for kind in OPENING_KINDS:
+        of_kind = [entry for entry in entries if entry.get("art") == kind]
+        surplus = {id(entry) for entry in of_kind[:-MAX_OPENINGS_PER_KIND]}
+        entries[:] = [entry for entry in entries if id(entry) not in surplus]
+
+
+def split_openings(entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """
+    Separate started runs from openings nobody started a run for.
+
+    Returns:
+        The runs and the openings, each in the given order.
+
+    """
+    return (
+        [entry for entry in entries if not is_opening(entry)],
+        [entry for entry in entries if is_opening(entry)],
+    )
+
+
+def merge_entries(
+    protocol: list[dict[str, Any]],
+    entries: list[dict[str, Any]],
+    trim: Callable[[list[dict[str, Any]]], None] = trim_protocol,
+) -> list[dict[str, Any]]:
     """
     Merge entries into a protocol in start order, skipping those whose start is already there, within the size limit.
 
     Args:
         protocol: The stored protocol, changed in place.
         entries: The entries to add.
+        trim: Applies the size limit to the merged list, in place.
 
     Returns:
         The entries that were added.
@@ -48,7 +81,7 @@ def merge_entries(protocol: list[dict[str, Any]], entries: list[dict[str, Any]])
             added.append(entry)
     protocol.extend(added)
     protocol.sort(key=lambda item: start_key(item) or 0)
-    del protocol[:-MAX_PROTOCOL_ENTRIES]
+    trim(protocol)
     return [entry for entry in added if any(entry is kept for kept in protocol)]
 
 
@@ -115,11 +148,13 @@ class StateStore:
         Return the state of one room, created empty on first use.
 
         Returns:
-            The mutable state: "run", "helper_open", "guard", "protocol" and "heat_total_kwh".
+            The mutable state: "run", "helper_open", "guard", "protocol", "opening", "openings" and "heat_total_kwh".
 
         """
         room = self._rooms.setdefault(room_id, {"run": None, "helper_open": False, "protocol": []})
         room.setdefault("guard", {})
+        room.setdefault("opening", None)
+        room.setdefault("openings", [])
         if "heat_total_kwh" not in room:
             room["heat_total_kwh"] = round(
                 sum(entry.get("ergebnis", {}).get("waerme_kwh") or 0.0 for entry in room["protocol"]), 4
@@ -136,10 +171,12 @@ class StateStore:
         """
         for room_id in set(self._rooms) - room_ids:
             removed = self._rooms.pop(room_id)
-            if protocol := removed.get("protocol"):
+            protocol, openings = removed.get("protocol", []), removed.get("openings", [])
+            if protocol or openings:
                 self.archive[room_id] = {
-                    "name": str(protocol[-1].get("raum", room_id)),
+                    "name": str((protocol or openings)[-1].get("raum", room_id)),
                     "protocol": protocol,
+                    "openings": openings,
                     "heat_total_kwh": removed.get("heat_total_kwh", 0.0),
                 }
 
@@ -162,12 +199,12 @@ class StateStore:
             f"archive_{uuid.uuid4().hex[:12]}",
         )
         archived = self.archive.setdefault(room_id, {"name": name, "protocol": [], "heat_total_kwh": 0.0})
-        added = merge_entries(
-            archived["protocol"], [{**entry, "raum": archived["name"], "raum_id": room_id} for entry in entries]
-        )
+        runs, openings = split_openings([{**entry, "raum": archived["name"], "raum_id": room_id} for entry in entries])
+        added = merge_entries(archived["protocol"], runs)
+        added_openings = merge_entries(archived.setdefault("openings", []), openings, trim_openings)
         archived["heat_total_kwh"] = round(archived["heat_total_kwh"] + sum(heat_of(entry) for entry in added), 4)
         self.save()
-        return len(added)
+        return len(added) + len(added_openings)
 
     def save(self) -> None:
         """Schedule a save; several changes within a second become one write."""

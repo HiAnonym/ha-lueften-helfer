@@ -12,7 +12,10 @@
           "zone": "Zone",
           "mobile_devices": "Handys",
           "heating_limit": "Heizgrenze (°C)",
-          "protocol_copy": "Lesbare Kopie des Protokolls anlegen"
+          "protocol_copy": "Lesbare Kopie des Protokolls anlegen",
+          "record_openings": "Öffnungen ohne Start aufzeichnen",
+          "min_opening": "Mindestöffnungszeit",
+          "start_buffer": "Pufferzeit vor dem Start"
         },
         "data_description": {
           "outdoor_temperature": "Sensor für die Temperatur draußen.",
@@ -22,7 +25,10 @@
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
-          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an."
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an.",
+          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen.",
+          "min_opening": "Eine kürzere Öffnung wird als Kurzöffnung protokolliert und zählt nicht als Lüften.",
+          "start_buffer": "Startest du das Lüften innerhalb dieser Zeit nach dem Öffnen, beginnt der Vorgang beim Öffnen."
         }
       }
     },
@@ -51,7 +57,10 @@
           "zone": "Zone",
           "mobile_devices": "Handys",
           "heating_limit": "Heizgrenze (°C)",
-          "protocol_copy": "Lesbare Kopie des Protokolls anlegen"
+          "protocol_copy": "Lesbare Kopie des Protokolls anlegen",
+          "record_openings": "Öffnungen ohne Start aufzeichnen",
+          "min_opening": "Mindestöffnungszeit",
+          "start_buffer": "Pufferzeit vor dem Start"
         },
         "data_description": {
           "outdoor_temperature": "Sensor für die Temperatur draußen.",
@@ -61,7 +70,10 @@
           "zone": "Die Zone, die als zu Hause gilt.",
           "mobile_devices": "Geräte der Mobile-App-Integration, die Benachrichtigungen erhalten.",
           "heating_limit": "Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem.",
-          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an."
+          "protocol_copy": "Hängt jeden Vorgang als eine Zeile an lueftassistent/protokoll.jsonl im Konfigurationsordner an.",
+          "record_openings": "Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat. Getrennt von den gestarteten Vorgängen.",
+          "min_opening": "Eine kürzere Öffnung wird als Kurzöffnung protokolliert und zählt nicht als Lüften.",
+          "start_buffer": "Startest du das Lüften innerhalb dieser Zeit nach dem Öffnen, beginnt der Vorgang beim Öffnen."
         }
       },
       "import_protocol": {
@@ -277,6 +289,41 @@
       },
       "run_count": {
         "name": "Lüftvorgänge"
+      },
+      "opening_count": {
+        "name": "Lüftvorgänge ohne Start",
+        "state_attributes": {
+          "short_openings": {
+            "name": "Kurzöffnungen"
+          },
+          "started": {
+            "name": "Zuletzt geöffnet"
+          },
+          "ended": {
+            "name": "Zuletzt geschlossen"
+          },
+          "duration_minutes": {
+            "name": "Dauer (min)"
+          },
+          "humidity_start": {
+            "name": "Feuchte vorher (%)"
+          },
+          "humidity_end": {
+            "name": "Feuchte nachher (%)"
+          },
+          "temperature_start": {
+            "name": "Temperatur vorher (°C)"
+          },
+          "temperature_end": {
+            "name": "Temperatur nachher (°C)"
+          },
+          "air_changes": {
+            "name": "Luftwechsel"
+          },
+          "heat_loss_kwh": {
+            "name": "Wärmeverlust (kWh)"
+          }
+        }
       },
       "exchange_rate": {
         "name": "Luftwechselrate (gelernt)",

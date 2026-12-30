@@ -252,7 +252,7 @@ async def test_diagnostics_hold_the_last_fifty_entries_without_names(hass: HomeA
     room = diagnostics["rooms"]["room_1"]
     assert [item["n"] for item in room["protocol"]] == list(range(10, 60))
     assert {item["person"] for item in room["protocol"]} == {"**REDACTED**"}
-    assert diagnostics["archive"] == {"gone": {"name": "Keller", "entries": 1}}
+    assert diagnostics["archive"] == {"gone": {"name": "Keller", "entries": 1, "openings": 0}}
 
 
 async def test_a_deleted_room_keeps_its_protocol_in_the_archive(hass: HomeAssistant) -> None:
@@ -268,7 +268,12 @@ async def test_a_deleted_room_keeps_its_protocol_in_the_archive(hass: HomeAssist
     state.prune({"b"})
 
     assert state.archive == {
-        "a": {"name": "Bad", "protocol": [{"raum": "Bad", "ergebnis": {"waerme_kwh": 0.5}}], "heat_total_kwh": 0.5}
+        "a": {
+            "name": "Bad",
+            "protocol": [{"raum": "Bad", "ergebnis": {"waerme_kwh": 0.5}}],
+            "openings": [],
+            "heat_total_kwh": 0.5,
+        }
     }
     assert state.room("a")["run"] is None
     assert state.room("a")["protocol"] == []

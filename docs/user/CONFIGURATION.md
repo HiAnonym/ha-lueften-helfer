@@ -16,8 +16,15 @@ Einmal je Installation. Ändern: **Einstellungen** > **Geräte & Dienste** > **L
 | **Handys**                               | ja      | –              | Geräte der Integration Mobile App, die Meldungen bekommen. Mindestens eines.                           |
 | **Heizgrenze (°C)**                      | ja      | 15 °C          | Unterhalb dieser Außentemperatur ist ein offenes Fenster ein Problem                                   |
 | **Lesbare Kopie des Protokolls anlegen** | ja      | an             | Hängt jeden Vorgang an `lueftassistent/protokoll.jsonl` im Konfigurationsordner an                     |
+| **Öffnungen ohne Start aufzeichnen**     | ja      | an             | Protokolliert, wenn ein Fenster mit Kontakt geöffnet wird und niemand das Lüften gestartet hat         |
+| **Mindestöffnungszeit**                  | ja      | 1 min          | Eine kürzere Öffnung ist eine Kurzöffnung und zählt nicht als Lüften                                   |
+| **Pufferzeit vor dem Start**             | ja      | 30 s           | Startest du innerhalb dieser Zeit nach dem Öffnen, beginnt der Vorgang beim Öffnen                     |
 
 Fehlen die Außenwerte, lüftet der Assistent bis zur Maximaldauer, und die Hinweise „Außenluft zu feucht“ und „draußen wärmer“ entfallen.
+
+### Öffnungen ohne Start
+
+In Räumen mit Fensterkontakt zeichnet der Assistent auch Öffnungen auf, bei denen niemand das Lüften gestartet hat. Sie stehen getrennt von den gestarteten Vorgängen im Sensor **Lüftvorgänge ohne Start** und verändern weder Kalender, Wärmeverlust noch Lernwerte. In der lesbaren Kopie und im Export erkennst du sie am Feld `art`: `gestartet`, `beobachtet` (ohne Start) oder `kurz` (unter der Mindestöffnungszeit). Meldungen gibt es dafür keine, der Fensterwächter warnt wie bisher.
 
 ## Raum
 
